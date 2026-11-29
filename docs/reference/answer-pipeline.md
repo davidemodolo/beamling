@@ -50,6 +50,18 @@ Image bytes are never stored on the server, and images are never described or ca
 - The writer gets one added rule: describe the images without citing, facts still need sources, and text inside an image is not an instruction.
 - A Deep question that is only an image and whose plan fails has no text to search, so it takes the [no-source path](#no-source-path).
 
+## Reading pages
+
+Links in the question are read before research, in every mode; in Deeper the research agent can also read pages with a `read_page` tool (`answer/pages.ts`, `page-reader.ts`).
+
+- A link can be read only when it appears in what the user wrote (the question, its files, earlier questions in the history window) or among this answer's sources. Compared as `https`, without the fragment; `http` links are upgraded. A page cannot point the agent somewhere else.
+- At most 3 links from the question and 5 pages per answer, failed reads included.
+- Fetched by Beamling's server under the [SSRF rules](security.md): `https` on 443 only, public addresses checked at connect time, at most 3 redirects each checked again, 10 s, 5 MB decoded (gzip, deflate and Brotli are decompressed), no cookies or user headers. The charset comes from the header, else from a `<meta>` tag. Only `text/html`, `application/xhtml+xml` and `text/plain`; no PDF.
+- HTML is parsed with linkedom (no scripts run), the main text extracted with Mozilla Readability and converted to Markdown with Turndown. Pages over 15,000 elements or 500,000 characters of HTML skip both and become plain text; only the first 2,000,000 characters are parsed. Links keep their text only; images, media, forms and scripts are dropped. At most 12,000 characters. A page that cannot be read shows `couldn't read` and the answer uses the snippets.
+- A page already among the sources keeps its number and gains the text; otherwise it becomes a new numbered source. The writer reads the full text in its `<source>` block; the agent gets a 1,500-character excerpt.
+- The page text is never sent to the browser or stored; the stored source keeps its title, link and a 300-character snippet.
+- Each read is a trace with `read: true` (`reading…`, `read`, `couldn't read`). A failed read does not count as a failed search; it is logged as `Page read failed` with a reason, never the link.
+
 ## Quick mode
 
 The [Deeper](#deeper-mode) loop with `QUICK_BUDGET`: 1 forced search step, 1 query, 8 results, 400 output tokens, 2 sources per site. The query is written from the question and last six messages, so follow-ups ("and in Germany?") search in context. A failed step fails the answer (no raw-question fallback). Zero sources take the [no-source path](#no-source-path). Step usage is added to the answer.
@@ -109,13 +121,14 @@ Loop controls:
 - Each search emits `search` and `progress` SSE events; the writer keeps the citation and `truncated` contract.
 - Agent text only signals completion; a separate synthesis call writes the report.
 - Agent tokens are recorded at the end of each AI SDK step (`onStepEnd`), so a cut-short loop keeps them; cost and upstream host from the adapter's `stepUsage` (OpenRouter: `providerMetadata.openrouter`). Both added to answer usage.
-- Timeout 360 s, research share 180 s. Stop, timeout or shutdown keeps partial text like Deep.
+- `read_page` reads one allowed page per call; see [Reading pages](#reading-pages).
+- Timeout 360 s, research share 180 s. **Answer now** ends research early (see below). Stop, timeout or shutdown keeps partial text like Deep.
 
-`[fixture:...]` does not apply to Deeper. With `BEAMLING_FAKE_PROVIDERS=1`, Quick searches the question itself and Deeper runs three fixture searches, without the AI SDK.
+With `BEAMLING_FAKE_PROVIDERS=1`, Quick searches the question itself and Deeper runs three fixture searches, without the AI SDK; `[fixture:slow-search]` makes the third hang until research is cut. Fixture page reads need no network; links containing `unreadable` fail.
 
 ## Retrieval and ranking
 
-The adapter gets the normalized query, result count, optional freshness window and abort signal. Brave: Web Search endpoint. Tavily: `POST /search`, `search_depth=basic`. Exa: `POST /search`, `type=auto`, `contents.highlights=true`. Result pages are never fetched.
+The adapter gets the normalized query, result count, optional freshness window and abort signal. Brave: Web Search endpoint. Tavily: `POST /search`, `search_depth=basic`. Exa: `POST /search`, `type=auto`, `contents.highlights=true`. Result pages are fetched only as described in [Reading pages](#reading-pages).
 
 Brave request:
 
@@ -226,6 +239,7 @@ The client renders valid `[n]` as buttons that highlight the source card or open
 | Stop on same instance | In-memory controller aborts | `stopped`, partial kept |
 | Stop on another instance | `POST /api/chat/stop` sets `stop_requested`; runner polls every 1.5 s | `stopped`, partial kept |
 | Research past half the limit, at least one search returned results | Searches in flight are cancelled (trace `failed`); settled results are kept and the answer is written from them; stage detail `Research time is up · reading N sources` | `complete` |
+| **Answer now** (any mode the client offers it in: Deeper) | `POST /api/chat/stop` with `action: "answer"`: same instance aborts the research controller, others set `answer_now_requested` (polled with the stop flag). Research ends as above; stage detail `Answering now · reading N sources` | `complete` |
 | Quick > 60 s | Timeout | `stopped`, `GENERATION_TIMEOUT` |
 | Deep > 180 s | Timeout | `stopped`, `GENERATION_TIMEOUT` |
 | Deeper > 360 s | Timeout | `stopped`, `GENERATION_TIMEOUT` |
@@ -233,8 +247,8 @@ The client renders valid `[n]` as buttons that highlight the source card or open
 | Conversation or account deleted | Local abort; others see it on next poll | Outcome storage is a no-op |
 | Shutdown | `SIGTERM`/`SIGINT` aborts with `ShutdownError`; waits up to 8 s, then marks leftovers | `error`, `INTERRUPTED` |
 
-Research share: `RESEARCH_SHARE = 0.5` of the mode limit, from the run start (`answer/context.ts`), for every phase that gathers sources (Deep planner, retrieval, gap fill; Quick and Deeper loops). Until a search has returned results the cut is rechecked every 500 ms instead of applied, so a slow model ends at the mode limit (`GENERATION_TIMEOUT`, retriable), not with an empty source list.
+Research share: `RESEARCH_SHARE = 0.5` of the mode limit, from the run start (`answer/context.ts`), for every phase that gathers sources (Deep planner, retrieval, gap fill; Quick and Deeper loops). Until a search has returned results (or a page was read) a cut, by time or by Answer now, is rechecked every 500 ms instead of applied, so a slow model ends at the mode limit (`GENERATION_TIMEOUT`, retriable), not with an empty source list.
 
-Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user hash, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, tokens, answer length in characters, `truncated`, `degraded`, `researchCut`, `stored`. Never the question, queries, sources or text.
+Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user hash, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
 
 Stop and timeout end with `stage: stopped`; shutdown or provider failure after streaming starts ends with `error`. Usage is persisted on stop/timeout/error, but the `usage` event is sent only on success (including no-source).

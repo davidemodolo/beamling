@@ -244,6 +244,52 @@ test("research stops at its time share and the answer uses the sources found", {
   assert.match(answer?.content ?? "", /\[1\]/);
 });
 
+test("Answer now ends Deeper research and writes from the sources found", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const answerNow = new AbortController();
+  // The slow fixture hangs on its last search, so only Answer now ends research before the time share.
+  setTimeout(() => answerNow.abort(), 300);
+  const { events, prepared } = await ask(
+    userId,
+    { question: "Deep dive [fixture:slow-search]", mode: "deeper" },
+    undefined,
+    { researchMs: 60_000, answerNow: answerNow.signal },
+  );
+  assert.equal(events.at(-1)?.name, "done");
+  const stages = events.filter((event) => event.name === "stage").map((event) => (event.data as { detail?: string }).detail ?? "");
+  assert.ok(stages.some((detail) => detail.startsWith("Answering now")));
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.status, "complete");
+  assert.ok((answer?.sources?.length ?? 0) > 0);
+});
+
+test("links in the question are read as sources; their text is never stored", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { events, prepared } = await ask(userId, {
+    question: "Summarize https://example.com/fixture-page and https://example.com/unreadable.",
+    mode: "quick",
+  });
+  assert.equal(events.at(-1)?.name, "done");
+  const reads = events
+    .filter((event) => event.name === "search" && (event.data as { read?: boolean }).read)
+    .map((event) => event.data as { query: string; status: string });
+  assert.deepEqual(
+    reads.filter((trace) => trace.status !== "searching"),
+    [
+      { query: "https://example.com/fixture-page", status: "done", read: true },
+      { query: "https://example.com/unreadable", status: "failed", read: true },
+    ],
+  );
+  const sent = eventData<{ title: string; url: string; content?: string }[]>(events, "sources");
+  assert.equal(sent[0].url, "https://example.com/fixture-page");
+  assert.equal(sent[0].title, "Fixture page");
+  assert.equal("content" in sent[0], false, "the page text stays on the server");
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.sources?.[0].url, "https://example.com/fixture-page");
+  assert.equal(answer?.sources?.some((source) => "content" in source), false);
+  assert.equal(answer?.searchFailures ?? 0, 0, "a page that could not be read is not a failed search");
+});
+
 test("research past its share keeps going until a search has returned results", { skip }, async (t) => {
   // Every fixture step takes 40 ms, so the 10 ms research share ends before the only search does.
   withEnv(t, { BEAMLING_FAKE_DELAY_MS: "40" });

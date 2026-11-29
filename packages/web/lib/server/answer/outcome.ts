@@ -4,7 +4,7 @@ import { analytics } from "../analytics";
 import { hmacToken } from "../crypto";
 import { log } from "../log";
 import { completeAssistant, type AssistantOutcome } from "../repo";
-import { finalUsage, TIMEOUT_MS, type PreparedChat, type RunState } from "./context";
+import { finalUsage, storedSources, TIMEOUT_MS, type PreparedChat, type RunState } from "./context";
 
 /** How an aborted run ends: a server shutdown, the time limit, a client disconnect or a user stop. */
 export function abortOutcome(signal: AbortSignal, mode: Mode) {
@@ -79,6 +79,7 @@ export class RunRecorder {
       searchRequests: state.searchRequests,
       searchFailures: state.searchFailures,
       sources: state.sources.length,
+      pagesRead: state.pagesRead,
       tokensIn: usage.tokensIn,
       tokensOut: usage.tokensOut,
       contentChars: fields.content.length,
@@ -100,6 +101,7 @@ export class RunRecorder {
       searches: state.searches,
       reasoning: state.reasoning || undefined,
       ...fields,
+      sources: fields.sources && storedSources(fields.sources),
       userId: prepared.userId,
       messageId: prepared.messageId,
       usage,

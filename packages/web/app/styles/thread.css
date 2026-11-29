@@ -328,6 +328,13 @@
   z-index: 3;
   background: color-mix(in oklab, var(--surface) 88%, var(--bg));
 }
+.working-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .working-mascot {
   width: 56px;
   flex: none;

@@ -35,7 +35,7 @@ Next.js 16 application (Node.js runtime)
        └─ SMTP           optional, service-shutdown notice only
 ```
 
-The server never fetches result pages, crawls or loads remote media. Provider calls go straight to the selected providers with the user's key. See [Analytics privacy](security.md#analytics-privacy) and the [Incident runbook](operations.md#incident-runbook) for PostHog and SMTP.
+The server never crawls. It fetches only source pictures and the pages an answer reads (links the user gave or among its sources), under the [SSRF rules](security.md#page-reading). Provider calls go straight to the selected providers with the user's key. See [Analytics privacy](security.md#analytics-privacy) and the [Incident runbook](operations.md#incident-runbook) for PostHog and SMTP.
 
 ---
 

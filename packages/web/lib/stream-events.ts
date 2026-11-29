@@ -89,7 +89,7 @@ export function parseStreamEvent(name: string, input: unknown): StreamEvent | nu
       const status = text(data.status);
       if (!query || (status !== "searching" && status !== "done" && status !== "failed")) return null;
       const results = count(data.results);
-      return { event: "search", data: { query, status, results: results ?? undefined } };
+      return { event: "search", data: { query, status, results: results ?? undefined, ...(data.read === true ? { read: true } : {}) } };
     }
     case "progress": {
       const completed = count(data.completed);

@@ -80,25 +80,40 @@ export interface RunState {
   sources: RunSource[];
   searches: SearchTrace[];
   searchesReserved: number;
+  /** Pages read for this answer, failed ones included. */
+  pagesRead: number;
   content: string;
   reasoning: string;
   degraded: boolean;
-  /** Research stopped at its share of the time limit. */
-  researchCut?: boolean;
+  /** Research ended early: at its share of the time limit, or by "Answer now". */
+  researchCut?: "time" | "user";
   resolvedModel?: string;
   upstreamProvider?: string;
 }
 
-/** A source as a run keeps it: the picture's URL stays on the server (see `publicSources`). */
-export type RunSource = Source & { imageUrl?: string };
+/**
+ * A source as a run keeps it. The picture's URL stays on the server (see `publicSources`); a read
+ * page's text goes to the writer only and is never sent or stored.
+ */
+export type RunSource = Source & { imageUrl?: string; content?: string };
 
-export type SourceBatch = Omit<RunSource, "position">[];
+export type SourceBatch = Omit<RunSource, "position" | "content">[];
+
+/** Sources as they are stored: a read page's text is dropped, the picture's URL kept for the proxy. */
+export function storedSources(sources: readonly RunSource[]): RunSource[] {
+  return sources.map((source) => {
+    const copy: RunSource = { ...source };
+    delete copy.content;
+    return copy;
+  });
+}
 
 /** Sources as the browser receives them: whether there is a picture, never its URL. */
 export function publicSources(sources: readonly RunSource[]): Source[] {
   return sources.map((source) => {
     const copy: RunSource = { ...source };
     delete copy.imageUrl;
+    delete copy.content;
     return copy;
   });
 }
@@ -113,6 +128,7 @@ export function newRunState(): RunState {
     sources: [],
     searches: [],
     searchesReserved: 0,
+    pagesRead: 0,
     content: "",
     reasoning: "",
     degraded: false,

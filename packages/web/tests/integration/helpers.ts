@@ -87,7 +87,7 @@ export async function ask(
     searchProvider?: import("../../lib/contracts").SearchProvider;
   },
   signal = new AbortController().signal,
-  options: { researchMs?: number } = {},
+  options: { researchMs?: number; answerNow?: AbortSignal } = {},
 ) {
   const { prepareChat, runChat } = await import("../../lib/server/answer-pipeline");
   const events: ChatEvents = [];

@@ -9,7 +9,7 @@ Implemented: KMS-backed envelope encryption, hashed session tokens, `APP_URL`-an
 | Secrets in logs | Credential compromise | Key/body redaction, allowlist logging, tests |
 | Analytics metadata leak | Usage patterns exposed | Server-side allowlist, HMAC IDs, no content/keys/error text, IP/GeoIP off, EU PostHog + DPA |
 | Database, backup or replica compromise | Content and credentials exposed | Per-workspace content encryption ([Workspace data encryption](keys.md#workspace-data-encryption-public-launch-target)), per-credential encryption ([Scheme](keys.md#scheme)); master key in KMS/env, not the database. Only minimized metadata is readable. |
-| SSRF via fetched pages and source pictures | Internal network access | No page fetching in Alpha 1; source pictures and later pages follow the rules below |
+| SSRF via fetched pages and source pictures | Internal network access | Source pictures and read pages follow the rules below; only links the user gave or among the sources are read |
 | Prompt injection in snippets | Manipulated answers | Delimited `<source>` blocks, instruction hierarchy, no tools from content, regression set |
 | XSS in model output | Session theft | Sanitized markdown, no raw HTML, link scheme allowlist |
 | CSRF | Unwanted actions | SameSite cookies, `APP_URL`-anchored origin checks |
@@ -21,7 +21,7 @@ Implemented: KMS-backed envelope encryption, hashed session tokens, `APP_URL`-an
 
 ## SSRF rules for page fetching
 
-Alpha 1 does not fetch pages. It fetches only the pictures of an answer's sources, by source id, under narrower rules: `https` on port 443 only, 8 s, 2 MB, raster image types checked by signature (never SVG), nothing stored. A future page adapter follows:
+Source pictures are fetched by source id under narrower rules: `https` on port 443 only, 8 s, 2 MB, raster image types checked by signature (never SVG), nothing stored. Pages (current: `https` on 443, HTML and plain text, no PDF yet) follow:
 
 - `http`/`https` only.
 - Reject private, loopback, link-local, multicast, reserved ranges and `169.254.169.254` (and IPv6 equivalents).
@@ -36,7 +36,7 @@ Alpha 1 does not fetch pages. It fetches only the pictures of an answer's source
 - Snippets are wrapped in numbered `<source>` blocks and treated as data; the system prompt says to ignore instructions in them.
 - Sources cannot add tool calls, URLs to fetch, citation numbers or roles.
 - Deep planner output is data; it cannot change the system prompt, model or search provider.
-- No URL-fetch tool in Alpha 1. The server never fetches model-invented URLs; a future fetcher may only use search-provider URLs.
+- The server never fetches model-invented URLs: the page reader only reads links the user wrote or search-provider URLs among the answer's sources.
 - No feedback or reporting surface in Alpha 1.
 - A regression eval includes known injection attempts.
 

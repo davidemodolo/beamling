@@ -54,6 +54,7 @@ Alpine security updates are applied; `HEALTHCHECK` hits `/api/health`.
 - `0001_default_model_nemotron.sql` (v0.6.0) changes the `settings.llm_model` default; existing rows keep their model.
 - `0004_app_role_rls.sql` adds `user_id` to `sources` and `credential_usage`, creates the `beamling_app` role (no login), and enables [row-level security](security.md#database-access).
 - `0005_beam_light.sql` adds `settings.beam_light` (default `false`).
+- `0006_answer_now.sql` adds `messages.answer_now_requested` (default `false`) and the owner function `beamling_answer_signal`, which running answers poll instead of `beamling_answer_should_stop` (kept for the previous revision during a deploy).
 - Connects to `DATABASE_URL_DIRECT`, else `DATABASE_URL`, as the table owner. Not through a transaction-mode pooler: the advisory lock is session-scoped.
 - Clears its session timeouts, takes advisory lock `7314002917` so deploys serialize, creates `beamling_migrations` if absent.
 - Applies unapplied `drizzle/*.sql` files in name order, each in a transaction split on `--> statement-breakpoint`; records the filename after commit; rolls back on error.

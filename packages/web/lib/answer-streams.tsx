@@ -50,6 +50,8 @@ export interface LiveAnswer {
   detail: string;
   citations: number;
   stopping: boolean;
+  /** "Answer now" was chosen: research is ending. */
+  answering: boolean;
 }
 
 export interface StartAnswer {
@@ -79,6 +81,7 @@ interface StreamsValue {
   /** Starts an answer; false when one is already running in that conversation. */
   start: (input: StartAnswer) => boolean;
   stop: (conversationId: string) => void;
+  answerNow: (conversationId: string) => void;
 }
 
 const StreamsContext = createContext<StreamsValue | null>(null);
@@ -187,6 +190,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
           detail: "",
           citations: 0,
           stopping: false,
+          answering: false,
         },
       }));
       announce(`Beamling is ${STAGE_LABEL.queued.toLowerCase()}.`);
@@ -369,7 +373,21 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
     handle.stop();
   }, []);
 
-  const value = useMemo(() => ({ live, announcements, start, stop }), [live, announcements, start, stop]);
+  const answerNow = useCallback((conversationId: string) => {
+    const handle = handles.current.get(conversationId);
+    if (!handle) return;
+    const mark = (answering: boolean) =>
+      setLive((current) =>
+        current[conversationId] ? { ...current, [conversationId]: { ...current[conversationId], answering } } : current,
+      );
+    mark(true);
+    // Refused (the answer already finished) or failed: the button comes back.
+    void handle.answerNow().then((accepted) => {
+      if (!accepted) mark(false);
+    });
+  }, []);
+
+  const value = useMemo(() => ({ live, announcements, start, stop, answerNow }), [live, announcements, start, stop, answerNow]);
   return <StreamsContext.Provider value={value}>{children}</StreamsContext.Provider>;
 }
 

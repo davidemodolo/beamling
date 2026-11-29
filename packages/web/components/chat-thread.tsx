@@ -141,12 +141,14 @@ export function WorkingAnswer({
   providerName,
   modelName,
   onStop,
+  onAnswerNow,
   onCitation,
 }: {
   live: LiveAnswer;
   providerName: string;
   modelName: string;
   onStop: () => void;
+  onAnswerNow: () => void;
   onCitation: (position: number) => void;
 }) {
   const mascotRef = useRef<BeamlingHandle>(null);
@@ -155,6 +157,12 @@ export function WorkingAnswer({
   const bodyRef = useRef<HTMLDivElement>(null);
   const hasSources = live.sources.length > 0;
   const links = useMemo(() => live.sources.map((source) => source.url), [live.sources]);
+  // Deeper research can be cut short once there is something to write from.
+  const canAnswerNow =
+    live.mode === "deeper" &&
+    live.stage === "searching" &&
+    !live.stopping &&
+    live.searches.some((trace) => trace.status === "done" && (trace.read || (trace.results ?? 0) > 0));
   // The search running now: the mascot turns its beam to it.
   const query = live.stage === "searching" ? live.searches.findLast((trace) => trace.status === "searching")?.query : undefined;
 
@@ -192,9 +200,22 @@ export function WorkingAnswer({
             </span>
           ) : null}
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onStop} disabled={live.stopping}>
-          <Icon name="stop" size={11} /> {live.stopping ? "Stopping…" : "Stop"}
-        </button>
+        <div className="working-actions">
+          {canAnswerNow || (live.answering && live.stage === "searching") ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onAnswerNow}
+              disabled={live.answering}
+              title="Stop searching and write the answer from the sources found so far"
+            >
+              {live.answering ? "Answering…" : "Answer now"}
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onStop} disabled={live.stopping}>
+            <Icon name="stop" size={11} /> {live.stopping ? "Stopping…" : "Stop"}
+          </button>
+        </div>
       </div>
       <div className="assistant-body">
         <SearchTraceDetails traces={live.searches} />

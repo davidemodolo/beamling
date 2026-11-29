@@ -17,9 +17,12 @@ export type ChatStage =
 export type SearchStatus = "searching" | "done" | "failed";
 
 export interface SearchTrace {
+  /** The search query, or the page's URL when `read` is set. */
   query: string;
   status: SearchStatus;
   results?: number;
+  /** A page read, not a search. */
+  read?: boolean;
 }
 
 export interface Source {

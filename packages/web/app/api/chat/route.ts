@@ -132,6 +132,7 @@ export const POST = apiRoute(async ({ request, user }) => {
   });
 
   const internal = new AbortController();
+  const answerNow = new AbortController();
   // The request signal is forwarded through `shutdown`, so the combined signal carries a specific
   // ClientDisconnectError instead of an unclassified DOMException.
   const signal = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS[input.mode]), internal.signal]);
@@ -143,6 +144,7 @@ export const POST = apiRoute(async ({ request, user }) => {
     prepared.messageId,
     { userId: user.id, conversationId: prepared.conversationId },
     internal,
+    answerNow,
     done,
   );
   let closed = false;
@@ -169,7 +171,7 @@ export const POST = apiRoute(async ({ request, user }) => {
       heartbeat = setInterval(() => write(encoder.encode(": ping\n\n")), 15_000);
       request.signal.addEventListener("abort", shutdown, { once: true });
 
-      void runChat(prepared, { signal, emit })
+      void runChat(prepared, { signal, emit, answerNow: answerNow.signal })
         .catch((error) => {
           if (!signal.aborted) emit("error", publicError(error));
         })

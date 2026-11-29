@@ -1,5 +1,5 @@
 import { log, summarizeError } from "./log";
-import { isStopRequested, requestStop } from "./repo";
+import { answerSignal, requestAnswerNow, requestStop } from "./repo";
 
 const STOP_POLL_MS = 1500;
 
@@ -7,6 +7,8 @@ interface ActiveChat {
   userId: string;
   conversationId: string;
   controller: AbortController;
+  /** Aborted by "Answer now": research ends and the answer is written. */
+  answerNow: AbortController;
   /** Settles once the answer's outcome has been stored. */
   done: Promise<void>;
 }
@@ -59,16 +61,18 @@ export function watchChat(
   messageId: string,
   owner: { userId: string; conversationId: string },
   controller: AbortController,
+  answerNow: AbortController,
   done: Promise<void>,
 ): () => void {
-  active.set(messageId, { ...owner, controller, done });
+  active.set(messageId, { ...owner, controller, answerNow, done });
   let polling = false;
   const timer = setInterval(() => {
     if (polling || controller.signal.aborted) return;
     polling = true;
-    isStopRequested(messageId)
-      .then((stop) => {
-        if (stop) controller.abort();
+    answerSignal(messageId)
+      .then((signal) => {
+        if (signal === "stop") controller.abort();
+        else if (signal === "answer") answerNow.abort();
       })
       .catch((error) => log.warn("Stop flag check failed", { error: summarizeError(error) }))
       .finally(() => {
@@ -90,6 +94,16 @@ export async function stopChat(userId: string, messageId: string): Promise<boole
     return true;
   }
   return requestStop(userId, messageId);
+}
+
+/** Ends research for a running answer, on this instance or through the message row. */
+export async function answerChatNow(userId: string, messageId: string): Promise<boolean> {
+  const entry = active.get(messageId);
+  if (entry && entry.userId === userId) {
+    entry.answerNow.abort();
+    return true;
+  }
+  return requestAnswerNow(userId, messageId);
 }
 
 /** Aborts this instance's answers for a deleted conversation or account. */

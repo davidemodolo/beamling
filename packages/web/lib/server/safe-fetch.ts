@@ -2,13 +2,14 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { request, type RequestOptions } from "node:https";
 import type { IncomingMessage } from "node:http";
 import { BlockList, isIP, type LookupFunction } from "node:net";
+import type { Readable } from "node:stream";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { sniffImageType, type RasterImageType } from "./image-type";
 
 /** Largest picture the answer image route serves. */
 export const MAX_ANSWER_IMAGE_BYTES = 2_000_000;
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 8_000;
-const USER_AGENT = "Beamling image fetcher";
 
 /** Why a fetch was refused. Never shown to the user: the route answers with a generic error. */
 export class SafeFetchError extends Error {}
@@ -104,51 +105,91 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-function get(url: URL, signal: AbortSignal): Promise<IncomingMessage> {
-  const options: RequestOptions = {
+interface FetchOptions {
+  accept: string;
+  userAgent: string;
+  maxBytes: number;
+  timeoutMs: number;
+  /** Checked on the final response's content type before the body is read. */
+  allowType: (contentType: string) => boolean;
+  signal?: AbortSignal;
+}
+
+function get(url: URL, options: FetchOptions, signal: AbortSignal): Promise<IncomingMessage> {
+  const request_: RequestOptions = {
     method: "GET",
     lookup: publicLookup,
-    headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9", "User-Agent": USER_AGENT },
+    headers: { Accept: options.accept, "Accept-Encoding": "gzip, deflate, br", "User-Agent": options.userAgent },
     signal,
     agent: false,
   };
   return new Promise((resolve, reject) => {
-    const req = request(url, options, resolve);
+    const req = request(url, request_, resolve);
     req.on("error", reject);
     req.end();
   });
 }
 
-async function readCapped(response: IncomingMessage): Promise<Buffer> {
+const DECODERS: Record<string, () => NodeJS.ReadWriteStream> = {
+  gzip: createGunzip,
+  "x-gzip": createGunzip,
+  deflate: createInflate,
+  br: createBrotliDecompress,
+};
+
+/**
+ * Reads a body, decompressed, and fails past maxBytes of decoded bytes, so a small compressed body
+ * cannot expand without limit. A broken compressed body is a SafeFetchError; aborts pass through.
+ */
+export async function readDecoded(body: Readable, encoding: string, maxBytes: number): Promise<Buffer> {
+  const name = encoding.trim().toLowerCase() || "identity";
+  let stream: Readable = body;
+  let corrupt = false;
+  if (name !== "identity") {
+    const make = DECODERS[name];
+    if (!make) {
+      body.resume();
+      throw new SafeFetchError("unsupported encoding");
+    }
+    const decoder = make() as unknown as Readable & NodeJS.WritableStream;
+    decoder.once("error", () => (corrupt = true));
+    body.once("error", (error) => decoder.destroy(error));
+    stream = body.pipe(decoder);
+  }
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of response as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_ANSWER_IMAGE_BYTES) {
-      response.destroy();
-      throw new SafeFetchError("too large");
+  try {
+    for await (const chunk of stream as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > maxBytes) throw new SafeFetchError("too large");
+      chunks.push(chunk);
     }
-    chunks.push(chunk);
+  } catch (error) {
+    body.destroy();
+    stream.destroy();
+    if (corrupt && !body.errored) throw new SafeFetchError("corrupt body");
+    throw error;
   }
   return Buffer.concat(chunks);
 }
 
-export interface FetchedImage {
-  type: RasterImageType;
+interface Fetched {
   bytes: Buffer;
+  contentType: string;
+  /** The URL after redirects. */
+  url: URL;
 }
 
 /**
- * Fetches a picture for an answer under the SSRF rules: https on 443 only, public addresses only
- * (checked at connect time), at most 3 redirects each checked again, 8 s in total, no cookies or
- * user headers, at most MAX_ANSWER_IMAGE_BYTES, and bytes that are a known raster image type.
+ * GET under the SSRF rules: https on 443 only, public addresses only (checked at connect time),
+ * at most 3 redirects each checked again, a total time limit, no cookies or user headers, a size cap.
  */
-export async function fetchAnswerImage(value: string, signal?: AbortSignal): Promise<FetchedImage> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+async function fetchPublic(value: string, options: FetchOptions): Promise<Fetched> {
+  const timeout = AbortSignal.timeout(options.timeoutMs);
+  const combined = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   let url = checkedUrl(value);
   for (let redirects = 0; ; redirects++) {
-    const response = await get(url, combined);
+    const response = await get(url, options, combined);
     const status = response.statusCode ?? 0;
     if (status >= 300 && status < 400 && response.headers.location) {
       response.resume();
@@ -160,19 +201,78 @@ export async function fetchAnswerImage(value: string, signal?: AbortSignal): Pro
       response.resume();
       throw new SafeFetchError(`status ${status}`);
     }
-    const declared = String(response.headers["content-type"] ?? "").toLowerCase();
-    if (declared.includes("svg") || declared.includes("html") || declared.includes("xml")) {
+    const contentType = String(response.headers["content-type"] ?? "").toLowerCase();
+    if (!options.allowType(contentType)) {
       response.resume();
-      throw new SafeFetchError("not a raster image");
+      throw new SafeFetchError("unsupported content");
     }
     const length = Number(response.headers["content-length"]);
-    if (Number.isFinite(length) && length > MAX_ANSWER_IMAGE_BYTES) {
+    if (Number.isFinite(length) && length > options.maxBytes) {
       response.resume();
       throw new SafeFetchError("too large");
     }
-    const bytes = await readCapped(response);
-    const type = sniffImageType(bytes);
-    if (!type) throw new SafeFetchError("not a raster image");
-    return { type, bytes };
+    const encoding = String(response.headers["content-encoding"] ?? "");
+    return { bytes: await readDecoded(response, encoding, options.maxBytes), contentType, url };
+  }
+}
+
+export interface FetchedImage {
+  type: RasterImageType;
+  bytes: Buffer;
+}
+
+/** Fetches a picture for an answer under the SSRF rules; the bytes must be a known raster image type. */
+export async function fetchAnswerImage(value: string, signal?: AbortSignal): Promise<FetchedImage> {
+  const { bytes } = await fetchPublic(value, {
+    accept: "image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9",
+    userAgent: "Beamling image fetcher",
+    maxBytes: MAX_ANSWER_IMAGE_BYTES,
+    timeoutMs: TIMEOUT_MS,
+    allowType: (type) => !type.includes("svg") && !type.includes("html") && !type.includes("xml"),
+    signal,
+  });
+  const type = sniffImageType(bytes);
+  if (!type) throw new SafeFetchError("not a raster image");
+  return { type, bytes };
+}
+
+/** Largest page the page reader downloads. */
+export const MAX_PAGE_BYTES = 5_000_000;
+const PAGE_TYPES = ["text/html", "application/xhtml+xml", "text/plain"];
+
+export interface FetchedPage {
+  text: string;
+  /** "html" or "text". */
+  kind: "html" | "text";
+  url: string;
+}
+
+/** Fetches an HTML or plain-text page under the SSRF rules, decoded with its declared charset. */
+export async function fetchPage(value: string, signal?: AbortSignal): Promise<FetchedPage> {
+  const { bytes, contentType, url } = await fetchPublic(value, {
+    accept: "text/html,application/xhtml+xml,text/plain;q=0.8",
+    userAgent: "Beamling page reader",
+    maxBytes: MAX_PAGE_BYTES,
+    timeoutMs: 10_000,
+    allowType: (type) => PAGE_TYPES.some((allowed) => type.startsWith(allowed)),
+    signal,
+  });
+  const decoder = textDecoder(pageCharset(contentType, bytes));
+  return { text: decoder.decode(bytes), kind: contentType.startsWith("text/plain") ? "text" : "html", url: url.href };
+}
+
+/** The charset from the Content-Type header, else from a <meta> near the top of the page. */
+export function pageCharset(contentType: string, bytes: Buffer): string {
+  const declared = /charset=["']?([\w-]+)/i.exec(contentType)?.[1];
+  if (declared) return declared;
+  const head = bytes.subarray(0, 2048).toString("latin1");
+  return /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1] ?? "utf-8";
+}
+
+function textDecoder(charset: string): TextDecoder {
+  try {
+    return new TextDecoder(charset);
+  } catch {
+    return new TextDecoder("utf-8");
   }
 }

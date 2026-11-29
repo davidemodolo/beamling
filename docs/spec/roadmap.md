@@ -139,7 +139,7 @@ Trademark: no exact BEAMLING filing found. Formal clearance in classes 9 and 42 
 | A8 | Quick, Deep and Deeper at launch | Confirmed |
 | A9 | No Redis or workers at launch; Deep is synchronous | Confirmed |
 | A10 | Alpha 1 may use an env master key; public launch uses GCP Cloud KMS | Confirmed |
-| A11 | No page fetching; provider snippets are the evidence | Confirmed |
+| A11 | Provider snippets are the evidence; pages are read only from links the user gave or among the sources (2026-11-26) | Revised |
 | A12 | Prompts are original adaptations, not copies of leaked prompts | Confirmed |
 | A13 | Google sign-in required; no guest or other IdP | Confirmed |
 | A14 | Launch on Cloud Run + Neon from the Docker image (moved from Fly.io on 2026-11-07: free allowance, keyless credentials) | Confirmed |

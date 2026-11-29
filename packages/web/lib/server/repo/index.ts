@@ -40,7 +40,8 @@ export {
   createExchange,
   getHistory,
   interruptStaleAnswers,
-  isStopRequested,
+  answerSignal,
+  requestAnswerNow,
   requestStop,
   type AssistantOutcome,
 } from "./messages";

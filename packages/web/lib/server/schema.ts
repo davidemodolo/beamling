@@ -212,6 +212,8 @@ export const messages = pgTable(
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
     stopRequested: boolean("stop_requested").notNull().default(false),
+    // "Answer now": research ends and the answer is written from the sources found so far.
+    answerNowRequested: boolean("answer_now_requested").notNull().default(false),
     createdAt: timestampMs("created_at").notNull().defaultNow(),
   },
   (table) => [
