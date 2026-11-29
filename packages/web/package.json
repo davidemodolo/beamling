@@ -17,13 +17,13 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@ai-sdk/deepseek": "3.0.89",
-    "@aws-sdk/client-kms": "3.1177.0",
+    "@ai-sdk/deepseek": "3.0.91",
+    "@aws-sdk/client-kms": "3.1178.0",
     "@beamling/mascot": "workspace:*",
     "@google-cloud/kms": "6.3.0",
     "@mozilla/readability": "0.6.0",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "ai": "7.0.181",
+    "ai": "7.0.183",
     "dompurify": "3.5.0",
     "drizzle-orm": "0.45.4",
     "eventsource-parser": "4.1.3",
