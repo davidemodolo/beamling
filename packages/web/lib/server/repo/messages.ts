@@ -427,23 +427,38 @@ function parseDate(value: string | undefined): Date | null {
 
 /** Flags a streaming answer for cancellation; the instance running it polls this flag. */
 export async function requestStop(userId: string, messageId: string): Promise<boolean> {
+  return flagStreaming(userId, messageId, { stopRequested: true });
+}
+
+/** Flags a streaming answer to end research and write from the sources found so far. */
+export async function requestAnswerNow(userId: string, messageId: string): Promise<boolean> {
+  return flagStreaming(userId, messageId, { answerNowRequested: true });
+}
+
+async function flagStreaming(
+  userId: string,
+  messageId: string,
+  flag: { stopRequested: true } | { answerNowRequested: true },
+): Promise<boolean> {
   return asUser(userId, async () => {
     const rows = await db
       .update(messages)
-      .set({ stopRequested: true })
+      .set(flag)
       .where(and(eq(messages.id, messageId), eq(messages.userId, userId), eq(messages.status, "streaming")))
       .returning({ id: messages.id });
     return rows.length > 0;
   });
 }
 
+export type AnswerSignal = "run" | "answer" | "stop";
+
 /**
- * True when the running answer should stop: stop requested, deleted, or no longer streaming.
- * Polled without an account scope, so it goes through an owner function.
+ * What the running answer should do: stop (requested, deleted or no longer streaming), answer now,
+ * or keep running. Polled without an account scope, so it goes through an owner function.
  */
-export async function isStopRequested(messageId: string): Promise<boolean> {
-  const result = await db.execute<{ stop: boolean }>(sql`select beamling_answer_should_stop(${messageId}::uuid) as stop`);
-  return result.rows[0]?.stop ?? true;
+export async function answerSignal(messageId: string): Promise<AnswerSignal> {
+  const result = await db.execute<{ signal: AnswerSignal }>(sql`select beamling_answer_signal(${messageId}::uuid) as signal`);
+  return result.rows[0]?.signal ?? "stop";
 }
 
 /** Marks answers abandoned by a crash or restart as interrupted (all accounts, owner function). */

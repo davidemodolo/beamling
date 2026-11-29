@@ -6,6 +6,7 @@ import { ApiError } from "../http";
 import { log } from "../log";
 import { quickSearchPrompt, researchAgentPrompt, researchRequest } from "../prompts";
 import { llmAdapter } from "../providers";
+import { fixtureResearchQueries } from "../providers/fake";
 import { modelError, type LlmAdapter } from "../providers/llm";
 import {
   appendSources,
@@ -24,6 +25,7 @@ import {
   userMessage,
 } from "./context";
 import { plural } from "../../utils";
+import { canReadPage, MAX_PAGE_READS, pageUrl, readPageInto } from "./pages";
 import { retrieveSources, type RetrievalLimits } from "./retrieval";
 
 /** How far one research run may go. Quick and Deeper are the same loop with different budgets. */
@@ -57,6 +59,9 @@ export const DEEPER_BUDGET: ResearchBudget = {
   maxOutputTokens: 4000,
   detailed: true,
 };
+
+/** Searches run so far, page reads not counted. */
+const searchCount = (state: RunState) => state.searches.filter((trace) => !trace.read).length;
 
 /** State shared by every search-tool call in one run. */
 interface Research {
@@ -114,7 +119,7 @@ async function searchForAgent(research: Research, queries: string[]) {
   emit("stage", {
     stage: "searching",
     detail: budget.detailed
-      ? `Researching ${plural(unique.length, "query", "queries")} · ${state.searches.length} of ${budget.searches} searches`
+      ? `Researching ${plural(unique.length, "query", "queries")} · ${searchCount(state)} of ${budget.searches} searches`
       : "Searching the web",
   });
   const { batches, errors } = await runSearches(ctx, state, unique, {
@@ -133,13 +138,14 @@ async function searchForAgent(research: Research, queries: string[]) {
   const added = appendSources(state, batches, budget.sources, budget.perSite);
   ctx.signal.throwIfAborted();
   const recent = state.searches
+    .filter((trace) => !trace.read)
     .slice(-unique.length)
     .map((trace) => `${trace.query}: ${trace.status === "done" ? `${trace.results ?? 0} results` : trace.status}`);
 
   if (budget.detailed) {
     emit("stage", {
       stage: "searching",
-      detail: `Found ${plural(state.sources.length, "source", "sources")} · ${state.searches.length} searches`,
+      detail: `Found ${plural(state.sources.length, "source", "sources")} · ${searchCount(state)} searches`,
     });
   }
   return {
@@ -153,12 +159,32 @@ async function searchForAgent(research: Research, queries: string[]) {
     })),
     newSources: added.length,
     totalSources: state.sources.length,
-    searchesRemaining: Math.max(0, budget.searches - state.searches.length),
+    searchesRemaining: Math.max(0, budget.searches - searchCount(state)),
     recent,
     message:
-      state.searches.length >= budget.searches
+      searchCount(state) >= budget.searches
         ? "Search budget exhausted. Stop searching and summarize coverage."
         : "Continue only if a material gap remains.",
+  };
+}
+
+/** One read-tool call: reads an allowed page into the sources and gives the agent an excerpt. */
+async function readForAgent(research: Research, url: string) {
+  const { ctx, state } = research;
+  if (!canReadPage(ctx, state, url)) {
+    return { read: false, message: "Only links from the question or from the collected results can be read." };
+  }
+  const target = pageUrl(url);
+  const known = state.sources.find((item) => item.content && pageUrl(item.url) === target);
+  if (!known && state.pagesRead >= MAX_PAGE_READS) return { read: false, message: "Page budget exhausted. Do not read more pages." };
+  const source = known ?? (await readPageInto(ctx, state, url));
+  if (!source) return { read: false, message: "The page could not be read. Rely on the search results instead." };
+  return {
+    read: true,
+    position: source.position,
+    title: source.title,
+    excerpt: (source.content ?? "").slice(0, 1500),
+    totalSources: state.sources.length,
   };
 }
 
@@ -189,7 +215,7 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
     const fixtureQueries =
       budget.steps === 1
         ? [prepared.question || "fixture image question"]
-        : ["fixture deeper overview", "fixture deeper developments", "fixture deeper limitations"];
+        : fixtureResearchQueries(prepared.question);
     await retrieveSources(ctx, state, fixtureQueries, budget);
     return;
   }
@@ -211,10 +237,16 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
     execute: ({ queries }) => searchForAgent(research, queries),
   });
 
+  const readTool = tool({
+    description: `Read one web page in full. Only links that appear in the user's question or in the search results collected so far can be read; at most ${MAX_PAGE_READS} pages per answer. Use it when a primary source needs more than its snippet. Returns an excerpt; the writer sees the full text.`,
+    inputSchema: z.object({ url: z.string().min(8).max(2048).describe("A link from the question or from the collected results") }),
+    execute: ({ url }) => readForAgent(research, url),
+  });
+
   const agent = new ToolLoopAgent({
     model: adapter.model(prepared.llmKey, prepared.llm.apiModel),
     instructions: budget.steps === 1 ? quickSearchPrompt() : researchAgentPrompt(),
-    tools: { search: searchTool },
+    tools: many ? { search: searchTool, read_page: readTool } : { search: searchTool },
     temperature: 0.2,
     maxOutputTokens: budget.maxOutputTokens,
     maxRetries: 0,

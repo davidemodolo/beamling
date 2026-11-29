@@ -193,6 +193,8 @@ export interface StreamHandle {
   stop: () => void;
   /** Drops the connection immediately; the server stops when it notices. */
   abort: () => void;
+  /** Ends research and has the answer written from the sources found so far (Deeper). False when refused or failed. */
+  answerNow: () => Promise<boolean>;
 }
 
 export interface StreamInput {
@@ -346,6 +348,12 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
     },
     abort() {
       controller.abort();
+    },
+    answerNow() {
+      if (settled || stopRequested || !messageId) return Promise.resolve(false);
+      return api<{ answering: boolean }>("/api/chat/stop", { method: "POST", body: JSON.stringify({ messageId, action: "answer" }) })
+        .then((result) => result.answering === true)
+        .catch(() => false);
     },
   };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@beamling/mascot",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "license": "MIT",
   "description": "Beamling's mascot: two eyes made of light, casting beams shaped like themselves.",
   "type": "module",
@@ -47,7 +47,7 @@
     }
   },
   "devDependencies": {
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "react": "19.3.1",
     "typescript": "7.0.2",
     "vite": "8.3.8"

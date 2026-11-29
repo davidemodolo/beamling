@@ -24,7 +24,7 @@ Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally 
 | Object storage | None | Exports on demand; no uploads |
 | Cryptography | AES-256-GCM envelopes, KMS-wrapped keys | GCP/AWS/env adapters, per-account content keys. Production: GCP Cloud KMS |
 | LLM | OpenRouter Chat Completions, streaming | One adapter |
-| Search | Brave, Tavily or Exa | One provider per answer; snippets only; no page fetcher |
+| Search | Brave, Tavily or Exa | One provider per answer; snippets, plus pages read from allowed links |
 | Container | Multi-stage Dockerfile, Next standalone | Non-root, healthcheck, no secrets |
 | Observability | Structured logs; Sentry and Better Stack target | Cloud Run/Neon metrics; no content in logs |
 | Analytics | PostHog Cloud EU, server-side (target) | Metadata only. Event contract, opt-in kill switch and deletion hook implemented |
@@ -36,7 +36,7 @@ Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally 
 3. It decrypts the OpenRouter and selected search credentials in memory and starts the pipeline.
 4. It returns SSE: `meta`, `stage`, `plan`, `progress`, `sources`, `delta`, `citation`, `usage`, `done`, `error` ([Streaming protocol](../reference/streaming.md)).
 5. Quick: one search. Deep: planner, 3–5 searches at concurrency 2, optional gap pass of at most two.
-6. Results are normalized, deduplicated, trimmed and numbered; no page fetching.
+6. Results are normalized, deduplicated, trimmed and numbered; pages are read only from links the user gave or among the sources.
 7. OpenRouter deltas are forwarded, accumulated and parsed for citations.
 8. On completion it persists resolved model, search provider, sources, usage, generation cost, search request count, search cost and status.
 9. Abort cancels pending searches and the OpenRouter stream and marks the message stopped. Provider cancellation is upstream-dependent; never promise zero billing.

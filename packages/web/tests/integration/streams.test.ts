@@ -62,8 +62,8 @@ test("waiting too long for the concurrency lock reads as busy, not as a crash", 
   }
 });
 
-test("a stop request reaches the answer through the database", { skip }, async (t) => {
-  const { createConversation, createExchange, isStopRequested, requestStop } = await import("../../lib/server/repo");
+test("stop and answer-now requests reach the answer through the database", { skip }, async (t) => {
+  const { answerSignal, createConversation, createExchange, requestAnswerNow, requestStop } = await import("../../lib/server/repo");
   const userId = await createAccount(t);
   const conversation = await createConversation(userId, "quick");
   const { assistantMessage } = await createExchange({
@@ -75,15 +75,18 @@ test("a stop request reaches the answer through the database", { skip }, async (
   });
 
   assert.equal(await requestStop(OTHER_USER_ID, assistantMessage.id), false);
-  assert.equal(await isStopRequested(assistantMessage.id), false);
+  assert.equal(await requestAnswerNow(OTHER_USER_ID, assistantMessage.id), false);
+  assert.equal(await answerSignal(assistantMessage.id), "run");
+  assert.equal(await requestAnswerNow(userId, assistantMessage.id), true);
+  assert.equal(await answerSignal(assistantMessage.id), "answer");
   assert.equal(await requestStop(userId, assistantMessage.id), true);
-  assert.equal(await isStopRequested(assistantMessage.id), true);
+  assert.equal(await answerSignal(assistantMessage.id), "stop", "a stop wins over answer now");
 });
 
 test("deleting a conversation mid-answer stops it without a database error", { skip }, async (t) => {
   const { abortChats, watchChat } = await import("../../lib/server/active-chats");
   const { prepareChat, runChat } = await import("../../lib/server/answer-pipeline");
-  const { completeAssistant, deleteConversation, isStopRequested } = await import("../../lib/server/repo");
+  const { answerSignal, completeAssistant, deleteConversation } = await import("../../lib/server/repo");
   withEnv(t, { BEAMLING_FAKE_DELAY_MS: "30" });
   const userId = await createAccount(t);
   const prepared = await prepareChat({ userId, question: "Long answer", mode: "quick" });
@@ -95,6 +98,7 @@ test("deleting a conversation mid-answer stops it without a database error", { s
     prepared.messageId,
     { userId, conversationId: prepared.conversationId },
     controller,
+    new AbortController(),
     new Promise<void>((resolve) => {
       markDone = resolve;
     }),
@@ -113,7 +117,7 @@ test("deleting a conversation mid-answer stops it without a database error", { s
   assert.equal(eventData<{ stage: string }>(events.filter((e) => e.name === "stage").reverse(), "stage").stage, "stopped");
 
   // Another instance learns about the deletion from the stop-flag poll.
-  assert.equal(await isStopRequested(prepared.messageId), true);
+  assert.equal(await answerSignal(prepared.messageId), "stop");
   // Storing an outcome for a deleted message is a no-op, even with sources.
   const stored = await completeAssistant({
     userId,

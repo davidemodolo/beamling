@@ -91,6 +91,32 @@ test("Deeper mode runs a research loop and persists the mode", async ({ page }) 
   expect(problems).toEqual([]);
 });
 
+test("Answer now ends Deeper research and writes the answer from the sources found", async ({ page }) => {
+  const problems = watchConsole(page);
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Deeper" }).click();
+  // The slow fixture's last search never returns: only Answer now (or the time share) ends research.
+  await ask(page, "Research slowly [fixture:slow-search]");
+  const answerNow = workingAnswer(page).getByRole("button", { name: "Answer now" });
+  await answerNow.click();
+  const answer = answers(page).last();
+  await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
+  await expect(answer.locator("summary").filter({ hasText: "Searches" })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("links in the question are read and cited as sources", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "Summarize https://example.com/fixture-page please");
+  const answer = answers(page).last();
+  await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
+  await answer.locator("summary").filter({ hasText: "Searches and pages" }).click();
+  await expect(answer.locator(".trace-list li").first()).toContainText("https://example.com/fixture-page");
+  await expect(answer.locator(".trace-list li").first()).toContainText("read");
+});
+
 test("the mascot's light on the answer is off until turned on in Settings", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");

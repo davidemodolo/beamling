@@ -34,7 +34,7 @@ frame-ancestors 'none'
 - The app connects as `beamling_app`: data access only, no schema changes, no `BYPASSRLS`. Migrations run as the table owner.
 - Row-level security on `conversations`, `messages`, `sources`, `credentials`, `credential_usage`, `settings` and `user_data_keys`: policy `account_rows` shows and accepts only rows whose `user_id` matches `app.user_id`. Without it, nothing matches.
 - Repository functions run their queries through `asUser(userId, …)` (`lib/server/db.ts`): one transaction with `set_config('app.user_id', …, true)`, so it holds through a transaction-mode pooler. A nested scope for another account throws. A scope holds one connection, so its queries run one after another; integration tests turn pg's concurrent-query deprecation into an error. A new workspace key is stored in its own committed transaction before it is cached, so a rolled-back scope cannot lose it.
-- Cross-account work goes through owner functions (`SECURITY DEFINER`, fixed `search_path`, `EXECUTE` for `beamling_app` only) that return no content: streaming counts, the stop flag, interrupting answers, expiring and empty-conversation cleanup.
+- Cross-account work goes through owner functions (`SECURITY DEFINER`, fixed `search_path`, `EXECUTE` for `beamling_app` only) that return no content: streaming counts, the stop and answer-now flags, interrupting answers, expiring and empty-conversation cleanup.
 - `users`, `auth_sessions`, `rate_limits`, `provider_slots`, `system_flags` and `analytics_erasures` have no policies: sign-in, sessions and limits run before an account is known.
 - Startup logs a warning when `DATABASE_URL` is a superuser, has `BYPASSRLS` or owns the tables.
 
@@ -52,7 +52,7 @@ frame-ancestors 'none'
 
 ## Source pictures
 
-`GET /api/sources/:id/image` (`app/api/sources/[id]/image/route.ts`) is the only place the server fetches a URL that did not come from a provider API. It takes a source id, not a URL, so it is not an open proxy:
+`GET /api/sources/:id/image` (`app/api/sources/[id]/image/route.ts`) fetches a source's picture. With [page reading](#page-reading), it is the only place the server fetches a URL that did not come from a provider API. It takes a source id, not a URL, so it is not an open proxy:
 
 - The source must belong to the signed-in account; its `image_url` is decrypted for the request.
 - `lib/server/safe-fetch.ts`: `https:` on port 443 only, no credentials in the URL, no `localhost`/`.internal` names. DNS is resolved by the request's own lookup and every address must be public (private, loopback, link-local, metadata, CGNAT, multicast, reserved and documentation ranges refused, IPv4-mapped and NAT64 IPv6 included), so the connection uses the checked address. At most 3 redirects, each checked again; 8 seconds in total; only `Accept` and a generic `User-Agent` are sent, no cookies or referrer.
@@ -61,6 +61,17 @@ frame-ancestors 'none'
 - Response headers: `Cache-Control: private, max-age=604800, immutable`, the API CSP (`default-src 'none'; frame-ancestors 'none'`), `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
 - Limits: 120 pictures per account per hour (`images:<userId>`), on top of the read limit; at most 4 picture fetches in flight per instance.
 - With fixture providers the route serves the fixture picture from memory and fetches nothing.
+
+## Page reading
+
+Answers read pages linked in the question or among their sources ([Reading pages](answer-pipeline.md#reading-pages)). It is not an open fetcher:
+
+- Allowlist: the link must appear in what the user wrote or among the answer's sources, compared exactly (fragment dropped). A model or a page cannot invent a URL to fetch, so page text cannot exfiltrate conversation data through a crafted link.
+- `fetchPage` in `lib/server/safe-fetch.ts` applies the picture rules above (https on 443, public addresses at connect time, 3 checked redirects, no cookies or referrer) with 10 s and 5 MB. Gzip, deflate and Brotli are decompressed and the cap applies to the decoded bytes, so a compression bomb fails; other encodings are refused. Only HTML, XHTML and plain text. Pictures are decompressed the same way.
+- Parsing runs no scripts (linkedom) and reads at most the first 2,000,000 characters. Readability runs only up to 15,000 elements (counted by Beamling: its own limit sees 0 elements under linkedom); larger pages, or HTML over 500,000 characters, become plain text. Output at 12,000 characters, without links, images or forms.
+- Page text is data in a numbered `<source>` block, under the same prompt-injection rules as snippets.
+- At most 5 reads per answer, within the question rate limits. The text is never stored, sent to the browser or logged; the log line has only a failure reason.
+- With fixture providers nothing is fetched.
 
 ## Provider-key handling
 

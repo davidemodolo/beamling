@@ -41,7 +41,7 @@ messages
   llm_model, resolved_model, upstream_provider,
   search_requests, search_failures,
   search_provider, tokens_in, tokens_out, cost_usd, search_cost_usd,
-  latency_ms, error_code, error_message, stop_requested,
+  latency_ms, error_code, error_message, stop_requested, answer_now_requested,
   created_at
 
 sources

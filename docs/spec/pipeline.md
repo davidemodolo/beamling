@@ -6,7 +6,7 @@ Current code: one model provider (OpenRouter or DeepSeek), one search provider, 
 
 1. **Normalize.** Trim, collapse whitespace, detect language, reject empty or oversized input. Keep the question intact; cap the search query to the provider's limit.
 2. **Plan.** Quick: the model writes one query (research loop with a one-search budget, so follow-ups are searched in context); no raw-question fallback. Deep: the planner returns 3–5 sub-queries; if its JSON is invalid after one repair, use the normalized question and mark the run degraded.
-3. **Retrieve.** Capture URL, title, hostname, date, rank and snippet. No page fetching in Alpha 1.
+3. **Retrieve.** Capture URL, title, hostname, date, rank and snippet. Links the user gave and, in Deeper, chosen sources can be read in full (at most 5 pages per answer).
 4. **Rank.** Canonicalize URLs, deduplicate, cap per site. Current: round-robin by rank, then fill; recency and coverage scoring are target. Drop Brave results without a snippet. No usable source: emit `stage: no-sources`, skip generation, return the canned insufficient-sources answer.
 5. **Assemble.** Trim to the context budget, number sources from 1, wrap each in a `<source>` block.
 6. **Gap pass (Deep only).** If a material entity, date, number, comparison side or recent development is missing, run up to two follow-up searches; append sources without renumbering. On failure, continue.

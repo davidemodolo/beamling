@@ -20,6 +20,7 @@ import {
 import { fillEvidenceGaps, planQueries } from "./answer/deep";
 import { DEEPER_BUDGET, QUICK_BUDGET, runResearch } from "./answer/research";
 import { abortOutcome, RunRecorder } from "./answer/outcome";
+import { readQuestionLinks } from "./answer/pages";
 import { DEEP_RETRIEVAL, freshnessDays, retrieveSources } from "./answer/retrieval";
 import { streamSynthesis } from "./answer/synthesis";
 import { plural } from "../utils";
@@ -29,50 +30,59 @@ export { TIMEOUT_MS, type ChatEmit } from "./answer/context";
 
 const QUEUED_DETAIL = { quick: "Understanding the question", deep: "Planning a research path", deeper: "Starting deeper research" };
 
-class ResearchTimeUp extends Error {
-  override name = "ResearchTimeUp";
+/** Why research ended early: its share of the time limit ran out, or the user chose "Answer now". */
+class ResearchCut extends Error {
+  override name = "ResearchCut";
+  constructor(readonly by: "time" | "user") {
+    super("Research ended early.");
+  }
 }
 
-/** How often a research run past its share checks whether a first result has arrived. */
+/** How often a pending cut checks whether a first result has arrived. */
 const RESEARCH_RECHECK_MS = 500;
 
 /**
- * Gathers sources within the research share of the time limit. When it runs out, searches in
- * flight are cancelled and the answer is written from the sources already found. Until a search
- * has returned results there is nothing to write from, so research continues: a slow model then
- * ends at the answer's own time limit, which can be retried, not with an empty source list.
+ * Gathers sources until research ends on its own, its share of the time limit runs out, or the
+ * user chooses "Answer now". A cut cancels searches in flight and the answer is written from the
+ * sources found so far. Until there is a result to write from, a cut waits: a slow model then ends
+ * at the answer's own time limit, which can be retried, not with an empty source list.
  */
-async function gatherSources(ctx: RunContext, state: RunState, researchMs: number): Promise<string[]> {
+async function gatherSources(ctx: RunContext, state: RunState, researchMs: number, answerNow?: AbortSignal): Promise<string[]> {
   const research = new AbortController();
-  const remaining = ctx.prepared.startedAt + researchMs - Date.now();
-  const cut = () => {
-    if (state.searches.some((trace) => trace.status === "done" && (trace.results ?? 0) > 0)) {
-      research.abort(new ResearchTimeUp());
-    } else {
-      timer = setTimeout(cut, RESEARCH_RECHECK_MS);
-    }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cut = (by: "time" | "user") => {
+    clearTimeout(timer);
+    if (research.signal.aborted) return;
+    const found = state.sources.length > 0 || state.searches.some((trace) => trace.status === "done" && (trace.results ?? 0) > 0);
+    if (found) research.abort(new ResearchCut(by));
+    else timer = setTimeout(() => cut(by), RESEARCH_RECHECK_MS);
   };
-  let timer = setTimeout(cut, Math.max(0, remaining));
+  const userCut = () => cut("user");
+  timer = setTimeout(() => cut("time"), Math.max(0, ctx.prepared.startedAt + researchMs - Date.now()));
+  if (answerNow?.aborted) userCut();
+  else answerNow?.addEventListener("abort", userCut, { once: true });
   try {
     return await collectSources({ ...ctx, signal: AbortSignal.any([ctx.signal, research.signal]) }, state);
   } catch (error) {
     if (ctx.signal.aborted || !research.signal.aborted) throw error;
-    state.researchCut = true;
+    state.researchCut = (research.signal.reason as ResearchCut).by;
     state.searches.forEach((trace, index) => {
-      if (trace.status === "searching") updateTrace(state, ctx.emit, index, { query: trace.query, status: "failed", results: 0 });
+      if (trace.status === "searching") updateTrace(state, ctx.emit, index, { ...trace, status: "failed", results: 0 });
     });
-    return state.searches.filter((trace) => trace.status === "done").map((trace) => trace.query);
+    return state.searches.filter((trace) => trace.status === "done" && !trace.read).map((trace) => trace.query);
   } finally {
     clearTimeout(timer);
+    answerNow?.removeEventListener("abort", userCut);
   }
 }
 
 /** Collects the answer's sources for its mode and returns the queries that were searched. */
 async function collectSources(ctx: RunContext, state: RunState): Promise<string[]> {
   const { prepared } = ctx;
+  await readQuestionLinks(ctx, state);
   if (prepared.mode !== "deep") {
     await runResearch(ctx, state, prepared.mode === "quick" ? QUICK_BUDGET : DEEPER_BUDGET);
-    return state.searches.map((trace) => trace.query);
+    return state.searches.filter((trace) => !trace.read).map((trace) => trace.query);
   }
   const queries = await planQueries(ctx, state);
   ctx.emit("plan", { queries });
@@ -148,6 +158,8 @@ export async function runChat(
     emit: ChatEmit;
     /** Time for gathering sources, from the start; defaults to the mode's share of its limit. */
     researchMs?: number;
+    /** Aborted when the user chooses "Answer now". */
+    answerNow?: AbortSignal;
   },
 ): Promise<void> {
   const { signal, emit } = options;
@@ -165,13 +177,16 @@ export async function runChat(
   emit("stage", { stage: "queued", detail: QUEUED_DETAIL[prepared.mode] });
 
   try {
-    const queries = await gatherSources(ctx, state, researchMs);
+    const queries = await gatherSources(ctx, state, researchMs, options.answerNow);
     recorder.markSourcesGathered();
     emit("stage", {
       stage: "reading",
-      detail: state.researchCut
-        ? `Research time is up · reading ${plural(state.sources.length, "source")}`
-        : `Reading ${plural(state.sources.length, "source")}`,
+      detail:
+        state.researchCut === "time"
+          ? `Research time is up · reading ${plural(state.sources.length, "source")}`
+          : state.researchCut === "user"
+            ? `Answering now · reading ${plural(state.sources.length, "source")}`
+            : `Reading ${plural(state.sources.length, "source")}`,
     });
     emit("sources", publicSources(state.sources));
     if (state.sources.length) await finishWithAnswer(ctx, state, recorder, queries);

@@ -97,10 +97,11 @@ function Notice({ icon, title, children, tone }: { icon: "alert" | "stop"; title
 export function SearchTraceDetails({ traces }: { traces?: SearchTrace[] }) {
   if (!traces?.length) return null;
   const done = traces.filter((trace) => trace.status === "done").length;
+  const reads = traces.some((trace) => trace.read);
   return (
     <details className="trace">
       <summary>
-        <span>Searches</span>
+        <span>{reads ? "Searches and pages" : "Searches"}</span>
         <span className="trace-count">
           {done}/{traces.length}
         </span>
@@ -111,10 +112,16 @@ export function SearchTraceDetails({ traces }: { traces?: SearchTrace[] }) {
             <span className="trace-query">{trace.query}</span>
             <span className="trace-status">
               {trace.status === "searching"
-                ? "searching…"
+                ? trace.read
+                  ? "reading…"
+                  : "searching…"
                 : trace.status === "failed"
-                  ? "failed"
-                  : plural(trace.results ?? 0, "result")}
+                  ? trace.read
+                    ? "couldn't read"
+                    : "failed"
+                  : trace.read
+                    ? "read"
+                    : plural(trace.results ?? 0, "result")}
             </span>
           </li>
         ))}

@@ -1,5 +1,5 @@
-import { rankSources } from "../ranking";
 import {
+  appendSources,
   DEEP_RESULTS_PER_QUERY,
   DEEP_SOURCE_LIMIT,
   everySearchFailed,
@@ -64,10 +64,11 @@ export async function retrieveSources(
     },
   });
 
-  if (state.searchRequests === 0 && errors.length) {
+  if (state.searchRequests === 0 && errors.length && !state.sources.length) {
     if (!isSearchOutage(errors[0])) throw errors[0];
     throw everySearchFailed(ctx.prepared.searchProvider);
   }
-  state.sources = rankSources(batches, { limit: limits.sources, perSite: limits.perSite, startPosition: 1 });
+  // Appended: pages read from the question's links come first.
+  appendSources(state, batches, limits.sources, limits.perSite);
   ctx.signal.throwIfAborted();
 }

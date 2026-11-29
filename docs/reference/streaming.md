@@ -65,4 +65,5 @@ Errors and stops end with `error` or `stage stopped`, with no `done`.
 - `done`, `error` or `stage stopped` settles the stream. A close without one shows `STREAM_ENDED`, unless a stop was requested.
 - `onStopped` tells a server-confirmed stop from a dropped connection.
 - Stop calls `/api/chat/stop` when the message id is known, waits up to 6 seconds for confirmation, then aborts.
+- **Answer now** calls `/api/chat/stop` with `action: "answer"` and keeps listening; the answer then streams as usual.
 - The stream manager sits above the conversation view, so streams survive client-side conversation switches. A full page navigation disconnects; the server stores a stopped answer.

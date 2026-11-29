@@ -365,6 +365,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                       providerName={searchProviderName(live.searchProvider)}
                       modelName={modelName}
                       onStop={() => activeId && streams.stop(activeId)}
+                      onAnswerNow={() => activeId && streams.answerNow(activeId)}
                       onCitation={sources.onLiveCitation}
                     />
                   </>

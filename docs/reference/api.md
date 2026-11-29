@@ -29,7 +29,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `POST` | `/api/auth/logout` | Optional, terms not required | `?scope=all` signs out every session | `{ ok: true }` and cleared cookie |
 | `GET` | `/api/state` | Required | None | `{ user, conversations, nextCursor, conversationCount, credentials, settings }` |
 | `POST` | `/api/chat` | Required | `{ conversationId?, question?, attachments?, context?, files?, contextFiles?, retryOf?, mode, searchProvider? }`; images are `{ id, mediaType, data }` (base64), text files `{ id, name, text }` | SSE stream |
-| `POST` | `/api/chat/stop` | Required | `{ messageId }` | `{ stopped: boolean }` |
+| `POST` | `/api/chat/stop` | Required | `{ messageId, action? }`: `stop` (default) or `answer` (end research and write now) | `{ stopped: boolean }` or `{ answering: boolean }` |
 | `GET` | `/api/conversations` | Required | `?cursor=` | `{ conversations, nextCursor }` |
 | `POST` | `/api/conversations/delete` | Required | `{ ids: uuid[] }` (1–100) | `{ deleted: uuid[] }` |
 | `POST` | `/api/conversations` | Required | `{ mode?: "quick" \| "deep" \| "deeper" }` | `201 { conversation }`; the 100-conversation cap applies when its first question is stored ([Pagination and deletion](conversations.md#pagination-and-deletion)) |

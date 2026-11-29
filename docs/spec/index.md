@@ -29,7 +29,7 @@ This specification is the **target contract** for Alpha 1 and public launch. It 
 
 ### Snapshot
 
-Verified against the code on 2026-11-14.
+Verified against the code on 2026-11-14; modes, streaming and sources rows updated 2026-11-26.
 
 | Area | Current checkout | Alpha 1 / public-launch target |
 |---|---|---|
@@ -37,9 +37,9 @@ Verified against the code on 2026-11-14.
 | Auth | Google-only OIDC accounts, opaque session cookie, 30-day sliding expiry capped at 90 days, previous session revoked on sign-in, hashed token at rest; versioned terms acceptance with 18+ confirmation at `/welcome` before the app or API can be used | Same; no guest workspaces |
 | LLM | OpenRouter (six allowlisted models including two free models, Nemotron 3.5 Super free default) and DeepSeek direct (V4.1 Flash), behind a provider registry with one AI SDK model layer | Same |
 | Search | Brave, Tavily, Exa and DeepSeek selected per answer; Brave free/paid spacing and key metadata; Tavily and Exa use their basic search contracts | Same, plus provider-specific plan metadata and cost ceilings |
-| Modes | Quick, Deep and Deeper. Quick and Deeper are the same AI SDK `ToolLoopAgent` research loop over the selected search provider with different budgets (Quick: one query; Deeper: up to 60 searches). Deep is a planner, bounded concurrent searches and an optional gap pass. | Same |
+| Modes | Quick, Deep and Deeper. Quick and Deeper are the same AI SDK `ToolLoopAgent` research loop over the selected search provider with different budgets (Quick: one query; Deeper: up to 60 searches and up to 5 page reads, with **Answer now** to end research early). Deep is a planner, bounded concurrent searches and an optional gap pass. Links in the question are read as sources in every mode. | Same |
 | Streaming | SSE with meta/stage/plan/search/progress/sources/delta/reasoning/citation/usage/done/error, stop and retry | Same contract, extra provider metadata |
-| Sources | Ranked and deduplicated results from the selected provider, right panel or mobile sheet, inline citations; up to 2 source pictures per answer, loaded through Beamling | Same with provider-specific costs |
+| Sources | Ranked and deduplicated results from the selected provider, right panel or mobile sheet, inline citations; up to 2 source pictures per answer, loaded through Beamling; pages read by Beamling's server (links the user gave or among the sources, HTML and plain text, no PDF) | Same with provider-specific costs |
 | History | Keyset pagination, 50 conversations per page, 60 messages per page, pinned chats, title search over loaded pages, per-conversation delete; at most 100 conversations per account (least recently active unpinned trimmed when a new conversation's first question is stored), conversations deleted 60 days after last activity, sidebar notice and warning from 90 | Same, plus full-history search |
 | Onboarding | Free path (free OpenRouter model + Brave) or own providers, two steps; `/` (signed in) and `/onboarding` route on whether a model key and a search key exist; defaults follow saved keys | Same |
 | Settings | Curated model, default search provider and default mode; per-answer provider picker in the composer | Add optional cost ceiling |

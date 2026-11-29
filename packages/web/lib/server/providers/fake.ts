@@ -2,6 +2,8 @@ import { ApiError } from "../http";
 import type { CredentialProvider, SearchProvider } from "../../contracts";
 import { providerName } from "../../provider-catalog";
 import { messageText, type ChatMessage, type ChatPurpose, type ChatResult } from "./llm";
+import type { ReadPage } from "../page-reader";
+import { SafeFetchError } from "../safe-fetch";
 import type { RetrievedSource } from "./shared";
 
 // Fixture switches for tests: put the marker in the question.
@@ -139,6 +141,26 @@ export async function fakeSearch(provider: SearchProvider, query: string, count:
 
 function result(content: string, usage: ChatResult["usage"]): ChatResult {
   return { content, model: "deepseek/deepseek-v4.1-flash", provider: "fixture", finishReason: "stop", usage };
+}
+
+/** The Deeper fixture's searches; a slow-search question hangs on the third until research is cut. */
+export function fixtureResearchQueries(question: string): string[] {
+  const queries = ["fixture deeper overview", "fixture deeper developments", "fixture deeper limitations"];
+  if (question.includes(SLOW_SEARCH)) queries[2] = HANGING_QUERY;
+  return queries;
+}
+
+/** A page read without the network. Links whose path contains "unreadable" fail. */
+export async function fakeReadPage(url: string, signal?: AbortSignal): Promise<ReadPage> {
+  await sleep(20);
+  aborted(signal);
+  if (url.includes("unreadable")) throw new SafeFetchError("status 404");
+  return {
+    url,
+    title: "Fixture page",
+    text: `## Fixture page\n\nThe full text of ${url}, read for this answer when BEAMLING_FAKE_PROVIDERS=1.`,
+    publishedAt: "2026-11-01",
+  };
 }
 
 function planJson(question: string): string {
