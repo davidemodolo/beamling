@@ -2,7 +2,7 @@ name: beamling
 
 services:
   certs:
-    image: alpine:3.24
+    image: alpine:3.25
     entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl >/dev/null && /bin/sh /certs/generate.sh"]
     volumes:
       - beamling-local-certs:/certs

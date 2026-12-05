@@ -7,12 +7,10 @@ ignoredOptionalDependencies:
 allowBuilds:
   esbuild: false
   protobufjs: false
-# Patched versions for two dev-only advisories, forced past their parents' ranges:
-# minimatch >=7 <11.0.1 (via eslint) and esbuild <=0.24.2 (via drizzle-kit's @esbuild-kit loader).
-# Drop each entry once the parent package ships a release that includes the fix.
+# A patched esbuild for a dev-only advisory (esbuild <=0.24.2 via drizzle-kit's @esbuild-kit
+# loader), forced past its parent's range. Drop it once drizzle-kit no longer depends on @esbuild-kit.
 overrides:
-  "minimatch@>=7.0.0 <11.0.1": 11.0.5
-  "@esbuild-kit/core-utils>esbuild": 0.25.12
+  "@esbuild-kit/core-utils>esbuild": 0.28.2
 # eslint-config-next's plugins (react, jsx-a11y, import) have not yet declared ESLint 10 in their
 # peer range, even in their latest releases. Their rules were checked to run under ESLint 10.
 # Drop an entry once the plugin's own peer range includes ESLint 10.

@@ -45,7 +45,7 @@
     {
       "name": "@ai-sdk/deepseek",
       "versions": [
-        "3.0.89"
+        "3.0.94"
       ],
       "license": "Apache-2.0",
       "homepage": "https://ai-sdk.dev/docs",
@@ -54,7 +54,7 @@
     {
       "name": "@ai-sdk/gateway",
       "versions": [
-        "4.0.154"
+        "4.0.162"
       ],
       "license": "Apache-2.0",
       "homepage": "https://ai-sdk.dev/docs",
@@ -63,7 +63,7 @@
     {
       "name": "@ai-sdk/provider",
       "versions": [
-        "4.0.39"
+        "4.0.40"
       ],
       "license": "Apache-2.0",
       "homepage": "https://ai-sdk.dev/docs",
@@ -72,7 +72,7 @@
     {
       "name": "@ai-sdk/provider-utils",
       "versions": [
-        "5.0.83"
+        "5.0.88"
       ],
       "license": "Apache-2.0",
       "homepage": "https://ai-sdk.dev/docs",
@@ -90,7 +90,7 @@
     {
       "name": "@aws-sdk/client-kms",
       "versions": [
-        "3.1177.0"
+        "3.1184.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-kms",
@@ -117,7 +117,7 @@
     {
       "name": "@aws-sdk/credential-provider-http",
       "versions": [
-        "3.972.88"
+        "3.972.89"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http",
@@ -126,7 +126,7 @@
     {
       "name": "@aws-sdk/credential-provider-ini",
       "versions": [
-        "3.973.32"
+        "3.973.33"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini",
@@ -144,7 +144,7 @@
     {
       "name": "@aws-sdk/credential-provider-node",
       "versions": [
-        "3.972.99"
+        "3.972.100"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node",
@@ -234,7 +234,7 @@
     {
       "name": "@babel/code-frame",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-code-frame",
@@ -243,7 +243,7 @@
     {
       "name": "@babel/compat-data",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://github.com/babel/babel#readme",
@@ -252,7 +252,7 @@
     {
       "name": "@babel/core",
       "versions": [
-        "7.29.13"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-core",
@@ -261,7 +261,7 @@
     {
       "name": "@babel/generator",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-generator",
@@ -270,7 +270,7 @@
     {
       "name": "@babel/helper-compilation-targets",
       "versions": [
-        "7.29.13"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://github.com/babel/babel#readme",
@@ -279,7 +279,7 @@
     {
       "name": "@babel/helper-globals",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://github.com/babel/babel#readme",
@@ -288,7 +288,7 @@
     {
       "name": "@babel/helper-module-imports",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helper-module-imports",
@@ -297,7 +297,7 @@
     {
       "name": "@babel/helper-module-transforms",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helper-module-transforms",
@@ -306,7 +306,7 @@
     {
       "name": "@babel/helper-string-parser",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helper-string-parser",
@@ -315,7 +315,7 @@
     {
       "name": "@babel/helper-validator-identifier",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://github.com/babel/babel#readme",
@@ -324,7 +324,7 @@
     {
       "name": "@babel/helper-validator-option",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://github.com/babel/babel#readme",
@@ -333,7 +333,7 @@
     {
       "name": "@babel/helpers",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-helpers",
@@ -342,7 +342,7 @@
     {
       "name": "@babel/parser",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-parser",
@@ -351,7 +351,7 @@
     {
       "name": "@babel/template",
       "versions": [
-        "7.29.7"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-template",
@@ -360,7 +360,7 @@
     {
       "name": "@babel/traverse",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-traverse",
@@ -369,7 +369,7 @@
     {
       "name": "@babel/types",
       "versions": [
-        "7.29.14"
+        "7.29.17"
       ],
       "license": "MIT",
       "homepage": "https://babel.dev/docs/en/next/babel-types",
@@ -432,7 +432,7 @@
     {
       "name": "@google-cloud/kms",
       "versions": [
-        "6.3.0"
+        "6.4.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/googleapis/google-cloud-node/tree/main/packages/google-cloud-kms",
@@ -558,20 +558,38 @@
     {
       "name": "@next/env",
       "versions": [
-        "16.4.6"
+        "16.5.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/vercel/next.js#readme",
-      "notice": "Next.js Team"
+      "notice": "Copyright (c) 2025 Vercel, Inc."
+    },
+    {
+      "name": "@next/safe-image-optimization",
+      "versions": [
+        "0.0.5"
+      ],
+      "license": "MIT",
+      "homepage": "https://github.com/vercel-labs/next-safe-image-optimization#readme",
+      "notice": "Copyright (c) 2026 Vercel, Inc."
+    },
+    {
+      "name": "@next/safe-image-optimization-linux-x64-gnu",
+      "versions": [
+        "0.0.5"
+      ],
+      "license": "MIT",
+      "homepage": "https://github.com/vercel-labs/next-safe-image-optimization#readme",
+      "notice": "Copyright (c) 2026 Vercel, Inc."
     },
     {
       "name": "@next/swc-linux-x64-gnu",
       "versions": [
-        "16.4.6"
+        "16.5.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/vercel/next.js#readme",
-      "notice": ""
+      "notice": "Copyright (c) 2025 Vercel, Inc."
     },
     {
       "name": "@openrouter/ai-sdk-provider",
@@ -675,7 +693,7 @@
     {
       "name": "@smithy/core",
       "versions": [
-        "3.41.1"
+        "3.42.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core",
@@ -684,7 +702,7 @@
     {
       "name": "@smithy/credential-provider-imds",
       "versions": [
-        "4.5.2"
+        "4.6.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds",
@@ -711,7 +729,7 @@
     {
       "name": "@smithy/signature-v4",
       "versions": [
-        "5.7.5"
+        "5.7.6"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4",
@@ -720,7 +738,7 @@
     {
       "name": "@smithy/types",
       "versions": [
-        "4.20.0"
+        "4.21.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types",
@@ -738,7 +756,7 @@
     {
       "name": "@swc/helpers",
       "versions": [
-        "0.5.23"
+        "0.5.24"
       ],
       "license": "Apache-2.0",
       "homepage": "https://swc.rs/",
@@ -963,7 +981,7 @@
     {
       "name": "@types/d3-selection",
       "versions": [
-        "3.0.12"
+        "3.0.13"
       ],
       "license": "MIT",
       "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-selection",
@@ -1044,7 +1062,7 @@
     {
       "name": "@types/node",
       "versions": [
-        "26.6.10"
+        "26.6.11"
       ],
       "license": "MIT",
       "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
@@ -1107,7 +1125,7 @@
     {
       "name": "ai",
       "versions": [
-        "7.0.181"
+        "7.1.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://ai-sdk.dev/docs",
@@ -1143,7 +1161,7 @@
     {
       "name": "baseline-browser-mapping",
       "versions": [
-        "2.11.38"
+        "2.11.42"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/web-platform-dx/baseline-browser-mapping#readme",
@@ -1197,7 +1215,7 @@
     {
       "name": "caniuse-lite",
       "versions": [
-        "1.0.30001826"
+        "1.0.30001830"
       ],
       "license": "CC-BY-4.0",
       "homepage": "https://github.com/browserslist/caniuse-lite#readme",
@@ -1289,7 +1307,7 @@
     {
       "name": "css-what",
       "versions": [
-        "8.0.0"
+        "8.1.0"
       ],
       "license": "BSD-2-Clause",
       "homepage": "https://github.com/fb55/css-what#readme",
@@ -1713,7 +1731,7 @@
       "name": "dom-serializer",
       "versions": [
         "2.0.0",
-        "3.1.1"
+        "3.2.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/cheeriojs/dom-serializer#readme",
@@ -1742,7 +1760,7 @@
     {
       "name": "dompurify",
       "versions": [
-        "3.5.0"
+        "3.5.1"
       ],
       "license": "(MPL-2.0 OR Apache-2.0)",
       "homepage": "https://github.com/cure53/DOMPurify",
@@ -1752,7 +1770,7 @@
       "name": "domutils",
       "versions": [
         "3.2.2",
-        "4.0.2"
+        "4.1.2"
       ],
       "license": "BSD-2-Clause",
       "homepage": "https://github.com/fb55/domutils#readme",
@@ -1788,7 +1806,7 @@
     {
       "name": "electron-to-chromium",
       "versions": [
-        "1.5.487"
+        "1.5.501"
       ],
       "license": "ISC",
       "homepage": "https://github.com/Kilian/electron-to-chromium#readme",
@@ -1797,7 +1815,7 @@
     {
       "name": "elkjs",
       "versions": [
-        "0.12.1"
+        "0.12.2"
       ],
       "license": "EPL-2.0 OR GPL-3.0-or-later",
       "homepage": "https://github.com/kieler/elkjs#readme",
@@ -1826,7 +1844,7 @@
       "versions": [
         "4.5.0",
         "7.0.1",
-        "8.1.0"
+        "9.0.0"
       ],
       "license": "BSD-2-Clause",
       "homepage": "https://github.com/fb55/entities#readme",
@@ -1944,7 +1962,7 @@
     {
       "name": "google-logging-utils",
       "versions": [
-        "2.2.0"
+        "2.3.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/googleapis/google-cloud-node/tree/main/core/packages/logging-utils",
@@ -2045,7 +2063,7 @@
     {
       "name": "jose",
       "versions": [
-        "6.2.18"
+        "6.2.19"
       ],
       "license": "MIT",
       "homepage": "https://github.com/panva/jose",
@@ -2208,7 +2226,7 @@
     {
       "name": "mermaid",
       "versions": [
-        "12.3.0"
+        "12.4.1"
       ],
       "license": "MIT",
       "homepage": "https://github.com/mermaid-js/mermaid#readme",
@@ -2235,7 +2253,7 @@
     {
       "name": "next",
       "versions": [
-        "16.4.6"
+        "16.5.0"
       ],
       "license": "MIT",
       "homepage": "https://nextjs.org/",
@@ -2262,7 +2280,7 @@
     {
       "name": "node-releases",
       "versions": [
-        "2.0.65"
+        "2.0.67"
       ],
       "license": "MIT",
       "homepage": "https://github.com/chicoxyzzy/node-releases#readme",
@@ -2271,7 +2289,7 @@
     {
       "name": "nodemailer",
       "versions": [
-        "10.6.1"
+        "10.6.3"
       ],
       "license": "MIT-0",
       "homepage": "https://nodemailer.com/",
@@ -2325,10 +2343,10 @@
     {
       "name": "package-manager-detector",
       "versions": [
-        "1.9.0"
+        "1.10.0"
       ],
       "license": "MIT",
-      "homepage": "https://github.com/antfu-collective/package-manager-detector#readme",
+      "homepage": "https://github.com/made-in-common/package-manager-detector#readme",
       "notice": "Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu>"
     },
     {
@@ -2613,7 +2631,7 @@
     {
       "name": "source-map-js",
       "versions": [
-        "1.2.2"
+        "1.3.0"
       ],
       "license": "BSD-3-Clause",
       "homepage": "https://github.com/7rulnik/source-map-js",
@@ -2640,7 +2658,7 @@
     {
       "name": "string_decoder",
       "versions": [
-        "1.3.0"
+        "1.4.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/nodejs/string_decoder",
@@ -2685,7 +2703,7 @@
     {
       "name": "tinyexec",
       "versions": [
-        "1.3.1"
+        "1.4.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/tinylibs/tinyexec#readme",
