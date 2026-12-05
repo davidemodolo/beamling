@@ -25,6 +25,6 @@
   },
   "devDependencies": {
     "jscpd": "5.4.3",
-    "knip": "6.48.0"
+    "knip": "6.50.0"
   }
 }
