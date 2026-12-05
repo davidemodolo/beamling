@@ -10,19 +10,20 @@ First end-to-end BYOK slice: OpenRouter or DeepSeek generation; Brave, Tavily, E
 |---|---|---|---|
 | Auth | Google-only OIDC, database-backed session cookie, no guest workspaces | P0 | Implemented |
 | Onboarding | Free path (free OpenRouter model + Brave) or own providers; model key, then search key; Brave plan and optional key limits | P0 | Implemented |
-| Models | Five curated OpenRouter models; DeepSeek V4.1 Flash default | P0 | Implemented |
+| Models | Six curated OpenRouter models (two free) and DeepSeek V4.1 Flash direct; Nemotron 3.5 Super free default; picker in the composer | P0 | Implemented |
 | Chat | Ask, stream the answer, inline citations | P0 | Implemented |
-| Retrieval | Brave, Tavily or Exa; titles, URLs, snippets; one provider per answer | P0 | Implemented |
+| Retrieval | Brave, Tavily, Exa or DeepSeek; titles, URLs, snippets; one provider per answer; search scope per question (focus, time window, up to 5 sites) | P0 | Implemented |
 | Sources | Source panel with title, domain, date, snippet, link | P0 | Implemented |
 | Animation | Beamling states for queued, searching, reading, writing, done, errors | P0 | Implemented |
 | Deep mode | Planner, 3–5 sub-queries, optional gap pass, longer cited report | P0 | Implemented |
 | Deeper mode | Agentic loop with a search tool, adaptive rounds, hard 60-search budget, long cited report | P0 | Implemented |
-| History | List, open, delete conversations | P0 | Implemented |
-| Settings | One modal for keys, key plan/expiry/budget, default model, search provider and mode | P0 | Partial: model, mode, provider and Brave limits; no cost ceiling |
+| History | List, open, pin, delete one or several conversations; Markdown export and print | P0 | Implemented |
+| Settings | One modal for keys, key plan/expiry/budget, default model, search provider, mode and personal instructions | P0 | Implemented; cost ceiling (FR-36) is target |
 | Costs | Per-answer tokens, generation cost, search-provider cost | P0 | Implemented: OpenRouter actual + selected-provider estimate |
 | Analytics | Server-side PostHog Cloud EU events and usage dashboards; metadata only | P0 | Implemented: allowlisted events, HMAC IDs, kill switch, deletion hook; dashboards are operator setup |
 | Errors | Invalid key, insufficient credits, rate limit, provider outage, no sources | P0 | Implemented |
 | Account | Delete account and data; sign out | P0 | Implemented |
+| Attachments | Images and `.md`/`.txt` files per question; bytes never stored on the server | P0 | Implemented |
 | Files | PDF upload and Q&A over the document | P2 | Target |
 | Teams | Shared workspaces and roles | P3 | Target |
 | API | Public API for programmatic queries | P3 | Target |
@@ -31,7 +32,7 @@ First end-to-end BYOK slice: OpenRouter or DeepSeek generation; Brave, Tavily, E
 
 **Current:** OpenRouter and DeepSeek generation; Brave, Tavily, Exa and DeepSeek search; one registry ([providers](../reference/providers.md)). DeepSeek is China-based; its key card, onboarding field and Defaults say Beamling takes no responsibility for its data handling. Provider stored per answer, no fallback. Tavily and Exa: basic search, one 429 retry. Provider-specific concurrency and reported search costs are target.
 
-**LLM: OpenRouter only.**
+**LLM: OpenRouter and DeepSeek.**
 
 - Auth: `Authorization: Bearer <user key>`.
 - Validation: `GET /api/v1/key` (no tokens spent).
@@ -50,9 +51,10 @@ First end-to-end BYOK slice: OpenRouter or DeepSeek generation; Brave, Tavily, E
 - Beamling never changes the model ID; OpenRouter may pick the upstream. Each answer stores the returned model and upstream when available.
 - Every LLM call (planning, gap review) uses the selected model; no hidden utility model.
 - `max_tokens` (reasoning + answer): Quick 8,192, Deep 16,384 (when supported), planner 2,000, gap 1,500.
+- DeepSeek direct: V4.1 Flash (`deepseek:deepseek-flash`), key checked with the balance endpoint; one DeepSeek key also serves search.
 - No direct OpenAI, Anthropic, Gemini, Groq or Mistral adapters in Alpha 1.
 
-**Search: Brave, Tavily or Exa; one provider per answer.** All three and a per-answer picker are implemented.
+**Search: Brave, Tavily, Exa or DeepSeek; one provider per answer.** All four and a per-answer picker are implemented.
 
 - Default set in Settings, changeable between answers, stored per assistant message.
 - No saved credential: `CREDENTIAL_MISSING`, UI links to onboarding/settings. No fallback.
@@ -61,7 +63,7 @@ First end-to-end BYOK slice: OpenRouter or DeepSeek generation; Brave, Tavily, E
 **Brave adapter**
 
 - `GET https://api.search.brave.com/res/v1/web/search`, `X-Subscription-Token: <user key>`.
-- Snippet = `description` only; no `extra_snippets`, no page fetch (no SSRF surface).
+- Snippet = `description` only; no `extra_snippets`. Pages are fetched only by the page reader, under the SSRF rules (FR-81).
 - Validate with `q`, `count=1`; no plan-gated parameters.
 - Queries ≤ 600 characters / 75 words.
 - `count`: Quick `min(maxSources, 20)`; Deep 6 per sub-query, at most 7 searches including the gap pass; Deeper 6 per query, at most 60 searches.
@@ -114,7 +116,7 @@ First end-to-end BYOK slice: OpenRouter or DeepSeek generation; Brave, Tavily, E
 
 ### Alpha 1 exit criteria (target)
 
-1. A new user signs in with Google and adds an OpenRouter key and a Brave, Tavily or Exa key; both validate.
+1. A new user signs in with Google and adds a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek); both validate.
 2. Quick returns a cited answer with ≥ 3 usable sources.
 3. Deep plans 3–5 sub-queries, runs ≥ 2 searches, returns a longer cited report flagging thin evidence.
 4. Deeper runs several agent-chosen rounds, ≤ 60 searches, and returns a long cited report.
@@ -154,7 +156,7 @@ No guest or anonymous path: `/login` is the only way into the app and `/onboardi
 6. Rank and deduplicate; `stage: reading`, then `sources` with final numbering.
 7. `stage: writing`: `reasoning` deltas when available, answer `delta`s with citations parsed live. Invalid indices are removed; valid chips highlight and Beamling pulses per citation.
 8. `usage`: tokens, generation cost, search provider and its request/credit cost.
-9. `done`. Stored: sources, search trace, reasoning, actual OpenRouter model, upstream when reported, Brave request/cost data. A per-message search-provider field is target.
+9. `done`. Stored: sources, search trace, reasoning, actual OpenRouter model, upstream when reported, search provider and its request/cost data.
 
 ### Follow-up
 
@@ -176,4 +178,4 @@ No guest or anonymous path: `/login` is the only way into the app and `/onboardi
 
 - Confirm by typing `DELETE`. No email; the Google identity is untouched.
 - Conversations, messages, sources, credentials, usage totals and the workspace key are hard-deleted in one transaction.
-- Without the workspace key, leftover ciphertext is unreadable through the app. Backups hold only ciphertext under the KMS master key and expire within 30 days.
+- Without the workspace key, leftover ciphertext is unreadable through the app. Backups hold only ciphertext under the KMS master key and expire within `LEGAL_BACKUP_RETENTION_DAYS` (default 7).

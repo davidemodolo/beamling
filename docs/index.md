@@ -23,10 +23,17 @@ Where the reference and the specification disagree, the code wins and the [snaps
 - Google sign-in only
 - Your own keys: OpenRouter or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search
 - Keys and conversations encrypted at rest (KMS envelope encryption)
-- Search provider chosen per answer; Brave plan, expiry and budget warnings
+- Model and search provider chosen in the composer; Brave plan, expiry and budget warnings
+- Search scope per question: focus, time window, up to 5 sites
+- Personal instructions
 - Quick, Deep and Deeper modes (Deeper: up to 60 searches)
 - Streamed answers with numbered citations, sources, search and reasoning panels
-- History with pinning and search; 60-day retention, 100 chats per account
+- Charts, diagrams and documents in answers; source pictures loaded through Beamling
+- Pages linked in the question or among the sources are read
+- Image and text-file attachments, never stored on the server
+- Regenerate, edit the latest question, retry with another model
+- Markdown export of an answer or chat, and print
+- History with pinning, search and bulk delete; 60-day retention, 100 chats per account, usage on `/limits`
 - Terms acceptance with 18+ confirmation
 - JSON export, analytics opt-out, sign out everywhere, account deletion
 - Unused accounts deleted after 24 months (7 days if terms never accepted)

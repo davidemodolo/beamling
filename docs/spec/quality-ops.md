@@ -27,7 +27,7 @@ Integration tests need `DATABASE_URL` on a migrated database. Playwright needs `
 | Legal and consent | Playwright + link checker | Legal routes, footer links, license page, CMP blocks non-essential scripts, Reject all, no banner with only essential cookies |
 | Killswitch | Integration | Flag blocks new streams with 503 + Retry-After, existing streams finish, manual re-enable only |
 | Donations | Playwright + content check | FR-58, FR-59 |
-| Encryption at rest | Node test runner + `pg_dump` | Tests in [Migration and verification](keys.md#workspace-data-encryption-public-launch-target) |
+| Encryption at rest | Node test runner + `pg_dump` | Tests in [Migration and verification](keys.md#workspace-data-encryption) |
 | Security | Custom suite | Prompt injection, XSS, CSRF, key leakage, planner-output injection |
 | Load | k6 | 100 concurrent streams, p95 latency, memory ceiling |
 | Accessibility | axe-core | All routes, WCAG 2.2 AA, reduced motion |
@@ -57,15 +57,15 @@ Evals: each golden question has a reference answer and expected domains. A judge
 | Monitoring | **Sentry** (exceptions), **Better Stack** (uptime) | Email + Slack/Discord webhook. |
 | CI/CD | GitHub Actions → Cloud Run via Workload Identity Federation | Migration job before service update; secrets in Secret Manager. |
 | Backups | Neon restore + weekly `pg_dump` to S3-compatible storage | Test a restore before launch; encryption dump test is a release gate. |
-| Provider keys | BYOK only | No operator OpenRouter, Brave, Tavily or Exa keys. |
+| Provider keys | BYOK only | No operator model or search keys. |
 | Donations | Tipeee, PayPal.me fallback | Outbound only; static opt-in `/supporters`. |
 
 ### Operations (target)
 
 - **CI/CD:** preview deploy per PR; production on tagged release.
-- **Migrations:** forward-only, reviewed, applied before deploy with `node scripts/migrate.mjs`; no destructive change without a backfill plan. The launch migration encrypts any plaintext ([Workspace data encryption](keys.md#workspace-data-encryption-public-launch-target)) and the raw-dump check is a release gate.
-- **Encryption at rest:** live ([Workspace data encryption](keys.md#workspace-data-encryption-public-launch-target)); production uses GCP KMS.
-- **Backups:** PITR where available, 30-day window, quarterly restore drill.
+- **Migrations:** forward-only, reviewed, applied before deploy with `node scripts/migrate.mjs`; no destructive change without a backfill plan. The launch migration encrypts any plaintext ([Workspace data encryption](keys.md#workspace-data-encryption)) and the raw-dump check is a release gate.
+- **Encryption at rest:** live ([Workspace data encryption](keys.md#workspace-data-encryption)); production uses GCP KMS.
+- **Backups:** PITR where available, kept within `LEGAL_BACKUP_RETENTION_DAYS` (default 7), quarterly restore drill.
 - **Secrets:** platform secret store only; never in the repo or build logs. Public launch needs `DATABASE_URL`, `DATABASE_URL_DIRECT`, `APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `KMS_PROVIDER=gcp`, `KMS_KEY_NAME` + a restricted service account (`GCP_KMS_CREDENTIALS` only off Google Cloud), `POSTHOG_API_KEY`, `POSTHOG_HOST`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, `ANALYTICS_SALT`, `KILL_SWITCH_SECRET`, `METRICS_SECRET`, `LEGAL_ENTITY`, `LEGAL_CONTACT_EMAIL`. Optional: `LEGAL_ADDRESS` and `LEGAL_VAT_ID` (address required with a VAT ID), `LEGAL_LOG_RETENTION_DAYS`, `LEGAL_BACKUP_RETENTION_DAYS`, and `SMTP_URL`, `MAIL_FROM`, `LEGAL_MAIL_PROVIDER` for the shutdown notice. Local may use AWS/LocalStack KMS; `CREDENTIAL_MASTER_KEY` is test-only.
 - **Analytics:** server-side PostHog EU; optional `POSTHOG_APP_HOST`; `POSTHOG_PERSONAL_API_KEY` needs `person:write` for deletion cleanup. `ANALYTICS_ENABLED=true` opts in; `false` is the kill switch.
 - **Legal and consent:** publish reviewed legal pages; enable a CMP only for non-essential scripts and add its domains to CSP; generate `/licenses` and check footer links in CI.

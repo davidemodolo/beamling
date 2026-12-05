@@ -4,7 +4,7 @@
 
 Alpha 1 auth is Google-only OIDC: store the Google subject, verified email, name, avatar URL and a hashed opaque session token. No passwords, guests or other identity providers.
 
-The DDL below is the **target logical schema**, not a migration. The current schema is `packages/web/drizzle/0000_init.sql`. Content columns store `enc:v1:` envelopes ([Workspace data encryption (public-launch target)](keys.md#workspace-data-encryption-public-launch-target)): `conversations.title`; `messages.content`, `error_message`, `searches`, `reasoning`; `sources.url`, `title`, `domain`, `snippet`. Other columns are minimal operational metadata.
+The DDL below is the **target logical schema**, not a migration. The current schema is the migrations `packages/web/drizzle/0000` to `0008` and `packages/web/lib/server/schema.ts`. Content columns store `enc:v1:` envelopes ([Workspace data encryption](keys.md#workspace-data-encryption)): `conversations.title`; `settings.instructions`; `messages.content`, `error_message`, `searches`, `reasoning`, `attachments`; `sources.url`, `title`, `domain`, `snippet`, `image_url`. Other columns are minimal operational metadata.
 
 ```sql
 create table users (
@@ -77,8 +77,9 @@ create table credential_usage (
 create table settings (
   user_id uuid primary key references users(id) on delete cascade,
   llm_model text not null default 'nvidia/nemotron-3.5-super-vl:free',
-  search_provider text not null default 'brave' check (search_provider in ('brave','tavily','exa')),
+  search_provider text not null default 'brave' check (search_provider in ('brave','tavily','exa','deepseek')),
   default_mode text not null default 'quick',
+  instructions text,
   updated_at timestamptz not null default now()
 );
 
@@ -87,6 +88,7 @@ create table conversations (
   user_id uuid not null references users(id) on delete cascade,
   title text not null default 'New conversation',
   mode text not null default 'quick' check (mode in ('quick','deep','deeper')),
+  pinned boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -108,7 +110,9 @@ create table messages (
   llm_model text,
   resolved_model text,
   upstream_provider text,
-  search_provider text check (search_provider in ('brave','tavily','exa')),
+  search_provider text check (search_provider in ('brave','tavily','exa','deepseek')),
+  search_focus text,
+  attachments text,
   search_requests integer not null default 0,
   search_failures integer not null default 0,
   tokens_in integer,
@@ -130,7 +134,8 @@ create table sources (
   title text,
   domain text,
   snippet text,
-  published_at timestamptz
+  published_at timestamptz,
+  image_url text
 );
 
 create table rate_limits (
@@ -172,7 +177,7 @@ create table provider_slots (
 | Rate-limit counters | Until the window expires | Hashed identifiers; cleaned on expiry |
 | Credentials and declared limits | Until deleted or replaced | Hard delete |
 | Conversations, messages, sources | 60 days after last activity, pinned or not; max 100 per account (oldest unpinned deleted first) | Hard delete |
-| Workspace data keys | Until account deletion | Wrapped key destroyed ([encryption](keys.md#workspace-data-encryption-public-launch-target)) |
+| Workspace data keys | Until account deletion | Wrapped key destroyed ([encryption](keys.md#workspace-data-encryption)) |
 | Message and search-usage fields | Until the conversation or credential is deleted | Hard delete |
 | Application logs | `LEGAL_LOG_RETENTION_DAYS` (default 30), secrets redacted, set at the host | Not user-linked beyond the window |
 | Backups | `LEGAL_BACKUP_RETENTION_DAYS` (default 7), set at the database provider | Expire within the window |

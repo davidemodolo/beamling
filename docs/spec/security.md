@@ -8,7 +8,7 @@ Implemented: KMS-backed envelope encryption, hashed session tokens, `APP_URL`-an
 |---|---|---|
 | Secrets in logs | Credential compromise | Key/body redaction, allowlist logging, tests |
 | Analytics metadata leak | Usage patterns exposed | Server-side allowlist, HMAC IDs, no content/keys/error text, IP/GeoIP off, EU PostHog + DPA |
-| Database, backup or replica compromise | Content and credentials exposed | Per-workspace content encryption ([Workspace data encryption](keys.md#workspace-data-encryption-public-launch-target)), per-credential encryption ([Scheme](keys.md#scheme)); master key in KMS/env, not the database. Only minimized metadata is readable. |
+| Database, backup or replica compromise | Content and credentials exposed | Per-workspace content encryption ([Workspace data encryption](keys.md#workspace-data-encryption)), per-credential encryption ([Scheme](keys.md#scheme)); master key in KMS/env, not the database. Only minimized metadata is readable. |
 | SSRF via fetched pages and source pictures | Internal network access | Source pictures and read pages follow the rules below; only links the user gave or among the sources are read |
 | Prompt injection in snippets | Manipulated answers | Delimited `<source>` blocks, instruction hierarchy, no tools from content, regression set |
 | XSS in model output | Session theft | Sanitized markdown, no raw HTML, link scheme allowlist |
@@ -45,7 +45,7 @@ Source pictures are fetched by source id under narrower rules: `https` on port 4
 - **GDPR:** contract performance for the service; legitimate interests for security, logs and analytics. DPA, self-service export, analytics objection, account deletion, auto-deletion of inactive and never-accepted accounts. Hosted in Frankfurt; transfers under the EU-US DPF or SCCs.
 - **No training:** Beamling does not train on prompts, answers or sources. Link to OpenRouter, upstream and search provider policies; do not claim end-to-end no-training.
 - **OpenRouter:** disclose that it picks and may fail over between upstream providers and receives the key and prompt. Show the resolved model and upstream provider.
-- **Search:** disclose that queries go to the selected provider (Brave, Tavily or Exa) and link its terms and privacy policy.
+- **Search:** disclose that queries go to the selected provider (Brave, Tavily, Exa or DeepSeek) and link its terms and privacy policy.
 - **Subprocessors:** Google Identity, hosting, database, OpenRouter, Brave/Tavily/Exa, master key provider, PostHog EU, the CMP (Iubenda or Cookiebot) when enabled, optional error tracking, and the optional SMTP relay for the shutdown notice (named via `LEGAL_MAIL_PROVIDER`). Tipeee/PayPal are outbound links, not subprocessors, unless an embedded widget is added. No payment processor.
 - **Legal pages:** see [Welcome page, legal surface and consent](ux.md#welcome-page-legal-surface-and-consent-public-launch-target). `/licenses` is generated from production dependencies; CI enforces a license allowlist. Source is MIT. Implemented: `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact`, `/status`, `/.well-known/security.txt`, `/licenses`. Counsel review pending.
 - **Cookies:** only the session cookie, plus the CMP consent cookie when enabled. Analytics is server-side and cookie-free. Any browser SDK, replay or marketing script loads only via the CMP after consent.

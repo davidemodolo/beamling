@@ -24,29 +24,33 @@
 | GET | `/api/auth/callback/google` | Verify OIDC, create/resume account and session | Transaction cookie |
 | POST | `/api/auth/logout` | Revoke the session; `?scope=all` revokes all | Session |
 | GET | `/api/state` | Account, settings, masked credentials, conversation count, first page of summaries | Session |
-| POST | `/api/chat` | Ask or retry; returns SSE | Session |
+| POST | `/api/chat` | Ask, retry, regenerate or edit; returns SSE | Session |
 | POST | `/api/chat/stop` | Stop an answer by message ID | Session |
 | GET | `/api/conversations?cursor=` | Next page of summaries, newest first (50) | Session |
 | POST | `/api/conversations` | Create an empty conversation; the 100 cap applies on its first question (`meta.removed` lists deleted ids) | Session |
 | GET | `/api/conversations/:id` | Newest 60 messages with sources, plus `hasMoreMessages` | Session |
 | GET | `/api/conversations/:id/messages?before=` | 60 messages before a message ID | Session |
 | PATCH | `/api/conversations/:id` | Change mode or pin state | Session |
-| DELETE | `/api/conversations/:id` | Delete | Session |
+| POST | `/api/conversations/delete` | Delete 1 to 100 conversations by id | Session |
 | POST | `/api/credentials` | Create and validate a credential with plan/limits; `validate: false` skips validation | Session |
 | POST | `/api/credentials/:id/validate` | Re-validate | Session |
 | PATCH | `/api/credentials/:id` | Update plan, expiry or budget | Session |
 | DELETE | `/api/credentials/:id` | Delete credential and usage | Session |
+| PATCH | `/api/settings` | Default model, search provider and mode, analytics opt-out, beam light, personal instructions | Session |
+| GET | `/api/sources/:id/image` | A source's picture, fetched through Beamling for its owner | Session |
 | POST | `/api/account/terms` | Accept current terms and confirm age | Session (terms not required) |
 | GET | `/api/account/export` | Export all account data as JSON | Session (terms not required) |
 | DELETE | `/api/account` | Delete account and data | Session (terms not required) |
 | POST | `/api/internal/kill` | Open or close new streams | Bearer `KILL_SWITCH_SECRET` |
 | GET | `/api/internal/metrics` | Deployment flag, active streams and build identity | Bearer `METRICS_SECRET` |
 | GET, POST | `/api/internal/shutdown` | Show, schedule (`days` ≥ 14, `reason`, `notify`) or cancel shutdown; returns notice progress | Bearer `KILL_SWITCH_SECRET` |
-| GET | `/api/health` | Liveness and database check | None |
+| GET | `/api/health` | Readiness: database, schema, KMS | None |
+| GET | `/api/live` | Liveness, no database | None |
+| GET | `/opensearch.xml` | OpenSearch description for the browser's address bar | None |
 | GET | `/.well-known/security.txt` | RFC 9116 security contact | None |
 
 - Authenticated responses: `Cache-Control: private, no-store`, `Vary: Cookie`.
-- Body limit 64 KB (`PAYLOAD_TOO_LARGE`).
+- Body limit 64 KB (`PAYLOAD_TOO_LARGE`); `/api/chat` with attachments up to about 17.3 MB.
 - Rate limits per 10 minutes: GET 600/user and 3,000/IP; mutations 300/user.
 - Terms not accepted: `TERMS_REQUIRED`, except on routes marked above.
 
@@ -63,7 +67,12 @@ Request:
 }
 ```
 
-`mode`: `quick`, `deep` or `deeper`. `searchProvider` defaults to the workspace setting. Retry the latest failed or stopped answer with `{"conversationId":"f1c2...","retryOf":"<assistant message id>","mode":"quick"}`; the stored question is reused and the answer replaced.
+`mode`: `quick`, `deep` or `deeper`. `searchProvider` defaults to the workspace setting. Optional fields ([HTTP API](../reference/api.md)):
+
+- `scope`: `{ focus, sites, freshnessDays? }` for this question only.
+- `attachments` (up to 4 images) and `files` (up to 3 text files) on the new question; `context` and `contextFiles` resend earlier ones the browser still has.
+- `retryOf`: the latest answer, which is replaced. Any latest answer not being written can be retried. Alone it reuses the stored question (retry or regenerate); with `question` it edits it first.
+- `llmModel`: only with `retryOf`, a catalog model for that answer; settings are unchanged.
 
 Response: `text/event-stream`:
 
@@ -110,7 +119,7 @@ data: {"noSources":false,"truncated":false,"degraded":false,"searchFailures":0}
 
 - `usage.costUsd`: actual generation cost from OpenRouter.
 - `usage.searchCostUsd`: estimated at the provider's list price.
-- `usage.searchProvider`: Brave, Tavily or Exa; persisted on the message.
+- `usage.searchProvider`: Brave, Tavily, Exa or DeepSeek; persisted on the message.
 - `usage.resolvedModel`, `usage.upstreamProvider`: what OpenRouter used, when reported.
 - `done.searchFailures > 0`: partial-search warning. `degraded`: Deep planner failed twice.
 
@@ -168,7 +177,7 @@ Stream rules:
 | `SERVICE_CLOSED` | Sign-in refused after the shutdown date | 403 |
 | `MAIL_NOT_CONFIGURED` | Email notice requested without SMTP | 409 |
 | `NOT_FOUND`, `CONVERSATION_NOT_FOUND`, `MESSAGE_NOT_FOUND` | Missing or not owned (not probeable) | 404 |
-| `RETRY_NOT_ALLOWED` | Only the latest failed or stopped answer is retryable | 409 |
+| `RETRY_NOT_ALLOWED` | `retryOf` is not the latest answer, or it is still being written | 409 |
 | `CREDENTIAL_UNREADABLE` | Stored key cannot be decrypted | 400 |
 | `INVALID_PROVIDER`, `MODEL_NOT_ALLOWED` | Provider or model outside the allowlist | 400 |
 | `PROVIDER_ERROR` | Other provider rejection | 502 |

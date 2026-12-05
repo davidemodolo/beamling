@@ -71,11 +71,11 @@ Key validation:
 - Warnings never block a search; the provider's `402` is authoritative.
 - Warnings are per credential, dismissible per day/threshold, and never include the key.
 
-## Workspace data encryption (public-launch target)
+## Workspace data encryption
 
 Implemented. Each workspace has a 256-bit workspace data key (WDK), stored wrapped in `user_data_keys`. Content is encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise shows only ciphertext. Credentials use [Scheme](#scheme).
 
-**Encrypted:** conversation titles; messages; source URL, title, domain, snippet; search trace (query, status, result count); model reasoning; stored errors that may echo user content.
+**Encrypted:** conversation titles; messages; attachment ids and names; personal instructions; source URL, title, domain, snippet, picture URL; search trace (query, status, result count); model reasoning; stored errors that may echo user content.
 
 **May stay plaintext** (never user text): ids and foreign keys; flags; timestamps; role, mode, status and error codes; provider and kind; model ids and upstream providers; token, cost, latency and search counters; source positions and dates; fingerprint, last-4 and wrapped-key metadata; session-token hashes; hashed rate-limit and slot keys.
 
@@ -99,7 +99,7 @@ Implemented. Each workspace has a 256-bit workspace data key (WDK), stored wrapp
 
 - The master key is versioned; re-wrapping a WDK never re-encrypts content.
 - WDK rotation is lazy (re-encrypt on write, optional backfill). Ciphertext carries its key version.
-- Workspace deletion removes rows and the wrapped WDK in one transaction ([Delete account and data](scope.md#delete-account-and-data)). Backups expire within 30 days ([Retention](data-model.md#retention)).
+- Workspace deletion removes rows and the wrapped WDK in one transaction ([Delete account and data](scope.md#delete-account-and-data)). Backups expire within `LEGAL_BACKUP_RETENTION_DAYS` (default 7) ([Retention](data-model.md#retention)).
 - If a key is unavailable, fail closed; never write or return plaintext.
 
 **Migration and verification**
