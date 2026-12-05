@@ -114,14 +114,14 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
   - 40 concurrent requests per instance (`PLATFORM_CONNECTION_LIMIT=40`), 420 s timeout (Deeper's 360 s plus storing).
   - Startup and liveness probes on `/api/live`.
   - Non-secret config, including `LEGAL_ENTITY`, `LEGAL_CONTACT_EMAIL`, `LEGAL_BACKUP_RETENTION_DAYS=1`.
-  - The deploy job fills `${IMAGE}`, `${OIDC_CLIENT_ID}` (variable) and `${SIGNUP_ALLOWED_EMAILS}` (environment secret).
+  - The deploy job fills `${IMAGE}` and `${OIDC_CLIENT_ID}` (variable).
 - **Deploy order:** on a new version tag with repository variable `GCP_DEPLOY_ENABLED=true`, the `deploy` job (environment `production`):
   1. renders both manifests;
   2. applies and runs `deploy/gcp/migrate-job.yaml` with `--wait` ([Migrations](#migrations)); failure stops the deploy;
   3. `gcloud run services replace`, waiting for the revision;
   4. smoke-tests `/api/health`.
   Deploys never change IAM; `allUsers` → `run.invoker` is granted once by setup.
-- **GitHub settings:** environment `production` with variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OIDC_CLIENT_ID` and secret `SIGNUP_ALLOWED_EMAILS`; repository variables `GCP_DEPLOY_ENABLED` and optional `PUBLIC_APP_URL` (default `https://beamling.app`). The GHCR package must be public.
+- **GitHub settings:** environment `production` with variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OIDC_CLIENT_ID`; repository variables `GCP_DEPLOY_ENABLED` and optional `PUBLIC_APP_URL` (default `https://beamling.app`). The GHCR package must be public.
 - **Background work:** idle instances have no CPU, so [cleanup](conversations.md#cleanup) completes inside the watchdog's hourly `/api/health` request.
 - **Logs:** JSON on stdout with `severity`; `_Default` sink to EU bucket `beamling-eu` (`europe-west1`, 30 days), matching `LEGAL_LOG_RETENTION_DAYS=30`. Cloud Run request logs with status below 500 are excluded (`run-requests-ok`).
 - **Spend:** max one instance, plus `deploy/gcp/budgets.sh`: a €5 Cloud Run spend cap (pauses new requests until the 1st or a manual lift) and a €5 account email alert.

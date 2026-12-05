@@ -1,6 +1,6 @@
 # Cloud Run service: the production topology. The deploy job fills ${IMAGE} (the released digest,
-# pulled through the Artifact Registry GHCR proxy) and ${SIGNUP_ALLOWED_EMAILS} (a GitHub
-# environment secret, kept out of the repository), then applies it with `gcloud run services replace`.
+# pulled through the Artifact Registry GHCR proxy) and ${OIDC_CLIENT_ID}, then applies it with
+# `gcloud run services replace`.
 # Deploys never change IAM: public access is granted once by deploy/gcp/setup.sh.
 apiVersion: serving.knative.dev/v1
 kind: Service
@@ -66,11 +66,10 @@ spec:
               value: "40"
             - name: DATABASE_POOL_MAX
               value: "10"
-            # Safe default: only invited addresses may create accounts. Set to "open" to launch publicly.
+            # Invitations are the test users of the Google OAuth app, which stays in Testing: only
+            # they can sign in. Publishing that app opens sign-ups; switch to allowlist first.
             - name: SIGNUP_MODE
-              value: allowlist
-            - name: SIGNUP_ALLOWED_EMAILS
-              value: "${SIGNUP_ALLOWED_EMAILS}"
+              value: open
             - name: LEGAL_ENTITY
               value: Davide Modolo
             - name: LEGAL_CONTACT_EMAIL
