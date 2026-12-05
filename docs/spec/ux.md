@@ -8,8 +8,9 @@
 |---|---|
 | `/` | Signed out: landing page with setup path and FAQ. Signed in: the app, or setup if keys are missing. Only signing out shows the landing page again |
 | `/onboarding` | Free path or own providers, then model key and search key |
-| `/chat/:id` | A conversation; signed-in only |
-| `/chat/[id]` | Conversation with pagination |
+| `/chat/:id` | A conversation with paginated history; signed-in only |
+| `/limits` | The account's usage and the limits that apply |
+| `/search` | Browser address-bar entry (`/search#q=…`, via `/opensearch.xml`); opens a new question |
 | `/login` | Google-only sign-in; then `/onboarding` or `/` |
 | `/welcome` | Terms and 18+ confirmation; shown again when terms change |
 | `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact`, `/status` | Legal/status pages; legal review pending |
@@ -52,9 +53,9 @@ Landing, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookie
 - **SourceCard:** favicon, title, domain, date, snippet, link.
 - **SourcePanel:** collapsible on desktop, bottom sheet on mobile, with count.
 - **ModelBadge:** selected model, plus resolved model and upstream provider when different.
-- **UsageLine:** per answer: tokens in/out, reported generation cost, estimated Brave cost, search count, latency. No session meter.
+- **UsageLine:** per answer: tokens in/out, reported generation cost, estimated search cost, search count, latency. No session meter.
 - **KeyCard:** last four, status dot, last validation, revalidate/replace/delete.
-- **ModelPicker:** native select of the six allowlisted OpenRouter models (one free); no search or prices.
+- **ModelPicker:** styled listbox in the composer with every catalog model grouped by provider; providers without a key are marked. No search or prices.
 - **WorkingBeamling:** animated mascot with the real stage label and progress; the only progress indicator.
 - **EmptyState:** mascot, headline, composer prompt.
 
@@ -121,8 +122,8 @@ Content order:
 2. How it works: connect a model key, pick a search provider, ask, inspect sources.
 3. Why BYOK: your keys and costs, no shared account, encrypted at rest.
 4. Your data: content encryption, visible metadata, no E2E, deletion and retention; links to Privacy and Subprocessors.
-5. Providers: OpenRouter, Brave, Tavily, Exa, each linking its terms; no implied partnership.
-6. Alpha limits: cost depends on your providers, answers can be wrong, no professional advice, no page fetching.
+5. Providers: OpenRouter, DeepSeek, Brave, Tavily, Exa, each linking its terms; no implied partnership.
+6. Alpha limits: cost depends on your providers, answers can be wrong, no professional advice.
 7. FAQ and footer.
 
 **Layout and performance:** responsive, WCAG 2.2 AA, reduced-motion safe; LCP < 2.5 s on throttled 4G.

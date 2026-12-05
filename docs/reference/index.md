@@ -2,7 +2,7 @@
 
 
 **Status:** describes the code in this checkout, not a roadmap.
-**Last verified against the code:** 2026-11-14.
+**Last verified against the code:** 2026-12-05 (0.18.2).
 **Scope:** web app, API, schema, answer pipeline, UI, security, tests and local deployment.
 
 Users sign in with Google, add a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek; one DeepSeek key can serve both), and ask in Quick, Deep or Deeper mode. The server searches, builds a prompt from the snippets, streams the answer over SSE and stores the conversation, sources and usage.
@@ -16,7 +16,7 @@ One Next.js service plus a mascot package. No separate backend, queue or worker.
 Browser (session cookie, JSON + SSE, UI state)
   ▼
 Next.js 16 application (Node.js runtime)
-  ├─ Pages: landing, login, welcome (terms), onboarding, chat, legal
+  ├─ Pages: landing, login, welcome (terms), onboarding, chat, limits, search, status, legal
   ├─ Google OIDC sign-in, database sessions
   ├─ Route handlers under /api
   ├─ Answer pipeline (Quick / Deep / Deeper)
@@ -53,9 +53,15 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Deep | Planner, 3–5 sub-queries, bounded concurrency, optional gap pass |
 | Deeper | AI SDK `ToolLoopAgent`, 60-search/360-source cap |
 | Retrieval | Per-answer provider, freshness filter, Brave per-key spacing, 429 retry |
+| Search scope | Per question: focus (Web, Academic, Discussions, Video, News), time window, up to 5 sites; only the focus is stored |
+| Page reading | Links in the question and, in Deeper, source pages, under SSRF rules; text never stored |
+| Attachments | Up to 4 images and 3 `.md`/`.txt` files per question, kept in the browser for 7 days, never stored on the server |
+| Answer pictures | Source pictures served through `/api/sources/:id/image`, at most 2 per answer |
 | Sources | URL validation, snippet required, canonical dedupe, site diversity, stable numbering |
 | Citations | Streamed `[n]` parsing, sanitization, click-to-source, uncited warning |
-| Conversations | 100 per account (oldest unpinned trimmed), deleted 60 days after last activity, warning from 90 |
+| Conversations | 100 per account (oldest unpinned trimmed), deleted 60 days after last activity, warning from 90; 20 MB per account, 100 questions per chat; pin, bulk delete |
+| Answer actions | Regenerate, edit the latest question, retry with another model, Answer now in Deeper |
+| Export | Answer or whole chat as Markdown, print stylesheet for PDF; built in the browser |
 | Messages | 60-message pages with sources |
 | Streaming | SSE events with heartbeat ([Streaming protocol](streaming.md)) |
 | Cancellation | Local and cross-instance stop, partial text kept, timeout and shutdown handling |
@@ -63,14 +69,14 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Costs | Generation cost (OpenRouter-reported or DeepSeek-estimated), list-price search cost, tokens, latency, search count |
 | Transparency | Stored search trace and encrypted provider reasoning, both collapsed |
 | Markdown | Parsed tree: tables, all heading levels, nested and task lists, quotes, citations; code with copy and highlighting, charts, Mermaid diagrams, documents in a side panel |
-| Settings | Default model, search provider and mode; keys, limits, account |
+| Settings | Default model, search provider and mode, personal instructions; keys, limits, account |
 | Account deletion | Immediate hard delete; automatic after 24 months inactive or 7 days without terms acceptance |
 | Data rights | JSON export, analytics objection with erasure, account deletion |
 | Service shutdown | Scheduled with ≥14 days' notice: email, banners, no new sign-ups, then all accounts deleted |
 | Legal | Privacy, terms, cookies, processors, security policy, DSA contact, `security.txt`, MIT license |
 | Rate limits | Per account and per IP on login, chat, conversations, credentials, validation, exports, reads, writes |
 | Concurrency | Global cap, one streaming answer per conversation, DB-enforced |
-| UI | Landing, login, onboarding, chat, source panel, settings, account |
+| UI | Landing, login, onboarding, chat, source and document panels, settings, `/limits`, address-bar search, installable app |
 | Accessibility | Focus traps, keyboard tabs, live regions, reduced motion, axe-checked routes |
 | Security | CSP nonce, strict headers, `APP_URL` origin checks, body caps, prompt-injection boundaries, redacted logs, safe markdown and URLs |
 | Persistence | PostgreSQL 18, Drizzle, forward-only migrations |

@@ -37,12 +37,12 @@ export function legalDetails(): LegalDetails {
  * either document changes materially; every account is asked to accept again on its next visit.
  */
 export const LEGAL_VERSION = "2026-11-14";
-export const LEGAL_LAST_UPDATED = "26 November 2026";
+export const LEGAL_LAST_UPDATED = "5 December 2026";
 
 /** Minimum age to hold an account. */
 export const MINIMUM_AGE = 18;
 
-/** A conversation is deleted this many days after its last activity (new question or mode change). */
+/** A conversation is deleted this many days after its last activity (a new question; mode and pin changes do not count). */
 export const CONVERSATION_RETENTION_DAYS = 60;
 
 /** Conversations kept per account; creating one more deletes the oldest, unpinned ones first. */

@@ -15,7 +15,7 @@
 | Abuse via many Google accounts | Medium | Medium | Per-IP and per-account limits, global cap |
 | Google OIDC outage or policy change | Medium | High | Clear outage state; no fallback IdP in Alpha 1 |
 | Local/prod crypto drift | Medium | High | Same KMS interface, LocalStack parity, production canary |
-| Provider concentration | High | High | Three search adapters, clear errors, no silent fallback, contract tests |
+| Provider concentration | High | High | Four search adapters, clear errors, no silent fallback, contract tests |
 | OpenRouter routing changes | Medium | Medium | Record and disclose resolved model/provider; no direct-provider privacy promise |
 | Model deprecation or price drift | High | Medium | Curated list refreshed from OpenRouter, pinned ids, reported cost |
 | Deep cost or latency spike | Medium | High | Max 7 searches, 180 s cap, progress, cost display, stop |
@@ -35,10 +35,10 @@
 |---|---|---|---|
 | M0: Spec | This spec, brand brief, domains | Review complete | Spec exists; domain purchase unconfirmed |
 | M1: Alpha 1 | Google accounts, OpenRouter, Brave/Tavily/Exa, Brave key metadata, three modes, citations, animation, history, PostHog, parity stack | Cited answers end to end; Google login; animation follows real stages; parity stack with KMS | Implemented; PostHog project, dashboards and alerts are operator setup |
-| M2: Private alpha | Onboarding, settings, usage/cost, errors, account deletion, 100-question eval, Cloud Run + Neon | 10–25 invited users run real Quick, Deep and Deeper questions without key leakage | Partial: app features done; Cloud Run setup and deploy job committed; live deploy and eval remain |
-| M3: Public launch | All adapters, welcome page, public docs and feedback repo, legal pages, license page, key-safety page (FR-76), CMP if needed, rate limits, status page | Public sign-in open, SLOs met for a week | Partial: killswitch, internal metrics, license page done; remaining legal surface, status and watchdog remain |
+| M2: Private alpha | Onboarding, settings, usage/cost, errors, account deletion, 100-question eval, Cloud Run + Neon | 10–25 invited users run real Quick, Deep and Deeper questions without key leakage | Partial: app features done; deployed on Cloud Run + Neon on 2026-11-07; the 100-question eval remains |
+| M3: Public launch | All adapters, welcome page, public docs and feedback repo, legal pages, license page, key-safety page (FR-76), CMP if needed, rate limits, status page | Public sign-in open, SLOs met for a week | Partial: killswitch, internal metrics, license page, status page and watchdog done; lawyer review, public docs, feedback repo and key-safety page remain |
 | M3.1: Support (optional, post-public) | `/support`, Tipeee/PayPal link, opt-in `/supporters`, footer link | Link works with no payment script; consent and removal documented | Target |
-| M4: v1 | PDF upload, share links, exports, optional public API, KMS-backed keys | Quality and security gates for both modes | Target |
+| M4: v1 | PDF upload, share links, exports, optional public API, KMS-backed keys | Quality and security gates for both modes | Partial: Markdown export and KMS-backed keys implemented; PDF upload, share links and public API remain |
 
 ---
 
@@ -78,6 +78,7 @@ Open WebUI is a self-hosted chat platform, not a Beamling dependency.
 | Provider | Status | Auth style | Validation call | Generation/retrieval |
 |---|---|---|---|---|
 | OpenRouter | Implemented | `Authorization: Bearer` | `GET /api/v1/key` | `/api/v1/chat/completions`, SSE |
+| DeepSeek | Implemented | `Authorization: Bearer` | `GET /user/balance` | Chat completions, SSE; `/v1/tools/search`, JSON |
 | Brave Search API | Implemented | `X-Subscription-Token` | Minimal `/res/v1/web/search` | `/res/v1/web/search`, JSON |
 | OpenAI | Post-alpha | Bearer | List models | SSE |
 | Anthropic | Post-alpha | `x-api-key` | Small message | SSE |
@@ -93,7 +94,7 @@ Verified 2026-10-21 (see [Providers](../reference/providers.md) for current beha
 
 - OpenRouter streams OpenAI-compatible SSE. `: OPENROUTER PROCESSING` lines are keep-alives; usage comes once in the last chunk before `[DONE]`; mid-stream errors are `data:` events with `error` and `finish_reason: "error"`.
 - OpenRouter may fall back upstream on `5xx` or rate limits; the model id stays, the upstream provider may change.
-- Brave returns `web.results[]`; Beamling uses the description only, requests no extra snippets and never fetches the page. The API doesn't expose the plan, so users declare Free (Beamling limits it to 1 request/second) or Paid.
+- Brave returns `web.results[]`; Beamling uses the description only and requests no extra snippets. Pages are read only from links in the question or among the sources. The API doesn't expose the plan, so users declare Free (Beamling limits it to 1 request/second) or Paid.
 - Tavily: `POST /search` with Bearer; `advanced` costs more credits than `basic`.
 - Exa: `POST /search` with `type=auto` and `contents.highlights`; responses may include `costDollars`.
 

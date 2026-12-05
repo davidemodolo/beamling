@@ -15,7 +15,7 @@ pnpm local:up                   # https://localhost
 
 Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the local CA, sign in as `test@beamling.local` / `beamling`, add real keys. `pnpm local:down` stops it. Use it for auth, KMS, TLS and other production-path changes.
 
-`pnpm web:dev` is the fast loop; `BEAMLING_FAKE_PROVIDERS=1` switches to fixture providers (any `test-` key). Fixtures and `/api/auth/test-login` are test-only, not a guide to production behavior.
+`pnpm web:dev` is the fast loop. It uses the compose database on `127.0.0.1:5433` by default; start and migrate it with `docker compose up -d db migrate`. `BEAMLING_FAKE_PROVIDERS=1` switches to fixture providers (any `test-` key). Fixtures and `/api/auth/test-login` are test-only, not a guide to production behavior.
 
 | Command | What it does |
 |---|---|
@@ -31,8 +31,9 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | Command | What it runs |
 |---|---|
 | `pnpm test` | Mascot and web unit tests; integration tests if `DATABASE_URL` is a migrated test database |
-| `pnpm --filter @beamling/web test:e2e` | Playwright on a production build with fixtures |
+| `pnpm --filter @beamling/web test:e2e` | Playwright with fixtures; needs `pnpm web:build` first and `E2E_DATABASE_URL` on a migrated, disposable database |
 | `pnpm --filter @beamling/web typecheck` / `lint` | TypeScript and ESLint |
+| `pnpm --filter @beamling/mascot typecheck` | TypeScript for the mascot package |
 | `pnpm check:unused` | knip: unused files, exports and dependencies |
 | `pnpm check:dupes` | jscpd: duplicated code |
 | `pnpm licenses:check` | Licenses against the allowlist and inventory |
@@ -44,9 +45,9 @@ CI runs these plus `pnpm audit` and Gitleaks on every pull request. Suites: [Tes
 The three `package.json` versions must match. Release through a pull request:
 
 ```sh
-git switch -c release/0.5.0
-pnpm version:set 0.5.0
-git commit -am "chore: release 0.5.0"
+git switch -c release/0.19.0
+pnpm version:set 0.19.0
+git commit -am "chore: release 0.19.0"
 gh pr create --fill
 ```
 

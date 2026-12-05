@@ -21,16 +21,16 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 - **FR-73 (P0):** The cleanup job deletes accounts unused for 24 months, and accounts that never accepted the terms after 7 days, with all data. Implemented.
 - **FR-75 (P0):** The operator can close the service with ≥ 14 days' notice. Accounts are told by email and in the UI, can sign in and export until the date, then are deleted. Implemented.
   - Acceptance: `POST /api/internal/shutdown` (`KILL_SWITCH_SECRET`) refuses < 14 days and email notice without SMTP (`MAIL_NOT_CONFIGURED`). One English plain-text notice per account, resumed after restarts, re-sent on reschedule. While scheduled, sign-ups get `SERVICE_CLOSING` and the app, `/login`, `/status` show the date. Afterwards sign-in returns `SERVICE_CLOSED` and cleanup deletes every account via normal deletion. Cancelling restores normal operation. Destroying the KMS key then makes backups unreadable.
-- **FR-60 (P0, public-launch target):** Each account has its own workspace data key; all content is AES-256-GCM encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise reveals only the metadata listed in [Workspace data encryption](keys.md#workspace-data-encryption-public-launch-target).
+- **FR-60 (P0):** Each account has its own workspace data key; all content is AES-256-GCM encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise reveals only the metadata listed in [Workspace data encryption](keys.md#workspace-data-encryption). Implemented.
   - Acceptance: a raw `pg_dump` contains no question, answer or source plaintext; another account's ciphertext can't be decrypted; the master key is never in the database; deletion removes the wrapped key.
-- **FR-51 (P0):** Users choose the search provider per answer (Brave, Tavily or Exa); it is stored and shown with the answer.
+- **FR-51 (P0):** Users choose the search provider per answer (Brave, Tavily, Exa or DeepSeek); it is stored and shown with the answer.
   - Acceptance: a missing credential returns `CREDENTIAL_MISSING` with a link to setup; never falls back to another provider.
 
 ## Credentials
 
 - **FR-06 (P0):** One credential per provider per kind (LLM or search). Current code: one per provider (OpenRouter, DeepSeek, Brave, Tavily, Exa), kind derived from provider.
 - **FR-07 (P0):** Credentials are validated before saving unless saved unverified.
-  - Acceptance: OpenRouter via `GET /api/v1/key`, Tavily via its free usage endpoint, Brave and Exa via one minimal search. `validate: false` saves as `unverified` with no validation time. Invalid keys are rejected; valid ones saved `active`.
+  - Acceptance: OpenRouter via `GET /api/v1/key`, Tavily via its free usage endpoint, DeepSeek via its balance endpoint (a key without balance is rejected), Brave and Exa via one minimal search. `validate: false` saves as `unverified` with no validation time. Invalid keys are rejected; valid ones saved `active`.
 - **FR-08 (P0):** Envelope encryption at rest.
 - **FR-09 (P0):** No API returns the plaintext key after creation.
 - **FR-10 (P0):** The UI shows only a masked fingerprint and last validation time.
@@ -55,23 +55,33 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 - **FR-18 (P0):** Clicking a citation scrolls to and highlights its source.
 - **FR-19 (P0):** Users can stop an answer; partial text is kept and marked stopped.
 - **FR-20 (P0):** Explicit message when no reliable sources are found.
-- **FR-21 (P0):** Explicit message when OpenRouter rejects the key, lacks credit or rate-limits; search providers follow the same contract.
-- **FR-22 (P0):** The selected OpenRouter model id never changes. Resolved model and upstream provider, when returned, are recorded and shown.
+- **FR-21 (P0):** Explicit message when the model provider rejects the key, lacks credit or rate-limits; search providers follow the same contract.
+- **FR-22 (P0):** The selected model id never changes. Resolved model and upstream provider, when returned, are recorded and shown.
 - **FR-23 (P0):** Quick, Deep or Deeper mode.
 - **FR-24 (P0):** Quick: one search, concise answer. Deep: planner, 3–5 sub-queries, optional gap pass of ≤ 2 searches, longer report. Deeper: the model uses a search tool, 1–4 queries per step, until it judges evidence sufficient; hard budget 60 searches and 360 sources.
-- **FR-25 (P1):** Three follow-up questions after an answer.
+- **FR-25 (P1, rejected 2026-11-14):** Three follow-up questions after an answer. Rejected: privacy first, no extra model call per answer.
 - **FR-26 (P1):** A "sources conflict" note when sources disagree on a material fact.
 - **FR-43 (P0):** Animated working state for `queued`, `searching`, `reading`, `writing`, `done`, `stopped`, `no-sources`, `error`.
 - **FR-44 (P0):** Working state within 100 ms of submit; changes only on real `stage`/`progress` events.
 - **FR-45 (P0):** Every shown source card was in the prompt, numbered as cited.
 - **FR-46 (P0):** Progress shows only real, user-safe status (planned/executed/completed searches), never hidden reasoning.
-- **FR-68 (P0):** Deeper is an agentic loop that stops on model-judged sufficiency or budget exhaustion; no searches past budget, no tools besides search.
+- **FR-68 (P0):** Deeper is an agentic loop that stops on model-judged sufficiency or budget exhaustion; no searches past budget, no tools besides `search` and `read_page`.
   - Acceptance: a visible trace per search, ≤ 60 searches, sources with stable numbers, final report uses the citation contract.
+- **FR-77 (P0):** Search scope per question: focus (Web, Academic, Discussions, Video, News), time window and up to 5 sites; not saved as a default. Implemented.
+  - Acceptance: every search of the answer applies it; no sources within a scope offers **Search the whole web**.
+- **FR-78 (P0):** Regenerate or edit the latest question; the new answer replaces the old one. Any latest answer not being written qualifies. Implemented.
+- **FR-79 (P0):** Retry the latest answer with another catalog model, without changing settings; the answer stores the model it ran with. Implemented.
+- **FR-80 (P0):** Attach up to 4 images and 3 `.md`/`.txt` files to a question. Implemented.
+  - Acceptance: the bytes are never stored on the server; the browser keeps them for 7 days; images go only to models that read images.
+- **FR-81 (P0):** Pages linked in the question, and in Deeper pages among the sources, are read by Beamling's server under the SSRF rules; HTML and plain text only. Implemented.
+  - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored.
+- **FR-82 (P0):** Up to 2 source pictures per answer, loaded through Beamling for the owner only. Implemented.
+  - Acceptance: the browser never contacts the picture's host; nothing about the picture but its encrypted URL is stored.
 
 ## Conversations
 
 - **FR-27 (P0):** Conversations persist and list pinned first, then newest first.
-- **FR-28 (P0):** Users can delete a conversation.
+- **FR-28 (P0):** Users can delete one or several conversations.
 - **FR-30 (P0):** Deletion removes its messages and sources.
 - **FR-69 (P0):** Pin/unpin from the sidebar, stored server-side, shown in a Pinned section.
   - Acceptance: a pinned old chat sorts ahead of newer unpinned ones; unpinning restores date grouping; state lives in PostgreSQL.
@@ -79,10 +89,12 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
   - Acceptance: cleanup deletes chats idle > 60 days; creating the 101st deletes the least recently active unpinned ones first and returns their ids; the sidebar always states the 60-day rule and warns from 90 chats; Terms and Privacy state both limits.
 - **FR-70 (P1):** Search conversations by title in the sidebar.
   - Alpha 1: filters loaded pages and says older chats must be loaded. Full-history search is post-alpha.
+- **FR-83 (P0):** Export an answer or a whole chat as Markdown, built in the browser, and print a chat with a print stylesheet. Implemented.
 
 ## Settings and transparency
 
-- **FR-33 (P0):** Defaults for OpenRouter model, search provider (Brave, Tavily or Exa) and mode.
+- **FR-33 (P0):** Defaults for model (OpenRouter or DeepSeek), search provider (Brave, Tavily, Exa or DeepSeek) and mode.
+- **FR-84 (P0):** Personal instructions (at most 1,000 characters), encrypted and read into every answer's prompts. Implemented.
 - **FR-34 (P0):** Each answer shows resolved model, search provider, tokens, generation cost and search cost; provider-reported cost is labeled actual, rate-based cost estimated.
 - **FR-36 (P1):** Per-query cost ceiling with a warning.
 
@@ -105,6 +117,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
   - Acceptance: model tables render as `<table>`; code fences and citations still work.
 - **FR-52 (P0):** Analytics is server-side and metadata-only: never questions, answers, titles, source text, keys, error messages, IPs or raw user ids.
   - Acceptance: an allowlist test rejects other fields; IP/GeoIP off; `ANALYTICS_ENABLED=false` stops all events; opted-out accounts send none.
+- **FR-85 (P0):** `/limits` shows the account's usage (storage, chats, questions this hour and today) and the limits that apply. Implemented.
 - **FR-53 (P1):** A personal usage page (questions, tokens, estimated costs) from the app database, not PostHog.
 
 ## Public pages, legal and licenses

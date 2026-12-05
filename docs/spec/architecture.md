@@ -6,13 +6,13 @@ The whole project. Alpha 1 is one Next.js app holding UI, HTTP API and answer pi
 
 Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally and on Google Cloud Run with Neon in production. No platform-specific database or serverless adapter.
 
-**Current checkout:** parity Compose stack (Caddy TLS, Dex OIDC, LocalStack KMS, TLS PostgreSQL 18, production image), structured logs, `/api/health`, GCP and AWS/LocalStack KMS adapters, optional opt-in PostHog. Cloud Run (`deploy/gcp/`), Neon, Sentry and Better Stack are target; no code depends on them.
+**Current checkout:** parity Compose stack (Caddy TLS, Dex OIDC, LocalStack KMS, TLS PostgreSQL 18, production image), structured logs, `/api/health`, GCP and AWS/LocalStack KMS adapters, optional opt-in PostHog. Deployed on Cloud Run (`deploy/gcp/`) with Neon since 2026-11-07; no code depends on either. Sentry and Better Stack are target.
 
 ## Alpha 1 stack (target)
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Application | Next.js 16.4, React 19.3, TypeScript 6 | UI and API in one unit |
+| Application | Next.js 16.5, React 19.3, TypeScript 6 | UI and API in one unit |
 | Styling | Tailwind CSS 4.3 + existing custom CSS | No UI kit |
 | Runtime | Node.js 26 LTS | Long-lived SSE, AES-256-GCM |
 | Database | PostgreSQL 18 | Neon (EU); Postgres 18 in Compose |
@@ -21,10 +21,10 @@ Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally 
 | Auth | Google OIDC + Drizzle sessions | Google only; opaque cookie token, hashed. No passwords or guests |
 | Email | Google identity email | For display and legal contact. No Beamling email except the optional SMTP shutdown notice |
 | Payments | None at launch | Only when monetization starts |
-| Object storage | None | Exports on demand; no uploads |
+| Object storage | None | Exports built on demand; images and text files are sent per question, bytes never stored |
 | Cryptography | AES-256-GCM envelopes, KMS-wrapped keys | GCP/AWS/env adapters, per-account content keys. Production: GCP Cloud KMS |
-| LLM | OpenRouter Chat Completions, streaming | One adapter |
-| Search | Brave, Tavily or Exa | One provider per answer; snippets, plus pages read from allowed links |
+| LLM | OpenRouter and DeepSeek, streaming | One AI SDK model layer behind a provider registry |
+| Search | Brave, Tavily, Exa or DeepSeek | One provider per answer; snippets, plus pages read from allowed links |
 | Container | Multi-stage Dockerfile, Next standalone | Non-root, healthcheck, no secrets |
 | Observability | Structured logs; Sentry and Better Stack target | Cloud Run/Neon metrics; no content in logs |
 | Analytics | PostHog Cloud EU, server-side (target) | Metadata only. Event contract, opt-in kill switch and deletion hook implemented |
@@ -33,13 +33,13 @@ Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally 
 
 1. Browser sends `POST /api/chat` with session cookie and abort signal.
 2. Handler authenticates and loads the conversation.
-3. It decrypts the OpenRouter and selected search credentials in memory and starts the pipeline.
+3. It decrypts the selected model and search credentials in memory and starts the pipeline.
 4. It returns SSE: `meta`, `stage`, `plan`, `progress`, `sources`, `delta`, `citation`, `usage`, `done`, `error` ([Streaming protocol](../reference/streaming.md)).
 5. Quick: one search. Deep: planner, 3–5 searches at concurrency 2, optional gap pass of at most two.
 6. Results are normalized, deduplicated, trimmed and numbered; pages are read only from links the user gave or among the sources.
-7. OpenRouter deltas are forwarded, accumulated and parsed for citations.
+7. Model deltas are forwarded, accumulated and parsed for citations.
 8. On completion it persists resolved model, search provider, sources, usage, generation cost, search request count, search cost and status.
-9. Abort cancels pending searches and the OpenRouter stream and marks the message stopped. Provider cancellation is upstream-dependent; never promise zero billing.
+9. Abort cancels pending searches and the model stream and marks the message stopped. Provider cancellation is upstream-dependent; never promise zero billing.
 
 ## Environments
 
@@ -64,7 +64,7 @@ Local parity is **not** a simplified dev server: same image, `NODE_ENV=productio
 
 | Target | Model | Notes |
 |---|---|---|
-| **Google Cloud Run + Neon** | Docker image + scale-to-zero Postgres | **Public launch default.** Free allowances, keyless KMS and deploy identities, domain mapping for TLS |
+| **Google Cloud Run + Neon** | Docker image + scale-to-zero Postgres | **Deployed; public launch default.** Free allowances, keyless KMS and deploy identities, domain mapping for TLS |
 | Railway | Docker + managed PostgreSQL | Fallback; not scale-to-zero |
 | Render | Docker + managed PostgreSQL | Equivalent fallback |
 | Hetzner or similar | Compose or Dokploy | Cheapest steady state, more ops |
@@ -101,7 +101,7 @@ Decision: Cloud Run + Neon at launch. Everything runs from the image plus Postgr
 - Encryption uses the real KMS adapter (AWS API on LocalStack locally, GCP in production), same interface.
 - PostgreSQL TLS with a mounted CA the app verifies.
 - `Secure`, `__Host-` cookies (local URL is HTTPS).
-- Same image and migrations as production, not `next dev`. `pnpm local:up` / `pnpm local:down` wrap Compose; `pnpm dev` is not parity.
+- Same image and migrations as production, not `next dev`. `pnpm local:up` / `pnpm local:down` wrap Compose; `pnpm web:dev` is not parity.
 - The seeded Dex account is test-only, never enabled in production.
 
 ## Stateless rules

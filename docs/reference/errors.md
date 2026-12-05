@@ -32,10 +32,11 @@ Error codes are stable strings. The UI maps each to a title, message and action.
 | `MODEL_BUSY` | Provider `429` saying the model is rate-limited upstream (shared capacity, not the key) | 429 |
 | `PROVIDER_RATE_LIMITED` | Provider `429` | 429 |
 | `PROVIDER_UNAVAILABLE` | Timeout, network or provider `5xx` (502); KMS or transport failure reading a key for revalidation (503) | 502 / 503 |
-| `SERVICE_BUSY` | Kill switch on, or process shutting down (`Retry-After: 15`) | 503 |
+| `SERVICE_BUSY` | Kill switch on (`Retry-After: 60`), or process shutting down (`Retry-After: 15`) | 503 |
 | `PROVIDER_ERROR` | Other provider rejection | 502 |
 | `EMPTY_RESPONSE` | Model returned an empty answer | 502 |
 | `SEARCH_FAILED` | Every search failed | 502 |
+| `SCOPE_TOO_LONG` | DeepSeek search: the chosen sites do not fit its 128-character query | 400 |
 | `CONTEXT_TOO_LARGE` | Provider says the context is too long | 400 |
 | `GENERATION_IN_PROGRESS` | Another stream owns the conversation | 409 |
 | `SERVER_BUSY` | Global, Deeper or per-account stream cap, or lock timeout (503); the account already has its allowed chat requests being read or prepared (429) | 503, 429 |
