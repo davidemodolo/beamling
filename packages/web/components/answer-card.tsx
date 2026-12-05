@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from "r
 import type { BeamlingHandle } from "@beamling/mascot/react";
 import { describeAnswerError } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { answerMarkdown, downloadMarkdown } from "@/lib/export";
 import { imageReferencesAsLinks } from "@/lib/visuals";
 import { useToast } from "@/lib/hooks/use-toast";
 import { llmModelName, modelInfo, providerInfo, searchProviderName } from "@/lib/provider-catalog";
@@ -12,6 +13,7 @@ import { FOCUS_LABELS } from "@/lib/search-scope";
 import type { ThreadMessage } from "@/lib/store";
 import type { SearchFocus, SearchProvider, SearchTrace, Source, Usage } from "@/lib/types";
 import { formatCost, formatNumber, plural } from "@/lib/utils";
+import { ComposerPicker, type PickerGroup } from "./composer-picker";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
 import { Mascot } from "./mascot";
@@ -22,12 +24,18 @@ const SEARCH_KEY_ERRORS = new Set(["BRAVE_PLAN_MISSING_SEARCH", "SEARCH_PLAN_MIS
 
 interface AnswerCardProps {
   message: ThreadMessage;
+  /** The question this answer answers, for the downloaded file. */
+  question?: ThreadMessage;
   // Callbacks take the message id so the parent can pass stable functions and memo can skip re-renders.
   onCitation: (messageId: string, source: Source) => void;
   onOpenSources: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
   /** Set on the latest complete answer: replaces it with a new one. */
   onRegenerate?: (messageId: string) => void;
+  /** Set with `onRegenerate`: replaces the answer using another model, keeping the default. */
+  onRetryWith?: (messageId: string, llmModel: string) => void;
+  /** The models `onRetryWith` offers. */
+  models?: PickerGroup[];
   /** Set on the latest answer when no sources were found within a search scope: retries unscoped. */
   onWiden?: (messageId: string) => void;
   /** This answer just finished in this view: the mascot lights its citations once. */
@@ -174,10 +182,13 @@ export function ReasoningDetails({
 
 export const AnswerCard = memo(function AnswerCard({
   message,
+  question,
   onCitation,
   onOpenSources,
   onRetry,
   onRegenerate,
+  onRetryWith,
+  models,
   onWiden,
   lit = false,
 }: AnswerCardProps) {
@@ -199,6 +210,11 @@ export const AnswerCard = memo(function AnswerCard({
   const copy = async () => {
     const copied = await copyText(imageReferencesAsLinks(message.content, sources ?? []));
     showToast(copied ? "Answer copied" : "Could not copy");
+  };
+
+  const download = () => {
+    const title = question?.content.trim() || "answer";
+    downloadMarkdown(title, answerMarkdown(question, message));
   };
 
   const cite = useCallback(
@@ -315,6 +331,21 @@ export const AnswerCard = memo(function AnswerCard({
           <Markdown text={message.content} citations={sources?.length ?? 0} onCitation={cite} allowedLinks={links} sources={sources} documentKey={message.id} />
         )}
 
+        {sources?.length && !error ? (
+          <div className="print-sources">
+            <strong>Sources</strong>
+            <ol>
+              {[...sources]
+                .sort((a, b) => a.position - b.position)
+                .map((source) => (
+                  <li key={source.id} value={source.position}>
+                    {source.title} · {source.url}
+                  </li>
+                ))}
+            </ol>
+          </div>
+        ) : null}
+
         {message.noSources && onWiden && !writing ? (
           <div style={{ marginTop: 10 }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onWiden(message.id)}>
@@ -345,8 +376,22 @@ export const AnswerCard = memo(function AnswerCard({
                   <Icon name="refresh" size={14} />
                 </button>
               ) : null}
+              {onRetryWith && models ? (
+                <ComposerPicker
+                  compact
+                  label="Retry with another model"
+                  title="Retry with another model: replaces this answer, your default stays"
+                  icon="brain"
+                  value={message.llmModel ?? ""}
+                  groups={models}
+                  onChange={(model) => onRetryWith(message.id, model)}
+                />
+              ) : null}
               <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={copy} aria-label="Copy answer">
                 <Icon name="copy" size={14} />
+              </button>
+              <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={download} aria-label="Download answer as Markdown" title="Download as Markdown">
+                <Icon name="download" size={14} />
               </button>
               <button
                 type="button"

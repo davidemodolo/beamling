@@ -82,6 +82,7 @@ export async function ask(
     files?: import("../../lib/attachments").FileUpload[];
     contextFiles?: import("../../lib/attachments").FileUpload[];
     retryOf?: string;
+    llmModel?: string;
     conversationId?: string;
     mode: "quick" | "deep" | "deeper";
     searchProvider?: import("../../lib/contracts").SearchProvider;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { MODEL_GROUPS } from "@/lib/provider-catalog";
 import { Icon, type IconName } from "./ui/icon";
 
 export interface PickerOption {
@@ -27,6 +28,20 @@ interface ComposerPickerProps {
   onChange: (value: string) => void;
   /** Shown below the options, outside the listbox: for example a text field. It can close the menu with `usePickerClose`. */
   footer?: ReactNode;
+  /** Only the icon and chevron, for tight rows such as the answer footer. */
+  compact?: boolean;
+}
+
+/** Every model by provider, noting the providers without a saved key. */
+export function modelPickerGroups(keyed: ReadonlySet<string>): PickerGroup[] {
+  return MODEL_GROUPS.map((group) => ({
+    label: group.provider.name,
+    options: group.models.map((option) => ({
+      value: option.id,
+      label: option.name,
+      note: keyed.has(option.provider) ? undefined : "no key",
+    })),
+  }));
 }
 
 const PickerClose = createContext<() => void>(() => {});
@@ -35,7 +50,7 @@ const PickerClose = createContext<() => void>(() => {});
 export const usePickerClose = () => useContext(PickerClose);
 
 /** A pill that opens a listbox above the composer: native selects cannot be styled. */
-export function ComposerPicker({ label, title, icon, value, display, groups, onChange, footer }: ComposerPickerProps) {
+export function ComposerPicker({ label, title, icon, value, display, groups, onChange, footer, compact }: ComposerPickerProps) {
   const id = useId();
   const values = Array.isArray(value) ? value : [value];
   const [open, setOpen] = useState(false);
@@ -93,9 +108,9 @@ export function ComposerPicker({ label, title, icon, value, display, groups, onC
       <button
         ref={buttonRef}
         type="button"
-        className="composer-picker-button"
+        className={`composer-picker-button${compact ? " is-compact" : ""}`}
         title={title}
-        aria-label={`${label}: ${text}`}
+        aria-label={compact ? label : `${label}: ${text}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? `${id}-list` : undefined}
@@ -108,7 +123,7 @@ export function ComposerPicker({ label, title, icon, value, display, groups, onC
         }}
       >
         <Icon name={icon} size={14} />
-        <span className="composer-picker-value">{text}</span>
+        {compact ? null : <span className="composer-picker-value">{text}</span>}
         <Icon name="chevron-down" size={12} />
       </button>
       {open ? (

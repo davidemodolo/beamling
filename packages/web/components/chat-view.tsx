@@ -11,12 +11,14 @@ import { useLitAnswer } from "./chat/use-lit-answer";
 import { useThreadScroll } from "./chat/use-thread-scroll";
 import { EmptyState, LoadErrorState, NotFoundState, Thread, ThreadSkeleton, UserBubble, WorkingAnswer } from "./chat-thread";
 import { Composer } from "./composer";
+import { modelPickerGroups } from "./composer-picker";
 import { SourcesPanel, SourcesSheet } from "./sources";
 import { DocumentPane, DocumentPanelProvider, type OpenDocument } from "./visuals/document";
 import { Icon } from "./ui/icon";
 import { useAnswerStreams, type LiveAnswer } from "@/lib/answer-streams";
 import { toAttachment, toFileAttachment } from "@/lib/attachments";
 import { api, errorMessage } from "@/lib/api";
+import { allMessages, chatMarkdown, downloadMarkdown } from "@/lib/export";
 import { useIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/lib/hooks/use-toast";
 import { isSearchProvider } from "@/lib/contracts";
@@ -250,13 +252,16 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
 
   /** A new answer for the latest question, with the mode, provider and scope picked in the composer. */
   const regenerate = useCallback(
-    (answerId: string, withScope: SearchScope) => {
+    (answerId: string, withScope: SearchScope, llmModel?: string) => {
       if (!activeId || live) return;
-      if (streams.start({ conversationId: activeId, mode, searchProvider, scope: withScope, retryOf: answerId, onRefused: showToast })) beforeStart();
+      if (streams.start({ conversationId: activeId, mode, searchProvider, scope: withScope, llmModel, retryOf: answerId, onRefused: showToast })) beforeStart();
     },
     [activeId, live, streams, mode, searchProvider, showToast, beforeStart],
   );
   const onRegenerate = useCallback((answerId: string) => regenerate(answerId, scope), [regenerate, scope]);
+  /** The same, with another model for this answer only. */
+  const onRetryWith = useCallback((answerId: string, llmModel: string) => regenerate(answerId, scope, llmModel), [regenerate, scope]);
+  const retryModels = useMemo(() => modelPickerGroups(keyedProviders), [keyedProviders]);
   /** No sources within the scope: clear it and search the whole web. */
   const onWiden = useCallback(
     (answerId: string) => {
@@ -299,6 +304,22 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
     loadEarlierMessages(activeId).catch((cause) => showToast(errorMessage(cause, "Could not load earlier messages")));
   };
 
+  const exportChat = () => {
+    if (!activeId || !thread) return;
+    const title = summary?.title ?? "chat";
+    const stored = thread.messages.filter((message) => !message.local);
+    allMessages(activeId, stored, thread.hasMore)
+      .then((all) => downloadMarkdown(title, chatMarkdown(title, all)))
+      .catch((cause) => showToast(errorMessage(cause, "Could not export the chat")));
+  };
+  const hasAnswer = messages.some((message) => message.role === "assistant" && message.content.trim() && !message.local);
+  const exportActions = hasAnswer
+    ? [
+        { label: "Download as Markdown", icon: "download" as const, onSelect: exportChat },
+        { label: "Print or save as PDF", icon: "printer" as const, onSelect: () => window.print() },
+      ]
+    : undefined;
+
   const modelName = llmModelName(settings.llmModel);
   // A failed initial load is shown by the shell; don't claim the conversation is missing.
   const loadFailed = !!error && !user;
@@ -326,6 +347,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         }}
         onOpenSidebar={openSidebar}
         onOpenSettings={() => openSettings()}
+        exportActions={exportActions}
       />
 
       <DocumentPanelProvider value={documentPanel}>
@@ -364,6 +386,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                   litId={litId}
                   onEdit={onEdit}
                   onRegenerate={onRegenerate}
+                  onRetryWith={onRetryWith}
+                  models={retryModels}
                   onWiden={isDefaultScope(scope) ? undefined : onWiden}
                   onCitation={sources.onCitation}
                   onOpenSources={sources.onOpenSources}
@@ -375,7 +399,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                     <WorkingAnswer
                       live={live}
                       providerName={searchProviderName(live.searchProvider)}
-                      modelName={modelName}
+                      modelName={llmModelName(live.llmModel)}
                       onStop={() => activeId && streams.stop(activeId)}
                       onAnswerNow={() => activeId && streams.answerNow(activeId)}
                       onCitation={sources.onLiveCitation}

@@ -20,6 +20,7 @@ import "./styles/legal.css";
 import "./styles/not-found.css";
 import "./styles/motion.css";
 import "./styles/responsive.css";
+import "./styles/print.css";
 
 const inter = Inter({
   subsets: ["latin"],

@@ -10,6 +10,7 @@ import { fileUpload, imageUpload, MAX_BASE64_CHARS, MAX_FILE_BODY_BYTES } from "
 import { MAX_QUESTION_CHARS, QUESTIONS_PER_DAY, QUESTIONS_PER_HOUR } from "@/lib/legal";
 import { acceptingNewStreams, consumeRateLimit, questionLimitKeys } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
+import { isAllowedModel } from "@/lib/provider-catalog";
 import { isSiteName, MAX_SCOPE_SITES } from "@/lib/search-scope";
 import { isShuttingDown } from "@/lib/server/shutdown-state";
 
@@ -51,7 +52,7 @@ const CHAT_BODY_BYTES =
 // A new question, or a new answer for the latest question (`retryOf` names the answer it replaces).
 // With `retryOf`, a `question` is the edited text of that question; without one the stored text is
 // reused. `attachments` and `files` belong to a new question; `context` and `contextFiles` re-send
-// earlier ones the browser still has.
+// earlier ones the browser still has. `llmModel` picks another model for a retry only.
 const schema = z
   .object({
     conversationId: z.string().uuid().optional(),
@@ -61,6 +62,7 @@ const schema = z
     files: files(MAX_FILES_PER_QUESTION, `Attach at most ${MAX_FILES_PER_QUESTION} text files.`),
     contextFiles: files(MAX_CONTEXT_FILES, "Too many earlier files."),
     retryOf: z.string().uuid().optional(),
+    llmModel: z.string().refine(isAllowedModel, "Unknown model.").optional(),
     mode: z.enum(MODES),
     searchProvider: z.enum(SEARCH_PROVIDER_IDS).optional(),
     scope: scope.optional(),
@@ -76,6 +78,9 @@ const schema = z
   })
   .refine((input) => !input.retryOf || input.conversationId, {
     message: "A new answer needs its conversation.",
+  })
+  .refine((input) => !input.llmModel || input.retryOf, {
+    message: "Pick a model per answer only when retrying it.",
   });
 
 /**

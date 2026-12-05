@@ -80,10 +80,12 @@ export async function prepareChat(input: {
   /** Earlier text files the browser still has; only those in the history window are used. */
   contextFiles?: FileUpload[];
   retryOf?: string;
+  /** With `retryOf`: the model for this answer; settings are unchanged. */
+  llmModel?: string;
 }): Promise<PreparedChat> {
   const startedAt = Date.now();
   const settings = await ensureSettings(input.userId);
-  const llm = modelInfo(settings.llmModel) ?? modelInfo(DEFAULT_LLM_MODEL)!;
+  const llm = (input.retryOf && input.llmModel ? modelInfo(input.llmModel) : undefined) ?? modelInfo(settings.llmModel) ?? modelInfo(DEFAULT_LLM_MODEL)!;
   const uploads = input.attachments ?? [];
   const fileUploads = input.files ?? [];
   if (uploads.length && !llm.vision) throw noVision(llm.name);

@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ComposerImages } from "./composer-images";
-import { ComposerPicker } from "./composer-picker";
+import { ComposerPicker, modelPickerGroups } from "./composer-picker";
 import { ScopePicker } from "./scope-picker";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import type { SearchScope } from "@/lib/search-scope";
 import type { Mode, SearchProvider } from "@/lib/types";
 
@@ -200,14 +200,7 @@ export function Composer({
             icon="brain"
             value={model}
             onChange={onModelChange}
-            groups={MODEL_GROUPS.map((group) => ({
-              label: group.provider.name,
-              options: group.models.map((option) => ({
-                value: option.id,
-                label: option.name,
-                note: keyedProviders.has(option.provider) ? undefined : "no key",
-              })),
-            }))}
+            groups={modelPickerGroups(keyedProviders)}
           />
           <ComposerPicker
             label="Search provider"

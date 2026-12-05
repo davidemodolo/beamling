@@ -28,7 +28,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `GET` | `/api/auth/callback/google` | OIDC transaction cookie | `code`, `state` | 307 to the stored return path (default `/`) |
 | `POST` | `/api/auth/logout` | Optional, terms not required | `?scope=all` signs out every session | `{ ok: true }` and cleared cookie |
 | `GET` | `/api/state` | Required | None | `{ user, conversations, nextCursor, conversationCount, credentials, settings }` |
-| `POST` | `/api/chat` | Required | `{ conversationId?, question?, attachments?, context?, files?, contextFiles?, retryOf?, mode, searchProvider?, scope? }`; `scope` is `{ focus, sites, freshnessDays? }` ([Search scope](answer-pipeline.md#search-scope)); images are `{ id, mediaType, data }` (base64), text files `{ id, name, text }` | SSE stream |
+| `POST` | `/api/chat` | Required | `{ conversationId?, question?, attachments?, context?, files?, contextFiles?, retryOf?, llmModel?, mode, searchProvider?, scope? }`; `llmModel` only with `retryOf`; `scope` is `{ focus, sites, freshnessDays? }` ([Search scope](answer-pipeline.md#search-scope)); images are `{ id, mediaType, data }` (base64), text files `{ id, name, text }` | SSE stream |
 | `POST` | `/api/chat/stop` | Required | `{ messageId, action? }`: `stop` (default) or `answer` (end research and write now) | `{ stopped: boolean }` or `{ answering: boolean }` |
 | `GET` | `/api/conversations` | Required | `?cursor=` | `{ conversations, nextCursor }` |
 | `POST` | `/api/conversations/delete` | Required | `{ ids: uuid[] }` (1–100) | `{ deleted: uuid[] }` |

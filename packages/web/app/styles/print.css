@@ -1,0 +1,94 @@
+/* ---------- print: the chat as a document ---------- */
+
+.print-sources {
+  display: none;
+}
+
+@media print {
+  /* The app is dark only; paper gets a light palette. */
+  :root {
+    --ink: #f4f4f5;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #f4f4f5;
+    --raised: #fff;
+    --line: #d4d4d8;
+    --line-strong: #a1a1aa;
+    --text: #111;
+    --muted: #52525b;
+    --muted-2: #71717a;
+    --beam: #8a5a00;
+    --beam-soft: #8a5a00;
+    --accent: #0e7490;
+    --hover: transparent;
+    --shadow: none;
+    --code-keyword: #9d174d;
+    --code-string: #3f6212;
+    --code-comment: #71717a;
+    --code-number: #8a5a00;
+    --code-title: #075985;
+    --code-type: #5b21b6;
+    --code-attr: #9a3412;
+    color-scheme: light;
+  }
+  .sidebar,
+  .drawer,
+  .overlay,
+  .topbar,
+  .composer-wrap,
+  .sources-pane,
+  .sheet,
+  .document-pane,
+  .toast,
+  .thread-earlier,
+  .answer-footer .actions,
+  .bubble-edit-button,
+  .assistant-head .mark,
+  .service-notice {
+    display: none !important;
+  }
+  html,
+  body,
+  .app-shell,
+  .app-noticed,
+  .main-pane,
+  .thread-scroll {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: var(--bg);
+    color: var(--text);
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .thread {
+    width: 100%;
+    padding: 0;
+  }
+  .message {
+    break-inside: auto;
+  }
+  .trace {
+    display: none;
+  }
+  .print-sources {
+    display: block;
+    margin-top: 12px;
+    font-size: 10.5px;
+    break-inside: avoid;
+  }
+  .print-sources ol {
+    margin: 4px 0 0;
+    padding-left: 22px;
+    list-style: decimal;
+  }
+  .print-sources a {
+    color: inherit;
+    word-break: break-all;
+  }
+}

@@ -9,6 +9,7 @@ import type { Attachment } from "@/lib/attachments";
 import { useAccount, type ThreadMessage } from "@/lib/store";
 import type { ChatStage, Source } from "@/lib/types";
 import { AnswerCard, ReasoningDetails, SearchTraceDetails } from "./answer-card";
+import type { PickerGroup } from "./composer-picker";
 import { Markdown } from "./markdown";
 import { MessageImages } from "./message-images";
 import { BeamLamp } from "./chat/beam-lamp";
@@ -98,6 +99,8 @@ export function Thread({
   onRetry,
   onEdit,
   onRegenerate,
+  onRetryWith,
+  models,
   onWiden,
 }: {
   /** The answer that just finished here: the mascot lights its citations once. */
@@ -114,10 +117,13 @@ export function Thread({
   onRetry: (messageId: string) => void;
   onEdit: (questionId: string, text: string) => void;
   onRegenerate: (messageId: string) => void;
+  onRetryWith: (messageId: string, llmModel: string) => void;
+  /** The models the regenerable answer can be retried with. */
+  models: PickerGroup[];
   /** Set when a search scope is chosen: the regenerable answer without sources can retry unscoped. */
   onWiden?: (messageId: string) => void;
 }) {
-  return messages.map((message) =>
+  return messages.map((message, index) =>
     message.role === "user" ? (
       <UserBubble
         key={message.id}
@@ -129,10 +135,13 @@ export function Thread({
       <AnswerCard
         key={message.id}
         message={message}
+        question={messages.slice(0, index).findLast((item) => item.role === "user")}
         onCitation={onCitation}
         onOpenSources={onOpenSources}
         onRetry={message.id === retryId ? onRetry : undefined}
         onRegenerate={message.id === regenerateId ? onRegenerate : undefined}
+        onRetryWith={message.id === regenerateId ? onRetryWith : undefined}
+        models={message.id === regenerateId ? models : undefined}
         onWiden={message.id === regenerateId ? onWiden : undefined}
         lit={message.id === litId}
       />
