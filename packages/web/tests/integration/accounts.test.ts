@@ -286,10 +286,13 @@ test("personal instructions are stored encrypted, reach the prompts and are expo
   const text = "Answer in Italian. Prefer official sources.";
   await updateSettings(userId, { instructions: text });
 
-  const { pool } = await import("../../lib/server/db");
-  const row = await pool.query("select instructions from settings where user_id = $1", [userId]);
-  assert.ok(row.rows[0].instructions);
-  assert.ok(!String(row.rows[0].instructions).includes("Italian"));
+  const { asUser, db } = await import("../../lib/server/db");
+  const { settings } = await import("../../lib/server/schema");
+  const { eq } = await import("drizzle-orm");
+  const stored = async () =>
+    (await asUser(userId, () => db.select({ value: settings.instructions }).from(settings).where(eq(settings.userId, userId))))[0].value;
+  assert.match((await stored()) ?? "", /^enc:v1:/);
+  assert.ok(!(await stored())?.includes("Italian"));
   assert.equal((await ensureSettings(userId)).instructions, text);
   assert.equal((await exportAccount(userId))?.settings.instructions, text);
 
@@ -300,6 +303,5 @@ test("personal instructions are stored encrypted, reach the prompts and are expo
   await updateSettings(userId, { beamLight: true });
   assert.equal((await ensureSettings(userId)).instructions, text, "other changes keep them");
   await updateSettings(userId, { instructions: "" });
-  const cleared = await pool.query("select instructions from settings where user_id = $1", [userId]);
-  assert.equal(cleared.rows[0].instructions, null);
+  assert.equal(await stored(), null);
 });

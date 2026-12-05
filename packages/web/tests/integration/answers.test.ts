@@ -471,9 +471,13 @@ test("a search scope reaches the provider; only its focus is stored", { skip }, 
   assert.equal(answer?.searchFocus, "discussions");
   assert.equal(answer?.usage?.searchFocus, "discussions");
 
-  const { pool } = await import("../../lib/server/db");
-  const row = await pool.query("select search_focus from messages where id = $1", [prepared.messageId]);
-  assert.equal(row.rows[0].search_focus, "discussions");
+  const { asUser, db } = await import("../../lib/server/db");
+  const { messages } = await import("../../lib/server/schema");
+  const { eq } = await import("drizzle-orm");
+  const [row] = await asUser(userId, () =>
+    db.select({ searchFocus: messages.searchFocus }).from(messages).where(eq(messages.id, prepared.messageId)),
+  );
+  assert.equal(row.searchFocus, "discussions");
 });
 
 test("no sources within a scope says the scope may be too narrow", { skip }, async (t) => {
