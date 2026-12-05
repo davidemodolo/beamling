@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 import { isSafeHttpUrl } from "@/lib/url";
-import { citedPositions, documentBody, documentFileName, documentMarkdown, type AnswerDocument, type DocumentSource } from "@/lib/visuals";
+import { downloadMarkdown } from "@/lib/export";
+import { citedPositions, documentBody, documentMarkdown, type AnswerDocument, type DocumentSource } from "@/lib/visuals";
 import { Markdown } from "../markdown";
 import { Icon } from "../ui/icon";
 import { CodeBlock, CopyButton } from "./code-block";
@@ -66,12 +67,7 @@ export function DocumentCard({ doc }: { doc: OpenDocument }) {
 }
 
 function download(doc: OpenDocument) {
-  const url = URL.createObjectURL(new Blob([documentMarkdown(doc, doc.sources)], { type: "text/markdown;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = documentFileName(doc.title);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadMarkdown(doc.title, documentMarkdown(doc, doc.sources));
 }
 
 function domain(url: string): string {

@@ -319,6 +319,53 @@ test("the latest answer can be regenerated and its question edited, replacing th
   expect(stored.title).toBe("Second wording of the question");
 });
 
+test("an answer can be retried with another model without changing the default", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "Retry this with another model");
+  const answer = answers(page).last();
+  await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
+  await expect(answer.locator(".answer-footer .meta")).toContainText("Nemotron 3.5 Super");
+
+  await answer.getByRole("button", { name: "Retry with another model" }).click();
+  await page.getByRole("option", { name: /Gemma 4 31B/ }).click();
+  await expect(answers(page).last().locator(".answer-footer .meta")).toContainText("Gemma 4 31B", { timeout: 20_000 });
+  await expect(answers(page)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Model:/ })).toContainText("Nemotron 3.5 Super");
+  const settings = (await (await page.request.get("/api/state")).json()).settings;
+  expect(settings.llmModel).not.toContain("gemma");
+});
+
+test("an answer downloads as Markdown and the chat exports with every answer", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "Export this answer");
+  await expect(answers(page).last()).toContainText("fixture answer", { timeout: 20_000 });
+
+  const single = page.waitForEvent("download");
+  await answers(page).last().getByRole("button", { name: "Download answer as Markdown" }).click();
+  const answerFile = await single;
+  expect(answerFile.suggestedFilename()).toBe("export-this-answer.md");
+  const answerText = await readFile((await answerFile.path())!, "utf8");
+  expect(answerText).toMatch(/^# Export this answer\n/);
+  expect(answerText).toContain("## Sources\n\n1. [");
+
+  await ask(page, "A second question");
+  await expect(answers(page)).toHaveCount(2);
+  await expect(answers(page).last()).toContainText("fixture answer", { timeout: 20_000 });
+  await page.getByRole("button", { name: "Export chat" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Download as Markdown", "Print or save as PDF"]);
+  const whole = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Download as Markdown" }).click();
+  const chatText = await readFile((await (await whole).path())!, "utf8");
+  expect(chatText).toContain("## Export this answer");
+  expect(chatText).toContain("## A second question");
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".composer-wrap")).toBeHidden();
+  await expect(answers(page).last().locator(".print-sources")).toBeVisible();
+});
+
 test("/search sends a typed question from the fragment, and only fills the composer for a link from another site", async ({ page }) => {
   await connectKeys(page.request);
   // Typed in the address bar: no initiator, so the question is sent.

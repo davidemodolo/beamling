@@ -1,10 +1,11 @@
 "use client";
 
+import { ActionMenu, type MenuAction } from "../ui/action-menu";
 import { Icon } from "../ui/icon";
 import { UserAvatar } from "../user-avatar";
 import type { User } from "@/lib/types";
 
-/** The chat header: conversation title and mode/model/provider line, the sources toggle and the account button. */
+/** The chat header: conversation title and mode/model/provider line, export, the sources toggle and the account button. */
 export function ChatTopbar(props: {
   title: string;
   subtitle: string;
@@ -13,8 +14,10 @@ export function ChatTopbar(props: {
   sources: { count: number; loading: boolean; hidden: boolean; panelOpen: boolean; sheetOpen: boolean; onToggle: () => void };
   onOpenSidebar: () => void;
   onOpenSettings: () => void;
+  /** Export and print, once the chat has an answer. */
+  exportActions?: MenuAction[];
 }) {
-  const { title, subtitle, user, isMobile, sources, onOpenSidebar, onOpenSettings } = props;
+  const { title, subtitle, user, isMobile, sources, onOpenSidebar, onOpenSettings, exportActions } = props;
   const expanded = isMobile ? sources.sheetOpen : sources.panelOpen;
   return (
     <header className="topbar">
@@ -26,6 +29,7 @@ export function ChatTopbar(props: {
         <span>{subtitle}</span>
       </div>
       <div className="topbar-actions">
+        {exportActions?.length ? <ActionMenu label="Export chat" icon="download" actions={exportActions} /> : null}
         {sources.count || sources.loading ? (
           <button
             type="button"

@@ -213,6 +213,8 @@ export interface StreamInput {
   contextFiles?: FileUpload[];
   /** The latest answer to replace; with `question`, that question is rewritten first. */
   retryOf?: string;
+  /** With `retryOf`: the model for this answer instead of the default. */
+  llmModel?: string;
 }
 
 /** `input` can still be loading (images are read from the device); the request starts once it is ready. */

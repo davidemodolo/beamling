@@ -351,6 +351,31 @@ test("retrying a failed answer replaces it and reuses the question", { skip }, a
   );
 });
 
+test("a retry can use another model for that answer only", { skip }, async (t) => {
+  const { ensureSettings } = await import("../../lib/server/repo");
+  const { ApiError } = await import("../../lib/server/http");
+  const { DEFAULT_LLM_MODEL } = await import("../../lib/provider-catalog");
+  const other = "google/gemma-4-31b-it:free";
+  assert.notEqual(other, DEFAULT_LLM_MODEL);
+  const userId = await createAccount(t);
+  const first = await ask(userId, { question: "Which model?", mode: "quick" });
+  const conversationId = first.prepared.conversationId;
+
+  const again = await ask(userId, { conversationId, retryOf: first.prepared.messageId, llmModel: other, mode: "quick" });
+  assert.equal(again.events.at(-1)?.name, "done");
+  assert.equal(again.prepared.llm.id, other);
+  const { answer } = await storedAnswer(userId, conversationId);
+  assert.equal(answer?.llmModel, other);
+  assert.equal((await ensureSettings(userId)).llmModel, DEFAULT_LLM_MODEL, "the default model is unchanged");
+
+  await assert.rejects(
+    ask(userId, { conversationId, retryOf: again.prepared.messageId, llmModel: "deepseek:deepseek-flash", mode: "quick" }),
+    (error) => error instanceof ApiError && error.code === "CREDENTIAL_MISSING",
+  );
+  const kept = await storedAnswer(userId, conversationId);
+  assert.equal(kept.answer?.id, again.prepared.messageId, "a refused retry keeps the answer");
+});
+
 test("the latest complete answer can be regenerated, and its question edited; older ones cannot", { skip }, async (t) => {
   const { createExchange, getConversation } = await import("../../lib/server/repo");
   const { ApiError } = await import("../../lib/server/http");

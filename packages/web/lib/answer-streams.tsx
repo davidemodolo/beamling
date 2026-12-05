@@ -43,6 +43,7 @@ export interface LiveAnswer {
   replacesQuestion?: string;
   mode: Mode;
   searchProvider: SearchProvider;
+  llmModel: string;
   content: string;
   reasoning: string;
   searches: SearchTrace[];
@@ -71,6 +72,8 @@ export interface StartAnswer {
   pickedFiles?: PreparedFile[];
   /** The latest stored answer to replace. */
   retryOf?: string;
+  /** With `retryOf`: the model for this answer only; the default model is unchanged. */
+  llmModel?: string;
   /** The stored question being edited (with `ask` and `retryOf`). */
   editOf?: string;
   /** Told when the server refused to replace an answer; the stored exchange is unchanged. */
@@ -129,7 +132,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
       const { conversationId, mode, ask } = input;
       const searchProvider = input.searchProvider ?? latest.current.settings.defaultSearchProvider;
       if (!alive.current || handles.current.has(conversationId)) return false;
-      const llmModel = latest.current.settings.llmModel;
+      const llmModel = input.llmModel ?? latest.current.settings.llmModel;
       const attachments = ask?.attachments.length ? ask.attachments : undefined;
 
       const patch = (update: (answer: LiveAnswer) => LiveAnswer) =>
@@ -185,6 +188,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
           replacesQuestion: input.editOf,
           mode,
           searchProvider,
+          llmModel,
           content: "",
           reasoning: "",
           searches: [],
@@ -311,7 +315,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
 
       const context = historyAttachments(latest.current.threads[conversationId]?.messages ?? [], input.retryOf);
       const scope = input.scope && !isDefaultScope(input.scope) ? input.scope : undefined;
-      const request = { conversationId, mode, searchProvider, scope, question: ask?.text, retryOf: input.retryOf };
+      const request = { conversationId, mode, searchProvider, scope, question: ask?.text, retryOf: input.retryOf, llmModel: input.retryOf ? input.llmModel : undefined };
       // A replaced answer reuses its question's stored attachments; they travel as earlier ones.
       const own = input.retryOf ? [] : (ask?.attachments ?? []);
       const handle = streamAnswer(

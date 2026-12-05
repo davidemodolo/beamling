@@ -13,6 +13,7 @@
 - `attachments`: up to 4 images on the new question. `context`: up to 4 earlier images the browser still has. See [Images](#images).
 - `files`: up to 3 text files on the new question. `contextFiles`: up to 3 earlier ones. See [Text files](#text-files).
 - `attachments` and `files` are refused with `retryOf`; the replaced answer's question keeps its own, which travel as `context` and `contextFiles`.
+- Optional `llmModel`, only with `retryOf`: a catalog model used for that answer instead of the account default (**Retry with another model**). It needs that provider's key like any model; settings are not changed, and the answer stores the model it ran with.
 
 Limits: 60 questions per user per fixed hour and 500 per day, 120 chat requests per hashed IP per fixed hour, all consumed before the body is read. Body: 64 KB plus about 2 MB per allowed image and 200 KB per allowed text file (about 17.3 MB).
 
