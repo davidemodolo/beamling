@@ -67,6 +67,7 @@ export class RunRecorder {
     const outcome = {
       messageId: prepared.messageId,
       userId: hmacToken(prepared.userId),
+      conversationId: hmacToken(prepared.conversationId),
       mode: prepared.mode,
       status: fields.status,
       errorCode: fields.errorCode,

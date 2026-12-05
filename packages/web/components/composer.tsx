@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ComposerImages } from "./composer-images";
+import { ComposerPicker } from "./composer-picker";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import type { Mode, SearchProvider } from "@/lib/types";
 
 /** Images and text files for the next question. */
@@ -37,7 +38,10 @@ interface ComposerProps {
   /** Providers with a saved key; the others are listed but marked. */
   keyedProviders: ReadonlySet<string>;
   onSearchProviderChange: (provider: SearchProvider) => void;
+  model: string;
   modelLabel: string;
+  /** Saves the model as the account default: the server reads it from settings. */
+  onModelChange: (model: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   attach: ComposerAttach;
 }
@@ -57,7 +61,9 @@ export function Composer({
   searchProvider,
   keyedProviders,
   onSearchProviderChange,
+  model,
   modelLabel,
+  onModelChange,
   inputRef,
   attach,
 }: ComposerProps) {
@@ -117,7 +123,7 @@ export function Composer({
             aria-label="Attach images or text files"
             title={attach.modelReadsImages ? "Attach images or .md and .txt files" : `Attach .md or .txt files (${modelLabel} cannot read images)`}
           >
-            <Icon name="image" size={16} />
+            <Icon name="paperclip" size={16} />
           </button>
           <input
             ref={fileRef}
@@ -181,26 +187,40 @@ export function Composer({
               </button>
             ))}
           </div>
-          <span className="badge badge-mono composer-model" title="Model used for the next answer">
-            {modelLabel}
-          </span>
-          <label className="composer-provider-wrap" title="Search provider used for the next answer">
-            <span className="sr-only">Search provider</span>
-            <select
-              className="composer-provider"
-              value={searchProvider}
-              onChange={(event) => {
-                const next = SEARCH_PROVIDERS.find((provider) => provider.id === event.target.value);
-                if (next) onSearchProviderChange(next.id);
-              }}
-            >
-              {SEARCH_PROVIDERS.map((provider) => (
-                <option key={provider.id} value={provider.id}>
-                  {keyedProviders.has(provider.id) ? provider.name : `${provider.name} · no key`}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ComposerPicker
+            label="Model"
+            title="Model, saved as your default"
+            icon="brain"
+            value={model}
+            onChange={onModelChange}
+            groups={MODEL_GROUPS.map((group) => ({
+              label: group.provider.name,
+              options: group.models.map((option) => ({
+                value: option.id,
+                label: option.name,
+                note: keyedProviders.has(option.provider) ? undefined : "no key",
+              })),
+            }))}
+          />
+          <ComposerPicker
+            label="Search provider"
+            title="Search provider for the next answer"
+            icon="search"
+            value={searchProvider}
+            onChange={(next) => {
+              const provider = SEARCH_PROVIDERS.find((option) => option.id === next);
+              if (provider) onSearchProviderChange(provider.id);
+            }}
+            groups={[
+              {
+                options: SEARCH_PROVIDERS.map((provider) => ({
+                  value: provider.id,
+                  label: provider.name,
+                  note: keyedProviders.has(provider.id) ? undefined : "no key",
+                })),
+              },
+            ]}
+          />
         </div>
       </form>
       <div className="composer-hint">

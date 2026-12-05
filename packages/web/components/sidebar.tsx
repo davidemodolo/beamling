@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useState, type Ref } from "react";
-import { CONVERSATION_RETENTION_DAYS, CONVERSATION_WARNING_THRESHOLD, MAX_CONVERSATIONS } from "@/lib/legal";
+import { CONVERSATION_RETENTION_DAYS, CONVERSATION_WARNING_THRESHOLD, MAX_CONVERSATIONS, SOURCE_URL } from "@/lib/legal";
 import { useAccount, useConversations } from "@/lib/store";
 import type { ConversationSummary } from "@/lib/types";
 import { dayGroup } from "@/lib/utils";
@@ -252,6 +252,9 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
         >
           <Icon name="arrow-right" size={15} /> Sign out
         </button>
+        <a href={SOURCE_URL} className="side-link" target="_blank" rel="noreferrer">
+          <Icon name="github" size={15} /> GitHub
+        </a>
         <div className="side-link" style={{ fontSize: 10.5, color: "var(--muted-2)", height: "auto", padding: "8px 9px 4px", lineHeight: 1.4 }}>
           <Icon name="lock" size={12} />
           {user?.email ?? "Signed in"} · keys stay on the server.

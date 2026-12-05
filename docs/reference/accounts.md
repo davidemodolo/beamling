@@ -42,7 +42,7 @@ GET /api/auth/callback/google
 
 - Token: 32 random bytes, base64url. The database stores only its SHA-256 hex.
 - Cookie: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` until the stored expiry. Named `__Host-beamling_session` with Secure cookies, `beamling_session` otherwise.
-- Expiry slides to 30 days (`SESSION_TTL_DAYS`) after the last renewal, capped at 90 days (`SESSION_MAX_AGE_DAYS`) after creation. `getCurrentUser` renews at most daily, updating `users.last_seen_at` and the cookie.
+- Expiry slides to 30 days (`SESSION_TTL_DAYS`) after the last renewal, capped at 90 days (`SESSION_MAX_AGE_DAYS`) after creation. `getCurrentUser` renews at most daily, updating `users.last_seen_at` and the cookie. Only API routes renew: pages read the session with `renew: false`, because a page render cannot set cookies (the failed write used to show the landing page to a signed-in user once a day).
 - No valid session on a protected route: `UNAUTHENTICATED` (401). A cookie that is not 43 base64url characters is refused without a database query.
 - `/chat/:id` and `/onboarding` redirect signed-out users to `/login`; `/` shows them the landing page.
 

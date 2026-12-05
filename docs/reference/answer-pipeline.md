@@ -116,6 +116,7 @@ Loop controls:
 - First step forces `toolChoice: { type: "tool", toolName: "search" }`.
 - 1–4 queries per step; repeats (case-insensitive, whitespace-normalized) are filtered.
 - `stopWhen`: `isStepCount(24)` plus a stop at 60 searches or 360 sources.
+- The agent prompt treats the budget as a ceiling: once the answer is found it stops, even after one search.
 - Budget is reserved synchronously per query, so parallel calls cannot exceed 60; once exhausted the tool tells the model to finish.
 - Terminal credential/plan/quota errors are rethrown, not replaced by `SEARCH_FAILED`.
 - Each search emits `search` and `progress` SSE events; the writer keeps the citation and `truncated` contract.
@@ -249,6 +250,6 @@ The client renders valid `[n]` as buttons that highlight the source card or open
 
 Research share: `RESEARCH_SHARE = 0.5` of the mode limit, from the run start (`answer/context.ts`), for every phase that gathers sources (Deep planner, retrieval, gap fill; Quick and Deeper loops). Until a search has returned results (or a page was read) a cut, by time or by Answer now, is rechecked every 500 ms instead of applied, so a slow model ends at the mode limit (`GENERATION_TIMEOUT`, retriable), not with an empty source list.
 
-Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user hash, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
+Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user and conversation hashes, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
 
 Stop and timeout end with `stage: stopped`; shutdown or provider failure after streaming starts ends with `error`. Usage is persisted on stop/timeout/error, but the `usage` event is sent only on success (including no-source).

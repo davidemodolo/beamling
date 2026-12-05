@@ -60,28 +60,52 @@ function Meter({
   );
 }
 
-export function LimitsView({ usage }: { usage: UsageReport }) {
+function LimitsTopbar() {
   const { user } = useAccount();
   const { openSidebar, openSettings } = useSidebar();
+  return (
+    <header className="topbar">
+      <button type="button" className="btn btn-ghost btn-icon mobile-only" onClick={openSidebar} aria-label="Open conversations">
+        <Icon name="menu" size={18} />
+      </button>
+      <div className="topbar-title">
+        <strong>Limits</strong>
+        <span>Your usage, visible only to you</span>
+      </div>
+      <div className="topbar-actions">
+        <button type="button" className="avatar-button" onClick={() => openSettings()} aria-label="Open settings">
+          <UserAvatar name={user?.name} email={user?.email} avatarUrl={user?.avatarUrl} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** Shown at once while the server measures usage, which can take seconds on a cold start. */
+export function LimitsLoading() {
+  return (
+    <main className="main-pane" id="main">
+      <LimitsTopbar />
+      <div className="limits-scroll">
+        <div className="limits">
+          <div className="sidebar-skeleton" aria-label="Loading usage" aria-busy="true">
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <span key={row} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export function LimitsView({ usage }: { usage: UsageReport }) {
   const storageFull = usage.storageBytes >= STORAGE_LIMIT_BYTES;
   const [managing, setManaging] = useState(false);
 
   return (
     <main className="main-pane" id="main">
-      <header className="topbar">
-        <button type="button" className="btn btn-ghost btn-icon mobile-only" onClick={openSidebar} aria-label="Open conversations">
-          <Icon name="menu" size={18} />
-        </button>
-        <div className="topbar-title">
-          <strong>Limits</strong>
-          <span>Your usage, visible only to you</span>
-        </div>
-        <div className="topbar-actions">
-          <button type="button" className="avatar-button" onClick={() => openSettings()} aria-label="Open settings">
-            <UserAvatar name={user?.name} email={user?.email} avatarUrl={user?.avatarUrl} />
-          </button>
-        </div>
-      </header>
+      <LimitsTopbar />
 
       <div className="limits-scroll" tabIndex={0} role="region" aria-label="Limits and usage">
         <div className="limits">

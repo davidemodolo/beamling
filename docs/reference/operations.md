@@ -8,7 +8,7 @@
 |---|---|
 | `certs` | Local CA and PostgreSQL server certificate, owned by the Postgres uid |
 | `db` | `postgres:18-alpine`, TLS required, loopback `127.0.0.1:5433`, named volume, `pg_isready` check |
-| `localstack` | LocalStack 4.14.0 KMS with `alias/beamling-local`. Pinned: later images need an auth token |
+| `localstack` | LocalStack 4.14.0 KMS with `alias/beamling-local`, recreated on each start with a fixed id and key material so saved keys survive restarts. Pinned: later images need an auth token |
 | `dex` | Dex OIDC at `http://auth.localhost:5556`, user `test@beamling.local` / `beamling` |
 | `migrate` | One-shot `node scripts/migrate.mjs` in the production image |
 | `app` | Production standalone image, `NODE_ENV=production`, `__Host-` cookie, KMS crypto |
@@ -114,16 +114,17 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
   - 40 concurrent requests per instance (`PLATFORM_CONNECTION_LIMIT=40`), 420 s timeout (Deeper's 360 s plus storing).
   - Startup and liveness probes on `/api/live`.
   - Non-secret config, including `LEGAL_ENTITY`, `LEGAL_CONTACT_EMAIL`, `LEGAL_BACKUP_RETENTION_DAYS=1`.
-  - The deploy job fills `${IMAGE}`, `${OIDC_CLIENT_ID}` (variable) and `${SIGNUP_ALLOWED_EMAILS}` (environment secret).
+  - The deploy job fills `${IMAGE}` and `${OIDC_CLIENT_ID}` (variable).
 - **Deploy order:** on a new version tag with repository variable `GCP_DEPLOY_ENABLED=true`, the `deploy` job (environment `production`):
   1. renders both manifests;
   2. applies and runs `deploy/gcp/migrate-job.yaml` with `--wait` ([Migrations](#migrations)); failure stops the deploy;
   3. `gcloud run services replace`, waiting for the revision;
   4. smoke-tests `/api/health`.
   Deploys never change IAM; `allUsers` → `run.invoker` is granted once by setup.
-- **GitHub settings:** environment `production` with variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OIDC_CLIENT_ID` and secret `SIGNUP_ALLOWED_EMAILS`; repository variables `GCP_DEPLOY_ENABLED` and optional `PUBLIC_APP_URL` (default `https://beamling.app`). The GHCR package must be public.
+- **GitHub settings:** environment `production` with variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OIDC_CLIENT_ID`; repository variables `GCP_DEPLOY_ENABLED` and optional `PUBLIC_APP_URL` (default `https://beamling.app`). The GHCR package must be public.
 - **Background work:** idle instances have no CPU, so [cleanup](conversations.md#cleanup) completes inside the watchdog's hourly `/api/health` request.
 - **Logs:** JSON on stdout with `severity`; `_Default` sink to EU bucket `beamling-eu` (`europe-west1`, 30 days), matching `LEGAL_LOG_RETENTION_DAYS=30`. Cloud Run request logs with status below 500 are excluded (`run-requests-ok`).
+- **Monitoring:** Log Analytics on `beamling-eu` (no extra cost). `deploy/gcp/log-analytics.sql` holds saved queries over the `answer` lines and errors: answers per day by mode and status, failures by code and model, server errors and 5xx, weekly accounts, chats, answers per chat and tokens. Database load is on the Neon Monitoring page.
 - **Spend:** max one instance, plus `deploy/gcp/budgets.sh`: a €5 Cloud Run spend cap (pauses new requests until the 1st or a manual lift) and a €5 account email alert.
 - **Domain:** `beamling.app` via Cloud Run domain mapping, Google-managed TLS.
 - Optional: `LEGAL_ADDRESS`, `LEGAL_VAT_ID` (requires the address), and `SMTP_URL`, `MAIL_FROM`, `LEGAL_MAIL_PROVIDER` for shutdown email, added to `service.yaml` when needed.
