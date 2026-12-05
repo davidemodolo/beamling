@@ -14,7 +14,7 @@ const NEXT_PATH = /^\/(onboarding|search|chat\/[0-9a-f-]{36})?$/i;
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const params = await searchParams;
   const next = params.next && NEXT_PATH.test(params.next) ? params.next : "/";
-  const user = await getCurrentUser();
+  const user = await getCurrentUser({ renew: false });
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (user.termsVersion === LEGAL_VERSION) redirect(next);
   const updated = user.termsVersion !== null;

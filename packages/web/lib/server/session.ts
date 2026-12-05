@@ -76,9 +76,10 @@ async function readSession(token: string) {
 
 /**
  * Returns the session user, extending the session (at most once a day, never past its absolute
- * lifetime) while it is in use. The same daily renewal records account activity.
+ * lifetime) while it is in use. The same daily renewal records account activity. Pages pass
+ * `renew: false`: they cannot set cookies, so the app's next API request renews instead.
  */
-export async function getCurrentUser(): Promise<SessionUser | null> {
+export async function getCurrentUser({ renew = true }: { renew?: boolean } = {}): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(sessionCookieName())?.value;
   if (!token || !SESSION_TOKEN.test(token)) return null;
@@ -86,7 +87,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (!session) return null;
 
   const renewed = expiry(session.sessionCreatedAt);
-  if (renewed.getTime() - session.expiresAt.getTime() > DAY_MS) {
+  if (renew && renewed.getTime() - session.expiresAt.getTime() > DAY_MS) {
     await db.update(authSessions).set({ expiresAt: renewed }).where(eq(authSessions.id, session.sessionId));
     await db.update(users).set({ lastSeenAt: new Date() }).where(eq(users.id, session.id));
     await setSessionCookie(token, renewed);
