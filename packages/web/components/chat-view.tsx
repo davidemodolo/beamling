@@ -79,7 +79,7 @@ function latestExchange(messages: ThreadMessage[]): { questionId: string; answer
 
 function ChatPane({ conversationId, search }: ChatViewProps) {
   const { openSidebar, openSettings } = useSidebar();
-  const { ready, error, user, settings, credentials } = useAccount();
+  const { ready, error, user, settings, credentials, updateSettings } = useAccount();
   const { conversations, threads, loadThread, loadEarlierMessages, createConversation, setConversationMode, removeMessages } = useConversations();
   const streams = useAnswerStreams();
   const isMobile = useIsMobile();
@@ -407,7 +407,9 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         searchProvider={searchProvider}
         keyedProviders={keyedProviders}
         onSearchProviderChange={setDraftSearchProvider}
+        model={settings.llmModel}
         modelLabel={modelName}
+        onModelChange={(next) => void updateSettings({ llmModel: next }).catch((cause) => showToast(errorMessage(cause, "Could not change model")))}
         inputRef={inputRef}
         attach={{
           ...imageDraft,

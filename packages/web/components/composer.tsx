@@ -6,7 +6,7 @@ import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import type { Mode, SearchProvider } from "@/lib/types";
 
 /** Images and text files for the next question. */
@@ -37,7 +37,10 @@ interface ComposerProps {
   /** Providers with a saved key; the others are listed but marked. */
   keyedProviders: ReadonlySet<string>;
   onSearchProviderChange: (provider: SearchProvider) => void;
+  model: string;
   modelLabel: string;
+  /** Saves the model as the account default: the server reads it from settings. */
+  onModelChange: (model: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   attach: ComposerAttach;
 }
@@ -57,7 +60,9 @@ export function Composer({
   searchProvider,
   keyedProviders,
   onSearchProviderChange,
+  model,
   modelLabel,
+  onModelChange,
   inputRef,
   attach,
 }: ComposerProps) {
@@ -181,13 +186,25 @@ export function Composer({
               </button>
             ))}
           </div>
-          <span className="badge badge-mono composer-model" title="Model used for the next answer">
-            {modelLabel}
-          </span>
-          <label className="composer-provider-wrap" title="Search provider used for the next answer">
-            <span className="sr-only">Search provider</span>
+          <label className="composer-picker" title="Model, saved as your default">
+            <Icon name="brain" size={14} />
+            <select aria-label="Model" value={model} onChange={(event) => onModelChange(event.target.value)}>
+              {MODEL_GROUPS.map((group) => (
+                <optgroup key={group.provider.id} label={group.provider.name}>
+                  {group.models.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {keyedProviders.has(option.provider) ? option.name : `${option.name} · no key`}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <Icon name="chevron-down" size={12} />
+          </label>
+          <label className="composer-picker" title="Search provider for the next answer">
+            <Icon name="search" size={13} />
             <select
-              className="composer-provider"
+              aria-label="Search provider"
               value={searchProvider}
               onChange={(event) => {
                 const next = SEARCH_PROVIDERS.find((provider) => provider.id === event.target.value);
@@ -200,6 +217,7 @@ export function Composer({
                 </option>
               ))}
             </select>
+            <Icon name="chevron-down" size={12} />
           </label>
         </div>
       </form>

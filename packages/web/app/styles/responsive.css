@@ -59,11 +59,8 @@
 }
 
 @media (max-width: 430px) {
-  .composer-model {
-    display: none;
-  }
-  .composer-provider {
-    max-width: 96px;
+  .composer-picker select {
+    max-width: 150px;
   }
   .segmented button {
     padding: 0 7px;
