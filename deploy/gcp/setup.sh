@@ -4,7 +4,7 @@
 #
 # What it creates, with the only permissions each identity gets:
 #   - Cloud KMS key ring + key (90-day rotation, 120-day destroy delay), audit-logged.
-#   - An EU log bucket (30-day retention) in place of the global default.
+#   - An EU log bucket (30-day retention, Log Analytics) in place of the global default.
 #   - Secret Manager secrets (values are added separately; this script never sees them).
 #   - Artifact Registry remote repository that proxies the public GHCR release images.
 #   - beamling-app      (Cloud Run service): encrypt/decrypt on the one key + read its secrets.
@@ -74,6 +74,9 @@ g logging sinks update _Default \
 g logging sinks describe _Default --format='value(exclusions[].name)' | grep -qw run-requests-ok ||
   g logging sinks update _Default --add-exclusion \
     'name=run-requests-ok,filter=LOG_ID("run.googleapis.com/requests") AND httpRequest.status<500' >/dev/null
+# Log Analytics: SQL over the same logs at no extra cost (queries in log-analytics.sql). Irreversible.
+[ "$(g logging buckets describe beamling-eu --location "$REGION" --format='value(analyticsEnabled)')" = True ] ||
+  g logging buckets update beamling-eu --location "$REGION" --enable-analytics >/dev/null
 
 step "Service accounts"
 create_sa() {
