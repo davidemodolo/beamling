@@ -8,7 +8,7 @@
 |---|---|
 | `certs` | Local CA and PostgreSQL server certificate, owned by the Postgres uid |
 | `db` | `postgres:18-alpine`, TLS required, loopback `127.0.0.1:5433`, named volume, `pg_isready` check |
-| `localstack` | LocalStack 4.14.0 KMS with `alias/beamling-local`. Pinned: later images need an auth token |
+| `localstack` | LocalStack 4.14.0 KMS with `alias/beamling-local`, recreated on each start with a fixed id and key material so saved keys survive restarts. Pinned: later images need an auth token |
 | `dex` | Dex OIDC at `http://auth.localhost:5556`, user `test@beamling.local` / `beamling` |
 | `migrate` | One-shot `node scripts/migrate.mjs` in the production image |
 | `app` | Production standalone image, `NODE_ENV=production`, `__Host-` cookie, KMS crypto |
