@@ -44,6 +44,19 @@
 }
 
 @media (max-width: 640px) {
+  .composer {
+    position: relative;
+  }
+  /* Menus span the composer: a wrapped pill near either edge would push its menu off screen. */
+  .composer-picker {
+    position: static;
+  }
+  .composer-picker-menu,
+  .composer-picker:last-child .composer-picker-menu {
+    right: 0;
+    left: 0;
+    min-width: 0;
+  }
   .topbar {
     padding: 0 10px;
   }

@@ -5,6 +5,7 @@
 `POST /api/chat` validates:
 
 - `mode`: `quick`, `deep` or `deeper`. Optional `searchProvider`: `brave`, `tavily`, `exa` or `deepseek` (default: workspace default).
+- Optional `scope`: `focus` (`web`, `academic`, `discussions`, `video`, `news`), `sites` (at most 5 lower-case hostnames) and `freshnessDays` (1, 7, 31 or 365). See [Search scope](#search-scope).
 - `question`, `retryOf`, or both. `retryOf` names the latest answer, which is replaced, and needs `conversationId`:
     - alone, it reuses the stored question (retry of a failed or stopped answer, or **Regenerate** of a complete one);
     - with `question`, it first rewrites that question (**Edit**). The attachments stay those of the stored question.
@@ -143,7 +144,24 @@ X-Subscription-Token: <user key>
 - `count`: 1–20; Quick 8, Deep/Deeper 6 per query.
 - `freshness`: only for recent-looking questions: `pd` (1 day), `pw` (7), `pm` (30), `py` (365).
 
-Freshness detection is lexical and multilingual: today/tonight/oggi/stasera/hoy/aujourd'hui/heute → 1 day; this-week variants → 7 days; latest/recent/news/currently/ultime/notizie/últimas/dernières/aktuell/nachrichten → 30 days. Ambiguous: no filter.
+Freshness detection is lexical and multilingual: today/tonight/oggi/stasera/hoy/aujourd'hui/heute → 1 day; this-week variants → 7 days; latest/recent/news/currently/ultime/notizie/últimas/dernières/aktuell/nachrichten → 30 days. Ambiguous: no filter. A scope's `freshnessDays` replaces the detection.
+
+### Search scope
+
+Chosen per question in the composer and not saved as a default. `site:` and `domain:` tokens in the question add their hostnames to the scope's sites (at most 5 in total). The token stays in the stored question.
+
+- Every search of the answer gets the focus, the sites and the time window. When sites are set, `site:`/`domain:` operators the model writes are removed from its queries: the filter applies them.
+- Sites, when set, are the only sites searched. Otherwise Academic, Discussions and Video use a fixed site list (`lib/server/providers/scope.ts`), except where the provider has its own category.
+- Planner, research agent, gap review and writer read one line stating the scope; nothing is added when the scope is the default.
+- No sources within a scope: the fixed answer says the scope may be too narrow, and the latest answer offers **Search the whole web**, which clears the scope and regenerates.
+- Stored: only the focus (`messages.search_focus`). Sites and time window are not stored; the answer log records the focus and the number of sites.
+
+| Provider | Sites | Academic | Discussions, Video | News |
+|---|---|---|---|---|
+| Brave | `site:a OR site:b` appended to `q` (600 characters, 75 words) | site list | site list | no filter |
+| Tavily | `include_domains` | site list | site list | `topic: "news"` |
+| Exa | `includeDomains` | `category: "publication"` | site list | `category: "news"` |
+| DeepSeek | `site:a OR site:b` in the query (128 characters); refused with `SCOPE_TOO_LONG` when the user's sites do not fit | site list, cut to what fits | site list, cut to what fits | no filter |
 
 Result filtering:
 
@@ -174,7 +192,7 @@ All searches fail: `SEARCH_FAILED`, no answer written. Some fail: `search_failur
 
 ## No-source path
 
-With zero sources the server emits `stage: no-sources`, a `delta` with the fixed answer, then `usage` and `done`. The message is stored `complete` with `no_sources = true`; no model call is made.
+With zero sources the server emits `stage: no-sources`, a `delta` with the fixed answer (a different one when a [search scope](#search-scope) was set), then `usage` and `done`. The message is stored `complete` with `no_sources = true`; no model call is made.
 
 > I could not find reliable sources for this question, so I am not going to guess. Try rephrasing it, naming a specific entity, or widening the time window.
 
@@ -182,6 +200,8 @@ With zero sources the server emits `stage: no-sources`, a `delta` with the fixed
 
 - System message: identity, current date and local timezone, answer language.
 - User message: optional history, the question, numbered `<source>` blocks; for the writer, the images first ([Images](#images)).
+
+Personal instructions (`settings.instructions`), when set, close the writer's system message in a `<user_preferences>` block: they set language (replacing the detected one), tone, length, format and preferred sources, and never override grounding, citation, copyright or safety rules. The Quick search step, the Deep planner and the Deeper agent get the same block, limited to source, region and language preferences. No extra model call.
 
 Language: `detectLanguage()` uses stop words for English, Italian, Spanish, French, German and Portuguese; it needs two hits and a strict lead. Otherwise: "Answer in the language of the user's question."
 
@@ -250,6 +270,6 @@ The client renders valid `[n]` as buttons that highlight the source card or open
 
 Research share: `RESEARCH_SHARE = 0.5` of the mode limit, from the run start (`answer/context.ts`), for every phase that gathers sources (Deep planner, retrieval, gap fill; Quick and Deeper loops). Until a search has returned results (or a page was read) a cut, by time or by Answer now, is rechecked every 500 ms instead of applied, so a slow model ends at the mode limit (`GENERATION_TIMEOUT`, retriable), not with an empty source list.
 
-Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user and conversation hashes, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
+Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user and conversation hashes, mode, status, error code, selected/resolved model, upstream and search provider, search focus and number of scope sites, `hasInstructions`, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
 
 Stop and timeout end with `stage: stopped`; shutdown or provider failure after streaming starts ends with `error`. Usage is persisted on stop/timeout/error, but the `usage` event is sent only on success (including no-source).

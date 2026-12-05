@@ -38,7 +38,7 @@ export async function validateProviderKey(provider: CredentialProvider, key: str
 }
 
 export async function search(provider: SearchProvider, key: string, query: string, options: SearchOptions): Promise<RetrievedSource[]> {
-  if (isFakeProviders()) return fakeSearch(provider, query, options.count, options.signal);
+  if (isFakeProviders()) return fakeSearch(provider, query, options);
   return ADAPTERS[provider].search(key, query, options);
 }
 

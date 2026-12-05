@@ -98,6 +98,7 @@ export function Thread({
   onRetry,
   onEdit,
   onRegenerate,
+  onWiden,
 }: {
   /** The answer that just finished here: the mascot lights its citations once. */
   litId?: string | null;
@@ -113,6 +114,8 @@ export function Thread({
   onRetry: (messageId: string) => void;
   onEdit: (questionId: string, text: string) => void;
   onRegenerate: (messageId: string) => void;
+  /** Set when a search scope is chosen: the regenerable answer without sources can retry unscoped. */
+  onWiden?: (messageId: string) => void;
 }) {
   return messages.map((message) =>
     message.role === "user" ? (
@@ -130,6 +133,7 @@ export function Thread({
         onOpenSources={onOpenSources}
         onRetry={message.id === retryId ? onRetry : undefined}
         onRegenerate={message.id === regenerateId ? onRegenerate : undefined}
+        onWiden={message.id === regenerateId ? onWiden : undefined}
         lit={message.id === litId}
       />
     ),

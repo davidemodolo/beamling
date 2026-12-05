@@ -19,6 +19,7 @@ import type {
   CredentialStatus,
   MessageStatus,
   Mode,
+  SearchFocus,
   SearchProvider,
 } from "../contracts";
 import { DEFAULT_CONVERSATION_TITLE } from "../data";
@@ -148,6 +149,8 @@ export const settings = pgTable("settings", {
   analyticsOptOut: boolean("analytics_opt_out").notNull().default(false),
   // The working mascot casts light on the words being written. Off unless chosen.
   beamLight: boolean("beam_light").notNull().default(false),
+  // Encrypted personal instructions, read into every answer's prompts. Null when unset.
+  instructions: text("instructions"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -198,6 +201,8 @@ export const messages = pgTable(
     // The model and search provider the user selected for this answer.
     llmModel: text("llm_model"),
     searchProvider: text("search_provider").$type<SearchProvider>().notNull().default(DEFAULT_SEARCH_PROVIDER),
+    // The kind of source searched (focus). The scope's sites and time window are not stored.
+    searchFocus: text("search_focus").$type<SearchFocus>(),
     resolvedModel: text("resolved_model"),
     upstreamProvider: text("upstream_provider"),
     searchRequests: integer("search_requests").notNull().default(0),

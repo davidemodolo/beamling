@@ -25,7 +25,7 @@ Defined in `lib/stream-events.ts`, shared by server and client. The client ignor
 | `delta` | `{ text }` | Answer text |
 | `reasoning` | `{ text }` | Provider reasoning, if emitted |
 | `citation` | `{ position }` | First occurrence of a valid citation |
-| `usage` | `{ tokensIn, tokensOut, costUsd, searchCostUsd, latencyMs, searchRequests, searchProvider?, resolvedModel?, upstreamProvider? }` | Success, including no sources |
+| `usage` | `{ tokensIn, tokensOut, costUsd, searchCostUsd, latencyMs, searchRequests, searchProvider?, searchFocus?, resolvedModel?, upstreamProvider? }` | Success, including no sources |
 | `done` | `{ noSources, truncated?, degraded?, searchFailures? }` | Terminal success |
 | `error` | `{ code, message, provider? }` | Terminal error |
 

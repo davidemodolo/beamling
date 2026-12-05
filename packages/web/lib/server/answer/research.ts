@@ -245,7 +245,7 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
 
   const agent = new ToolLoopAgent({
     model: adapter.model(prepared.llmKey, prepared.llm.apiModel),
-    instructions: budget.steps === 1 ? quickSearchPrompt() : researchAgentPrompt(),
+    instructions: budget.steps === 1 ? quickSearchPrompt(prepared.instructions) : researchAgentPrompt(prepared.instructions),
     tools: many ? { search: searchTool, read_page: readTool } : { search: searchTool },
     temperature: 0.2,
     maxOutputTokens: budget.maxOutputTokens,

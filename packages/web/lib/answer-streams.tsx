@@ -7,6 +7,7 @@ import { chatUploads, historyAttachments } from "./chat-images";
 import { attachmentQuestionTitle } from "./data";
 import type { PreparedFile, PreparedImage } from "./images";
 import { useAccount, useConversations, withoutKey, type ThreadMessage } from "./store";
+import { isDefaultScope, type SearchScope } from "./search-scope";
 import type { ChatStage, DoneEvent, Mode, SearchProvider, SearchTrace, Source } from "./types";
 import { createId } from "./utils";
 
@@ -58,6 +59,8 @@ export interface StartAnswer {
   conversationId: string;
   mode: Mode;
   searchProvider?: SearchProvider;
+  /** Where to search; omitted or default searches the whole web. */
+  scope?: SearchScope;
   /**
    * A new question. With `retryOf` it is the edited text of the latest question (its attachments are
    * the stored ones); without `ask`, `retryOf` reuses the stored question.
@@ -307,7 +310,8 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
       };
 
       const context = historyAttachments(latest.current.threads[conversationId]?.messages ?? [], input.retryOf);
-      const request = { conversationId, mode, searchProvider, question: ask?.text, retryOf: input.retryOf };
+      const scope = input.scope && !isDefaultScope(input.scope) ? input.scope : undefined;
+      const request = { conversationId, mode, searchProvider, scope, question: ask?.text, retryOf: input.retryOf };
       // A replaced answer reuses its question's stored attachments; they travel as earlier ones.
       const own = input.retryOf ? [] : (ask?.attachments ?? []);
       const handle = streamAnswer(

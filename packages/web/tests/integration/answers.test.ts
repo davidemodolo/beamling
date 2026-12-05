@@ -455,3 +455,35 @@ test("a missing key names the provider of the selected model", { skip }, async (
     (error) => error instanceof ApiError && error.code === "CREDENTIAL_MISSING" && error.provider === "deepseek",
   );
 });
+
+test("a search scope reaches the provider; only its focus is stored", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { events, prepared } = await ask(userId, {
+    question: "Rust async runtimes domain:docs.rs",
+    mode: "quick",
+    scope: { focus: "discussions", sites: ["reddit.com"], freshnessDays: 7 },
+  });
+  assert.deepEqual(prepared.scope.sites, ["reddit.com", "docs.rs"]);
+  const sources = eventData<{ title: string }[]>(events, "sources");
+  assert.match(sources[0].title, /\[discussions, reddit\.com, docs\.rs\]/);
+  assert.equal(eventData<{ searchFocus: string }>(events, "usage").searchFocus, "discussions");
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.searchFocus, "discussions");
+  assert.equal(answer?.usage?.searchFocus, "discussions");
+
+  const { asUser, db } = await import("../../lib/server/db");
+  const { messages } = await import("../../lib/server/schema");
+  const { eq } = await import("drizzle-orm");
+  const [row] = await asUser(userId, () =>
+    db.select({ searchFocus: messages.searchFocus }).from(messages).where(eq(messages.id, prepared.messageId)),
+  );
+  assert.equal(row.searchFocus, "discussions");
+});
+
+test("no sources within a scope says the scope may be too narrow", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { prepared } = await ask(userId, { question: "no sources here", mode: "quick", scope: { focus: "academic", sites: [] } });
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.noSources, true);
+  assert.match(answer?.content ?? "", /search scope you chose/);
+});

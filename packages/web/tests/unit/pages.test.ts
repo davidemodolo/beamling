@@ -27,6 +27,7 @@ test("only links the user wrote or the answer's sources can be read", () => {
       attachments: [],
       files: [],
       imageIds: new Set<string>(),
+      scope: { focus: "web", sites: [] },
       history: [{ id: "1", role: "user", content: "Earlier: https://example.org/earlier", createdAt: "" }],
     },
   } as unknown as RunContext;

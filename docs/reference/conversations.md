@@ -27,7 +27,7 @@ credential_usage
 
 settings
   user_id → users (primary key), llm_model, default_search_provider, default_mode,
-  analytics_opt_out, beam_light, updated_at
+  analytics_opt_out, beam_light, instructions (encrypted), updated_at
 
 conversations
   id, user_id → users, title, mode, pinned, created_at, updated_at
@@ -40,7 +40,8 @@ messages
   attachments (encrypted JSON: image ids and types, text file ids and names; never content),
   llm_model, resolved_model, upstream_provider,
   search_requests, search_failures,
-  search_provider, tokens_in, tokens_out, cost_usd, search_cost_usd,
+  search_provider, search_focus (the scope focus; sites and time are not stored),
+  tokens_in, tokens_out, cost_usd, search_cost_usd,
   latency_ms, error_code, error_message, stop_requested, answer_now_requested,
   created_at
 
@@ -75,7 +76,7 @@ Indexes and constraints:
 Columns worth knowing:
 
 - `users.terms_version`: accepted `LEGAL_VERSION` (null until accepted). `users.last_seen_at`: set on sign-in and daily session renewal. `users.shutdown_notified_at`: when the shutdown notice was accepted by SMTP (reset on scheduling).
-- `settings.analytics_opt_out`: default `false`. `settings.beam_light`: the mascot's light on the answer, default `false`.
+- `settings.analytics_opt_out`: default `false`. `settings.beam_light`: the mascot's light on the answer, default `false`. `settings.instructions`: personal instructions, encrypted with the workspace key (AAD `settings`, the user id, `instructions`), null when unset.
 - `system_flags`: the [killswitch](operations.md#operational-killswitch) and the `shutdown` row ([Scheduled shutdown](#scheduled-shutdown)).
 - `conversations.updated_at`: last activity (a new exchange; mode and pin changes do not count); drives sidebar order, the 100 cap and 60-day expiry.
 

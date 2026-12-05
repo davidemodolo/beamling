@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MODES, SEARCH_PROVIDER_IDS } from "@/lib/contracts";
+import { MODES, SCOPE_FRESHNESS_DAYS, SEARCH_FOCUS, SEARCH_PROVIDER_IDS } from "@/lib/contracts";
 import { ClientDisconnectError, watchChat } from "@/lib/server/active-chats";
 import { analytics } from "@/lib/server/analytics";
 import { prepareChat, publicError, runChat, TIMEOUT_MS, type ChatEmit } from "@/lib/server/answer-pipeline";
@@ -10,6 +10,7 @@ import { fileUpload, imageUpload, MAX_BASE64_CHARS, MAX_FILE_BODY_BYTES } from "
 import { MAX_QUESTION_CHARS, QUESTIONS_PER_DAY, QUESTIONS_PER_HOUR } from "@/lib/legal";
 import { acceptingNewStreams, consumeRateLimit, questionLimitKeys } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
+import { isSiteName, MAX_SCOPE_SITES } from "@/lib/search-scope";
 import { isShuttingDown } from "@/lib/server/shutdown-state";
 
 export const runtime = "nodejs";
@@ -27,6 +28,15 @@ const question = z
       .trim()
       .max(MAX_QUESTION_CHARS, `Questions are limited to ${MAX_QUESTION_CHARS.toLocaleString("en")} characters.`),
   );
+
+const scope = z.object({
+  focus: z.enum(SEARCH_FOCUS),
+  sites: z
+    .array(z.string().refine(isSiteName, "Sites are domain names such as example.com."))
+    .max(MAX_SCOPE_SITES, `Search at most ${MAX_SCOPE_SITES} sites.`)
+    .transform((sites) => [...new Set(sites)]),
+  freshnessDays: z.union(SCOPE_FRESHNESS_DAYS.map((days) => z.literal(days))).optional(),
+});
 
 const images = (max: number, message: string) => z.array(imageUpload).max(max, message).optional();
 const files = (max: number, message: string) => z.array(fileUpload).max(max, message).optional();
@@ -53,6 +63,7 @@ const schema = z
     retryOf: z.string().uuid().optional(),
     mode: z.enum(MODES),
     searchProvider: z.enum(SEARCH_PROVIDER_IDS).optional(),
+    scope: scope.optional(),
   })
   .refine((input) => input.question !== undefined || input.retryOf !== undefined, {
     message: "Send a question or the answer to replace.",

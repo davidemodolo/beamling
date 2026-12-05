@@ -50,6 +50,20 @@
       "when": 1795714361485,
       "tag": "0006_answer_now",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796477843287,
+      "tag": "0007_search_focus",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796478791445,
+      "tag": "0008_personal_instructions",
+      "breakpoints": true
     }
   ]
 }

@@ -8,8 +8,9 @@ import { copyText } from "@/lib/clipboard";
 import { imageReferencesAsLinks } from "@/lib/visuals";
 import { useToast } from "@/lib/hooks/use-toast";
 import { llmModelName, modelInfo, providerInfo, searchProviderName } from "@/lib/provider-catalog";
+import { FOCUS_LABELS } from "@/lib/search-scope";
 import type { ThreadMessage } from "@/lib/store";
-import type { SearchProvider, SearchTrace, Source, Usage } from "@/lib/types";
+import type { SearchFocus, SearchProvider, SearchTrace, Source, Usage } from "@/lib/types";
 import { formatCost, formatNumber, plural } from "@/lib/utils";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
@@ -27,6 +28,8 @@ interface AnswerCardProps {
   onRetry?: (messageId: string) => void;
   /** Set on the latest complete answer: replaces it with a new one. */
   onRegenerate?: (messageId: string) => void;
+  /** Set on the latest answer when no sources were found within a search scope: retries unscoped. */
+  onWiden?: (messageId: string) => void;
   /** This answer just finished in this view: the mascot lights its citations once. */
   lit?: boolean;
 }
@@ -35,7 +38,17 @@ interface AnswerCardProps {
  * One quiet line under the answer: model, search provider, total cost and time. Details (the model
  * and host the provider actually used, tokens, the cost split) are in the tooltips.
  */
-function AnswerMeta({ selected, searchProvider, usage }: { selected?: string; searchProvider?: SearchProvider; usage?: Usage }) {
+function AnswerMeta({
+  selected,
+  searchProvider,
+  searchFocus,
+  usage,
+}: {
+  selected?: string;
+  searchProvider?: SearchProvider;
+  searchFocus?: SearchFocus;
+  usage?: Usage;
+}) {
   const model = selected ? modelInfo(selected) : undefined;
   const provider = model ? providerInfo(model.provider) : undefined;
   const modelTitle = [
@@ -63,6 +76,12 @@ function AnswerMeta({ selected, searchProvider, usage }: { selected?: string; se
         <>
           <span className="dot" />
           <span>{searchProviderName(searchProvider)}</span>
+        </>
+      ) : null}
+      {searchFocus && searchFocus !== "web" ? (
+        <>
+          <span className="dot" />
+          <span>{FOCUS_LABELS[searchFocus]}</span>
         </>
       ) : null}
       {usage ? (
@@ -153,7 +172,15 @@ export function ReasoningDetails({
   );
 }
 
-export const AnswerCard = memo(function AnswerCard({ message, onCitation, onOpenSources, onRetry, onRegenerate, lit = false }: AnswerCardProps) {
+export const AnswerCard = memo(function AnswerCard({
+  message,
+  onCitation,
+  onOpenSources,
+  onRetry,
+  onRegenerate,
+  onWiden,
+  lit = false,
+}: AnswerCardProps) {
   const { openSettings } = useSidebar();
   const mascotRef = useRef<BeamlingHandle>(null);
   useEffect(() => {
@@ -288,10 +315,23 @@ export const AnswerCard = memo(function AnswerCard({ message, onCitation, onOpen
           <Markdown text={message.content} citations={sources?.length ?? 0} onCitation={cite} allowedLinks={links} sources={sources} documentKey={message.id} />
         )}
 
+        {message.noSources && onWiden && !writing ? (
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onWiden(message.id)}>
+              <Icon name="globe" size={13} /> Search the whole web
+            </button>
+          </div>
+        ) : null}
+
         {!error && !writing ? (
           <div className="answer-footer">
             <div className="meta">
-              <AnswerMeta selected={message.llmModel} searchProvider={message.searchProvider ?? message.usage?.searchProvider} usage={message.usage} />
+              <AnswerMeta
+                selected={message.llmModel}
+                searchProvider={message.searchProvider ?? message.usage?.searchProvider}
+                searchFocus={message.searchFocus ?? message.usage?.searchFocus}
+                usage={message.usage}
+              />
             </div>
             <div className="actions">
               {onRegenerate ? (

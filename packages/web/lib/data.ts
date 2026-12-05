@@ -7,7 +7,11 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultMode: "quick",
   analyticsOptOut: false,
   beamLight: false,
+  instructions: "",
 };
+
+/** Personal instructions: applied to every answer, stored encrypted. */
+export const MAX_INSTRUCTIONS_CHARS = 1000;
 
 export const DEFAULT_CONVERSATION_TITLE = "New conversation";
 /** Conversation title for a question that is only attachments. */

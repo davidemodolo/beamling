@@ -279,3 +279,29 @@ test("a scheduled shutdown notifies every account once, then deletes them all on
   assert.equal((await shutdownProgress()).accounts, 0);
   assert.ok(first && second);
 });
+
+test("personal instructions are stored encrypted, reach the prompts and are exported", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { updateSettings, ensureSettings, exportAccount } = await import("../../lib/server/repo");
+  const text = "Answer in Italian. Prefer official sources.";
+  await updateSettings(userId, { instructions: text });
+
+  const { asUser, db } = await import("../../lib/server/db");
+  const { settings } = await import("../../lib/server/schema");
+  const { eq } = await import("drizzle-orm");
+  const stored = async () =>
+    (await asUser(userId, () => db.select({ value: settings.instructions }).from(settings).where(eq(settings.userId, userId))))[0].value;
+  assert.match((await stored()) ?? "", /^enc:v1:/);
+  assert.ok(!(await stored())?.includes("Italian"));
+  assert.equal((await ensureSettings(userId)).instructions, text);
+  assert.equal((await exportAccount(userId))?.settings.instructions, text);
+
+  const { prepareChat } = await import("../../lib/server/answer-pipeline");
+  const prepared = await prepareChat({ userId, question: "Hi", mode: "quick" });
+  assert.equal(prepared.instructions, text);
+
+  await updateSettings(userId, { beamLight: true });
+  assert.equal((await ensureSettings(userId)).instructions, text, "other changes keep them");
+  await updateSettings(userId, { instructions: "" });
+  assert.equal(await stored(), null);
+});

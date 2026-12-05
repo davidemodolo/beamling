@@ -28,7 +28,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `GET` | `/api/auth/callback/google` | OIDC transaction cookie | `code`, `state` | 307 to the stored return path (default `/`) |
 | `POST` | `/api/auth/logout` | Optional, terms not required | `?scope=all` signs out every session | `{ ok: true }` and cleared cookie |
 | `GET` | `/api/state` | Required | None | `{ user, conversations, nextCursor, conversationCount, credentials, settings }` |
-| `POST` | `/api/chat` | Required | `{ conversationId?, question?, attachments?, context?, files?, contextFiles?, retryOf?, mode, searchProvider? }`; images are `{ id, mediaType, data }` (base64), text files `{ id, name, text }` | SSE stream |
+| `POST` | `/api/chat` | Required | `{ conversationId?, question?, attachments?, context?, files?, contextFiles?, retryOf?, mode, searchProvider?, scope? }`; `scope` is `{ focus, sites, freshnessDays? }` ([Search scope](answer-pipeline.md#search-scope)); images are `{ id, mediaType, data }` (base64), text files `{ id, name, text }` | SSE stream |
 | `POST` | `/api/chat/stop` | Required | `{ messageId, action? }`: `stop` (default) or `answer` (end research and write now) | `{ stopped: boolean }` or `{ answering: boolean }` |
 | `GET` | `/api/conversations` | Required | `?cursor=` | `{ conversations, nextCursor }` |
 | `POST` | `/api/conversations/delete` | Required | `{ ids: uuid[] }` (1–100) | `{ deleted: uuid[] }` |
@@ -41,7 +41,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `PATCH` | `/api/credentials/:id` | Required | `{ plan?, expiresOn?, budgetUsd? }` | `{ credential }` |
 | `DELETE` | `/api/credentials/:id` | Required | None | `{ ok: true, settings }` |
 | `GET` | `/api/sources/:id/image` | Required | UUID source id | The source's picture, fetched from its host and passed through ([Source pictures](security.md#source-pictures)); `IMAGE_NOT_FOUND` (404), `IMAGE_UNAVAILABLE` (502) |
-| `PATCH` | `/api/settings` | Required | `{ llmModel?, defaultSearchProvider?, defaultMode?, analyticsOptOut?, beamLight? }` | `{ settings }` |
+| `PATCH` | `/api/settings` | Required | `{ llmModel?, defaultSearchProvider?, defaultMode?, analyticsOptOut?, beamLight?, instructions? }` | `{ settings }` |
 | `POST` | `/api/account/terms` | Required, terms not required | `{ version, confirmAge: true }` | `{ ok: true, version }` |
 | `GET` | `/api/account/export` | Required, terms not required | None | JSON attachment `beamling-export-<date>.json` |
 | `DELETE` | `/api/account` | Optional, terms not required | None | `{ ok: true }` and cleared cookie |
@@ -125,6 +125,8 @@ The response is an SSE stream ([Streaming](streaming.md)). Without `conversation
 - `openai/gpt-6-luna`
 - `anthropic/claude-haiku-5.5`
 - `deepseek:deepseek-flash` (DeepSeek direct, needs a DeepSeek key)
+
+`instructions`: personal instructions, at most 1,000 characters after removing control characters and trimming; an empty string clears them. Stored encrypted with the workspace key and returned decrypted in `settings`, in `/api/state` and in the data export.
 
 Unknown model: `MODEL_NOT_ALLOWED`. A stored default that left the catalog moves to the first keyed model (or the default) when the app opens. Unknown search provider: `INVALID_INPUT`. `defaultMode` is `quick`, `deep` or `deeper`.
 

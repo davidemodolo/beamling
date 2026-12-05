@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Icon, type IconName } from "./ui/icon";
 
 export interface PickerOption {
@@ -19,21 +19,33 @@ interface ComposerPickerProps {
   label: string;
   title: string;
   icon: IconName;
-  value: string;
+  /** The selected option, or one per group when each group is its own choice. */
+  value: string | string[];
+  /** The pill's text when it is not the selected option's label. */
+  display?: string;
   groups: PickerGroup[];
   onChange: (value: string) => void;
+  /** Shown below the options, outside the listbox: for example a text field. It can close the menu with `usePickerClose`. */
+  footer?: ReactNode;
 }
 
+const PickerClose = createContext<() => void>(() => {});
+
+/** Closes the menu a footer is in, returning focus to its pill. */
+export const usePickerClose = () => useContext(PickerClose);
+
 /** A pill that opens a listbox above the composer: native selects cannot be styled. */
-export function ComposerPicker({ label, title, icon, value, groups, onChange }: ComposerPickerProps) {
+export function ComposerPicker({ label, title, icon, value, display, groups, onChange, footer }: ComposerPickerProps) {
   const id = useId();
+  const values = Array.isArray(value) ? value : [value];
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(value);
+  const [active, setActive] = useState(values[0] ?? "");
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const options = groups.flatMap((group) => group.options);
-  const selected = options.find((option) => option.value === value);
+  const selected = options.find((option) => option.value === values[0]);
+  const text = display ?? selected?.label ?? values[0] ?? "";
 
   useEffect(() => {
     if (!open) return;
@@ -50,7 +62,7 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
   }, [open, active]);
 
   const show = () => {
-    setActive(value);
+    setActive(values[0] ?? options[0]?.value ?? "");
     setOpen(true);
   };
   const close = () => {
@@ -58,7 +70,7 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
     buttonRef.current?.focus();
   };
   const choose = (next: string) => {
-    if (next !== value) onChange(next);
+    if (!values.includes(next)) onChange(next);
     close();
   };
 
@@ -70,7 +82,8 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
     else if (event.key === "Home") move(0);
     else if (event.key === "End") move(options.length - 1);
     else if (event.key === "Enter" || event.key === " ") choose(active);
-    else if (event.key === "Escape" || event.key === "Tab") close();
+    else if (event.key === "Escape" || (event.key === "Tab" && !footer)) close();
+    else if (event.key === "Tab") return;
     else return;
     event.preventDefault();
   };
@@ -82,7 +95,7 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
         type="button"
         className="composer-picker-button"
         title={title}
-        aria-label={`${label}: ${selected?.label ?? value}`}
+        aria-label={`${label}: ${text}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? `${id}-list` : undefined}
@@ -95,14 +108,23 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
         }}
       >
         <Icon name={icon} size={14} />
-        <span className="composer-picker-value">{selected?.label ?? value}</span>
+        <span className="composer-picker-value">{text}</span>
         <Icon name="chevron-down" size={12} />
       </button>
       {open ? (
         <div
+          className="composer-picker-menu"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              close();
+            }
+          }}
+        >
+        <div
           ref={listRef}
           id={`${id}-list`}
-          className="composer-picker-menu"
+          className="composer-picker-list"
           role="listbox"
           aria-label={label}
           tabIndex={-1}
@@ -118,18 +140,24 @@ export function ComposerPicker({ label, title, icon, value, groups, onChange }: 
                   id={`${id}-${option.value}`}
                   data-value={option.value}
                   role="option"
-                  aria-selected={option.value === value}
+                  aria-selected={values.includes(option.value)}
                   className={`composer-picker-option${option.value === active ? " is-active" : ""}`}
                   onPointerEnter={() => setActive(option.value)}
                   onClick={() => choose(option.value)}
                 >
                   <span>{option.label}</span>
                   {option.note ? <span className="composer-picker-note">{option.note}</span> : null}
-                  {option.value === value ? <Icon name="check" size={13} /> : null}
+                  {values.includes(option.value) ? <Icon name="check" size={13} /> : null}
                 </div>
               ))}
             </div>
           ))}
+        </div>
+        {footer ? (
+          <div className="composer-picker-footer">
+            <PickerClose.Provider value={close}>{footer}</PickerClose.Provider>
+          </div>
+        ) : null}
         </div>
       ) : null}
     </div>

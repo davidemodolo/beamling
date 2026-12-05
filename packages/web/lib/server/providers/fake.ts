@@ -4,7 +4,7 @@ import { providerName } from "../../provider-catalog";
 import { messageText, type ChatMessage, type ChatPurpose, type ChatResult } from "./llm";
 import type { ReadPage } from "../page-reader";
 import { SafeFetchError } from "../safe-fetch";
-import type { RetrievedSource } from "./shared";
+import type { RetrievedSource, SearchOptions } from "./shared";
 
 // Fixture switches for tests: put the marker in the question.
 const BROKEN_PLAN = "[fixture:broken-plan]";
@@ -91,7 +91,12 @@ export async function fakeValidateKey(key: string, provider: CredentialProvider)
   }
 }
 
-export async function fakeSearch(provider: SearchProvider, query: string, count: number, signal?: AbortSignal): Promise<RetrievedSource[]> {
+export async function fakeSearch(
+  provider: SearchProvider,
+  query: string,
+  options: Pick<SearchOptions, "count" | "signal" | "focus" | "sites">,
+): Promise<RetrievedSource[]> {
+  const { count, signal } = options;
   await sleep(30);
   aborted(signal);
   if (query.includes(HANGING_QUERY)) {
@@ -104,6 +109,9 @@ export async function fakeSearch(provider: SearchProvider, query: string, count:
     throw new ApiError("PROVIDER_UNAVAILABLE", `${providerName(provider)} is temporarily unavailable.`, 502, provider);
   }
   if (/\bno sources\b/i.test(query)) return [];
+  // The scope is echoed into the titles, so tests can see what the provider received.
+  const scope = [options.focus && options.focus !== "web" ? options.focus : "", ...(options.sites ?? [])].filter(Boolean).join(", ");
+  if (scope) query = `${query} [${scope}]`;
   const base: RetrievedSource[] = [
     {
       title: `${query}: overview`,

@@ -1,6 +1,7 @@
 import { toAttachment, toFileAttachment, type Attachment, type FileUpload, type ImageUpload } from "../../attachments";
 import { credentialKind, isSearchProvider, type CredentialProvider } from "../../contracts";
 import { DEFAULT_LLM_MODEL, modelInfo } from "../../provider-catalog";
+import { DEFAULT_SCOPE, questionSites, uniqueSites, type SearchScope } from "../../search-scope";
 import type { Message, Mode, SearchProvider } from "../../types";
 import { ApiError } from "../http";
 import { log } from "../log";
@@ -52,6 +53,11 @@ function allowedUploads<T extends { id: string }>(
   return uploads.filter((upload) => allowed.has(upload.id) && !seen.has(upload.id) && seen.add(upload.id));
 }
 
+/** The composer's scope with the question's own `site:` tokens added. */
+function questionScope(scope: SearchScope, question: string): SearchScope {
+  return { ...scope, sites: uniqueSites([...scope.sites, ...questionSites(question)]) };
+}
+
 /**
  * Everything that can fail before streaming starts: settings, keys, conversation and the stored
  * exchange. Errors here are returned as plain JSON responses. With `retryOf` the latest answer is
@@ -62,6 +68,8 @@ export async function prepareChat(input: {
   conversationId?: string;
   mode: Mode;
   searchProvider?: SearchProvider;
+  /** Where to search; `site:` tokens in the question are added to its sites. */
+  scope?: SearchScope;
   question?: string;
   /** The new question's images. */
   attachments?: ImageUpload[];
@@ -108,6 +116,7 @@ export async function prepareChat(input: {
       mode: input.mode,
       llmModel: llm.id,
       searchProvider,
+      searchFocus: input.scope?.focus ?? DEFAULT_SCOPE.focus,
       question: input.question,
       attachments: [...uploads.map(toAttachment), ...fileUploads.map(toFileAttachment)],
       retryOf: input.retryOf,
@@ -152,6 +161,8 @@ export async function prepareChat(input: {
       searchKey: searchCredential.key,
       searchCredentialId: searchCredential.row.id,
       searchPlan: searchCredential.row.plan ?? "free",
+      instructions: settings.instructions,
+      scope: questionScope(input.scope ?? DEFAULT_SCOPE, questionText),
       history,
       startedAt,
       removed,

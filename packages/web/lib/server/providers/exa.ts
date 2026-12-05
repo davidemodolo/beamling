@@ -1,3 +1,4 @@
+import type { SearchFocus } from "../../contracts";
 import type { ApiError } from "../http";
 import { providerError, providerFetch, readJsonObject, readProviderError, textField } from "./errors";
 import {
@@ -9,6 +10,7 @@ import {
   type RetrievedSource,
   type SearchOptions,
 } from "./shared";
+import { scopeSites } from "./scope";
 
 interface ExaResponse {
   results?: {
@@ -27,6 +29,8 @@ export function exaError(status: number, value: unknown = {}): ApiError {
 
 const readError = (response: Response) => readProviderError("exa", response, exaError);
 
+const EXA_CATEGORY: Partial<Record<SearchFocus, string>> = { academic: "publication", news: "news" };
+
 async function requestSearch(key: string, query: string, options: SearchOptions): Promise<Response> {
   const body: Record<string, unknown> = {
     query: clampQuery(query),
@@ -35,6 +39,11 @@ async function requestSearch(key: string, query: string, options: SearchOptions)
     contents: { highlights: true },
     moderation: true,
   };
+  // Exa has categories for papers and news; other focuses use their site lists.
+  const category = EXA_CATEGORY[options.focus ?? "web"];
+  if (category) body.category = category;
+  const sites = options.sites?.length || !category ? scopeSites(options) : [];
+  if (sites.length) body.includeDomains = sites;
   const since = freshnessStart(options.freshnessDays);
   if (since) body.startPublishedDate = since.toISOString();
 

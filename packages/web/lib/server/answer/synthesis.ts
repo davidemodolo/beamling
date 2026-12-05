@@ -12,7 +12,7 @@ function synthesisPrompt(prepared: PreparedChat, state: RunState, queries: strin
   const { history } = prepared;
   const question = askedQuestion(prepared);
   const language = prepared.question ? detectLanguage(prepared.question) : undefined;
-  const common = { question, sources: state.sources, history, language, images: prepared.imageIds };
+  const common = { question, sources: state.sources, history, language, images: prepared.imageIds, instructions: prepared.instructions };
   switch (prepared.mode) {
     case "deeper":
       return deeperPrompt({ ...common, queries });

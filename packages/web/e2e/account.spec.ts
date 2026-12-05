@@ -28,6 +28,7 @@ test("the free setup connects OpenRouter and Brave, then setup is skipped", asyn
     defaultMode: "quick",
     analyticsOptOut: false,
     beamLight: false,
+    instructions: "",
   });
   expect(state.credentials.find((credential: { provider: string }) => credential.provider === "brave").plan).toBe("free");
 
@@ -172,6 +173,28 @@ test("a new account accepts the terms before reaching the app", async ({ page })
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.goto("/welcome");
   await expect(page).toHaveURL(/\/onboarding$/);
+});
+
+test("personal instructions are saved, kept after a reload and cleared", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  const field = dialog.getByLabel("Instructions", { exact: true });
+  await field.fill("Answer in Italian.");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Personal instructions saved")).toBeVisible();
+  expect((await (await page.request.get("/api/state")).json()).settings.instructions).toBe("Answer in Italian.");
+
+  const tooLong = await page.request.patch("/api/settings", { data: { instructions: "x".repeat(1001) } });
+  expect(tooLong.status()).toBe(400);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  await expect(dialog.getByLabel("Instructions", { exact: true })).toHaveValue("Answer in Italian.");
+  await dialog.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByText("Personal instructions cleared")).toBeVisible();
+  await expect(dialog.getByLabel("Instructions", { exact: true })).toHaveValue("");
 });
 
 test("settings pick a model under its key and a search provider by card", async ({ page }) => {

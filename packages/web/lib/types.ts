@@ -1,6 +1,6 @@
-export type { BravePlan, CredentialKind, CredentialProvider, CredentialStatus, Mode, SearchProvider } from "./contracts";
+export type { BravePlan, CredentialKind, CredentialProvider, CredentialStatus, Mode, SearchFocus, SearchProvider } from "./contracts";
 import type { Attachment } from "./attachments";
-import type { BravePlan, CredentialKind, CredentialStatus, MessageStatus, Mode, SearchProvider } from "./contracts";
+import type { BravePlan, CredentialKind, CredentialStatus, MessageStatus, Mode, SearchFocus, SearchProvider } from "./contracts";
 
 type Role = "user" | "assistant";
 
@@ -48,6 +48,8 @@ export interface Usage {
   searchRequests?: number;
   /** The search provider selected for this answer. */
   searchProvider?: SearchProvider;
+  /** The kind of source searched; "web" when unscoped. */
+  searchFocus?: SearchFocus;
   /** The model and upstream host the provider actually used, when it reports them. */
   resolvedModel?: string;
   upstreamProvider?: string;
@@ -61,6 +63,7 @@ export interface Message {
   createdAt: string;
   mode?: Mode;
   searchProvider?: SearchProvider;
+  searchFocus?: SearchFocus;
   sources?: Source[];
   llmModel?: string;
   usage?: Usage;
@@ -123,6 +126,8 @@ export interface Settings {
   analyticsOptOut: boolean;
   /** The mascot's light follows the words being written. */
   beamLight: boolean;
+  /** Personal instructions for every answer (language, tone, format, sources); empty when unset. */
+  instructions: string;
 }
 
 export interface User {
