@@ -117,7 +117,7 @@ export function Composer({
             aria-label="Attach images or text files"
             title={attach.modelReadsImages ? "Attach images or .md and .txt files" : `Attach .md or .txt files (${modelLabel} cannot read images)`}
           >
-            <Icon name="image" size={16} />
+            <Icon name="paperclip" size={16} />
           </button>
           <input
             ref={fileRef}
