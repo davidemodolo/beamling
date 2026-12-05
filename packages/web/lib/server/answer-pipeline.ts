@@ -5,7 +5,8 @@
 import { hasValidCitation, sanitizeCitations } from "./citations";
 import { ApiError, INTERNAL_ERROR_MESSAGE } from "./http";
 import { log } from "./log";
-import { NO_SOURCES_ANSWER } from "./prompts";
+import { isDefaultScope } from "../search-scope";
+import { NO_SOURCES_ANSWER, NO_SOURCES_SCOPED_ANSWER } from "./prompts";
 import {
   newRunState,
   publicSources,
@@ -93,7 +94,7 @@ async function collectSources(ctx: RunContext, state: RunState): Promise<string[
 
 /** No usable sources: a fixed answer instead of an unsupported one. */
 async function finishWithoutSources(ctx: RunContext, state: RunState, recorder: RunRecorder): Promise<void> {
-  state.content = NO_SOURCES_ANSWER;
+  state.content = isDefaultScope(ctx.prepared.scope) ? NO_SOURCES_ANSWER : NO_SOURCES_SCOPED_ANSWER;
   ctx.emit("stage", { stage: "no-sources", detail: "No usable sources found" });
   ctx.emit("delta", { text: state.content });
   const { usage, stored } = await recorder.complete({ content: state.content, status: "complete", noSources: true });
@@ -164,7 +165,7 @@ export async function runChat(
 ): Promise<void> {
   const { signal, emit } = options;
   const researchMs = options.researchMs ?? TIMEOUT_MS[prepared.mode] * RESEARCH_SHARE;
-  const ctx: RunContext = { prepared, signal, emit, freshnessDays: freshnessDays(prepared.question) };
+  const ctx: RunContext = { prepared, signal, emit, freshnessDays: prepared.scope.freshnessDays ?? freshnessDays(prepared.question) };
   const state = newRunState();
   const recorder = new RunRecorder(prepared, state);
 

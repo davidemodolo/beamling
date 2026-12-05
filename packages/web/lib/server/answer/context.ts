@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { isImage, type Attachment, type FileUpload, type ImageUpload } from "../../attachments";
 import type { BravePlan, CredentialProvider } from "../../contracts";
 import { providerName, PROVIDERS, type ModelInfo } from "../../provider-catalog";
+import type { SearchScope } from "../../search-scope";
 import type { Message, Mode, SearchProvider, SearchTrace, Source, Usage } from "../../types";
 import { ApiError } from "../http";
-import { fileBlocks, promptQuestion, type Prompt, type VisibleImages } from "../prompts";
+import { fileBlocks, promptQuestion, scopeNote, type Prompt, type VisibleImages } from "../prompts";
 import { search } from "../providers";
 import type { ChatMessage, ChatPart, ChatResult } from "../providers/llm";
 import { rankSources } from "../ranking";
@@ -57,6 +58,8 @@ export interface PreparedChat {
   searchKey: string;
   searchCredentialId: string;
   searchPlan: BravePlan;
+  /** Where this question searches: the composer's scope plus `site:` tokens in the question. */
+  scope: SearchScope;
   history: Message[];
   startedAt: number;
   /** Conversations deleted to keep the account within MAX_CONVERSATIONS. */
@@ -141,7 +144,7 @@ export function addUsage(state: RunState, result: ChatResult): void {
   state.costUsd += result.usage.costUsd;
 }
 
-export function finalUsage(state: RunState, startedAt: number, searchProvider: SearchProvider): Usage {
+export function finalUsage(state: RunState, startedAt: number, searchProvider: SearchProvider, scope: SearchScope): Usage {
   return {
     tokensIn: state.promptTokens,
     tokensOut: state.completionTokens,
@@ -150,6 +153,7 @@ export function finalUsage(state: RunState, startedAt: number, searchProvider: S
     latencyMs: Date.now() - startedAt,
     searchRequests: state.searchRequests,
     searchProvider,
+    searchFocus: scope.focus,
     resolvedModel: state.resolvedModel,
     upstreamProvider: state.upstreamProvider,
   };
@@ -171,8 +175,8 @@ export function promptMessages(prompt: Prompt, images: ChatPart[] = []): ChatMes
  */
 export function askedQuestion(prepared: PreparedChat): string {
   const question = promptQuestion(prepared.question, prepared.attachments, prepared.imageIds);
-  const files = fileBlocks(prepared.files);
-  return files ? `${question}\n\n${files}` : question;
+  const parts = [question, scopeNote(prepared.scope), fileBlocks(prepared.files)].filter(Boolean);
+  return parts.join("\n\n");
 }
 
 /**
@@ -227,9 +231,14 @@ async function runBounded<T>(
 }
 
 async function searchSources(ctx: RunContext, query: string, count: number): Promise<SourceBatch> {
-  const results = await search(ctx.prepared.searchProvider, ctx.prepared.searchKey, query, {
+  const { scope } = ctx.prepared;
+  // The scope's sites are applied as filters; a site operator the model wrote would conflict.
+  const text = scope.sites.length ? query.replace(/(?<![\p{L}\p{N}])-?(?:site|domain):\S+/giu, " ").replace(/\s+/g, " ").trim() || query : query;
+  const results = await search(ctx.prepared.searchProvider, ctx.prepared.searchKey, text, {
     count,
     freshnessDays: ctx.freshnessDays,
+    focus: scope.focus,
+    sites: scope.sites,
     signal: ctx.signal,
     plan: ctx.prepared.searchPlan,
   });

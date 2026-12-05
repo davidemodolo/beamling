@@ -2,6 +2,7 @@ import type { BravePlan } from "../../contracts";
 import { ApiError } from "../http";
 import { providerError, providerFetch, readJsonObject, readProviderError, textField } from "./errors";
 import { waitForBraveSlot } from "./limiter";
+import { scopeSites, siteOperators } from "./scope";
 import {
   clampQuery,
   DEFAULT_RETRY_WAIT_MS,
@@ -61,13 +62,22 @@ function retryWaitMs(headers: Headers, now = Date.now()): number {
   return base;
 }
 
+/** Brave allows 600 characters and 75 words; sites are `site:` operators, Brave has no domain field. */
+export function braveQuery(query: string, options: Pick<SearchOptions, "focus" | "sites">): string {
+  const sites = scopeSites(options);
+  if (!sites.length) return clampQuery(query);
+  const operators = siteOperators(sites);
+  const words = operators.split(" ").length;
+  return `${clampQuery(query, Math.min(50, 75 - words), 600 - operators.length - 1)} ${operators}`;
+}
+
 async function requestWebSearch(
   key: string,
   query: string,
   options: SearchOptions,
 ): Promise<Response> {
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
-  url.searchParams.set("q", clampQuery(query));
+  url.searchParams.set("q", braveQuery(query, options));
   url.searchParams.set("count", String(Math.min(20, Math.max(1, options.count))));
   const window = freshnessWindow(options.freshnessDays);
   if (window) url.searchParams.set("freshness", BRAVE_FRESHNESS[window]);

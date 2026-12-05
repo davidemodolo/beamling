@@ -1,5 +1,5 @@
 import { createDeepSeek } from "@ai-sdk/deepseek";
-import type { ApiError } from "../http";
+import { ApiError } from "../http";
 import { providerError, providerFetch, readJsonObject, readProviderError, textField } from "./errors";
 import type { LlmAdapter, ModelStep } from "./llm";
 import {
@@ -11,6 +11,7 @@ import {
   type RetrievedSource,
   type SearchOptions,
 } from "./shared";
+import { FOCUS_SITES, siteOperators } from "./scope";
 
 const API = "https://api.deepseek.com";
 /** DeepSeek Search rejects queries longer than 128 characters. */
@@ -80,11 +81,35 @@ export async function validateDeepSeekKey(key: string): Promise<void> {
   if (body?.is_available === false) throw deepSeekError(402);
 }
 
-/** Recency is a query operator; the base query is shortened so the whole query fits the limit. */
-function searchQuery(query: string, freshnessDays?: number): string {
-  const since = freshnessStart(freshnessDays);
+/** Room the query text keeps when sites and recency are added as operators. */
+const MIN_BASE_CHARS = 40;
+
+/**
+ * Sites as operators. The user's sites must all fit, or the search is refused; a focus list is
+ * cut to the sites that fit, in priority order.
+ */
+function siteFilter(options: Pick<SearchOptions, "focus" | "sites">, room: number): string {
+  if (options.sites?.length) {
+    const operators = siteOperators(options.sites);
+    if (operators.length + 1 > room) {
+      throw new ApiError("SCOPE_TOO_LONG", "DeepSeek search allows short queries only: pick fewer or shorter sites, or another search provider.", 400, "deepseek");
+    }
+    return ` ${operators}`;
+  }
+  const picked: string[] = [];
+  for (const site of (options.focus ? FOCUS_SITES[options.focus] : undefined) ?? []) {
+    if (siteOperators([...picked, site]).length + 1 > room) break;
+    picked.push(site);
+  }
+  return picked.length ? ` ${siteOperators(picked)}` : "";
+}
+
+/** Sites and recency are query operators; the base query is shortened so the whole query fits the limit. */
+export function searchQuery(query: string, options: Pick<SearchOptions, "focus" | "sites" | "freshnessDays">): string {
+  const since = freshnessStart(options.freshnessDays);
   const after = since ? ` after:${since.toISOString().slice(0, 10)}` : "";
-  return `${clampQuery(query, 50, MAX_QUERY_CHARS - after.length).trim()}${after}`;
+  const sites = siteFilter(options, MAX_QUERY_CHARS - MIN_BASE_CHARS - after.length);
+  return `${clampQuery(query, 50, MAX_QUERY_CHARS - after.length - sites.length).trim()}${sites}${after}`;
 }
 
 interface SearchResponse {
@@ -106,7 +131,7 @@ export async function searchDeepSeek(key: string, query: string, options: Search
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          query: searchQuery(query, options.freshnessDays),
+          query: searchQuery(query, options),
           count: Math.min(50, Math.max(1, options.count)),
         }),
         signal: requestSignal(options.signal),

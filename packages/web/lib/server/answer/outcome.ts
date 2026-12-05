@@ -75,6 +75,9 @@ export class RunRecorder {
       resolvedModel: usage.resolvedModel,
       upstreamProvider: usage.upstreamProvider,
       searchProvider: prepared.searchProvider,
+      // The focus and how many sites, never which sites.
+      searchFocus: prepared.scope.focus,
+      scopeSites: prepared.scope.sites.length,
       durationMs: usage.latencyMs,
       sourcesMs: this.sourcesAt === undefined ? undefined : this.sourcesAt - prepared.startedAt,
       searchRequests: state.searchRequests,
@@ -95,7 +98,7 @@ export class RunRecorder {
 
   private async store(fields: OutcomeFields): Promise<{ usage: Usage; stored: boolean }> {
     const { prepared, state } = this;
-    const usage = finalUsage(state, prepared.startedAt, prepared.searchProvider);
+    const usage = finalUsage(state, prepared.startedAt, prepared.searchProvider, prepared.scope);
     const stored = await completeAssistant({
       degraded: state.degraded,
       searchFailures: state.searchFailures,

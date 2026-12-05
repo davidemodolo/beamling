@@ -9,6 +9,7 @@ import {
   type RetrievedSource,
   type SearchOptions,
 } from "./shared";
+import { scopeSites } from "./scope";
 
 interface TavilyResponse {
   results?: {
@@ -51,8 +52,10 @@ async function requestSearch(key: string, query: string, options: SearchOptions)
     include_usage: true,
     include_published_date: true,
     safe_search: true,
-    topic: options.freshnessDays ? "news" : "general",
+    topic: options.focus === "news" || options.freshnessDays ? "news" : "general",
   };
+  const sites = scopeSites(options);
+  if (sites.length) body.include_domains = sites;
   const range = freshnessWindow(options.freshnessDays);
   if (range) body.time_range = range;
 

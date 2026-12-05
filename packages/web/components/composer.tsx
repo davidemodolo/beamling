@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ComposerImages } from "./composer-images";
 import { ComposerPicker } from "./composer-picker";
+import { ScopePicker } from "./scope-picker";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
 import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import type { SearchScope } from "@/lib/search-scope";
 import type { Mode, SearchProvider } from "@/lib/types";
 
 /** Images and text files for the next question. */
@@ -38,6 +40,9 @@ interface ComposerProps {
   /** Providers with a saved key; the others are listed but marked. */
   keyedProviders: ReadonlySet<string>;
   onSearchProviderChange: (provider: SearchProvider) => void;
+  /** Where the next answer searches; per question, like the search provider. */
+  scope: SearchScope;
+  onScopeChange: (scope: SearchScope) => void;
   model: string;
   modelLabel: string;
   /** Saves the model as the account default: the server reads it from settings. */
@@ -61,6 +66,8 @@ export function Composer({
   searchProvider,
   keyedProviders,
   onSearchProviderChange,
+  scope,
+  onScopeChange,
   model,
   modelLabel,
   onModelChange,
@@ -221,6 +228,7 @@ export function Composer({
               },
             ]}
           />
+          <ScopePicker scope={scope} onChange={onScopeChange} />
         </div>
       </form>
       <div className="composer-hint">

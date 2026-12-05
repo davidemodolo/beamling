@@ -85,6 +85,7 @@ export async function ask(
     conversationId?: string;
     mode: "quick" | "deep" | "deeper";
     searchProvider?: import("../../lib/contracts").SearchProvider;
+    scope?: import("../../lib/search-scope").SearchScope;
   },
   signal = new AbortController().signal,
   options: { researchMs?: number; answerNow?: AbortSignal } = {},

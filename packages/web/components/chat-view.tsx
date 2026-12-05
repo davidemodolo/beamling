@@ -21,6 +21,7 @@ import { useIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/lib/hooks/use-toast";
 import { isSearchProvider } from "@/lib/contracts";
 import { llmModelName, modelReadsImages, searchProviderName, setupState, usableProviders } from "@/lib/provider-catalog";
+import { DEFAULT_SCOPE, isDefaultScope, type SearchScope } from "@/lib/search-scope";
 import { useAccount, useConversations, type ThreadMessage } from "@/lib/store";
 import { MODE_LABELS } from "@/lib/modes";
 import { takeSearchRequest, type SearchRequest } from "@/lib/search-request";
@@ -100,6 +101,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const mode = summary?.mode ?? draftMode ?? settings.defaultMode;
   const [draftSearchProvider, setDraftSearchProvider] = useState<SearchProvider | null>(null);
   const searchProvider = draftSearchProvider ?? settings.defaultSearchProvider;
+  const [scope, setScope] = useState<SearchScope>(DEFAULT_SCOPE);
   // Marks keyless providers in the picker only. Sending is not blocked here: the store can be stale
   // (a key added in another tab), and the server answers a missing key with a "Key needed" card.
   const keyedProviders = useMemo(
@@ -194,12 +196,12 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       if (["/", "/search"].includes(window.location.pathname)) window.history.replaceState(null, "", `/chat/${id}`);
     }
     const ask = { text: question, attachments: [...images.map(toAttachment), ...files.map(toFileAttachment)] };
-    if (streams.start({ conversationId: id, mode: askedMode, searchProvider, ask, picked: images, pickedFiles: files })) {
+    if (streams.start({ conversationId: id, mode: askedMode, searchProvider, scope, ask, picked: images, pickedFiles: files })) {
       setInput("");
       imageDraft.clear();
       beforeStart();
     }
-  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, showToast, streams, beforeStart]);
+  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, scope, showToast, streams, beforeStart]);
 
   // A question from the address bar: fill the composer, and send it when the navigation allows.
   const searchHandled = useRef(false);
@@ -231,7 +233,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         const question = list.slice(0, index).findLast((message) => message.role === "user");
         if (!question) return;
         const ask = { text: question.content, attachments: question.attachments ?? [] };
-        if (streams.start({ conversationId: activeId, mode, searchProvider, ask })) {
+        if (streams.start({ conversationId: activeId, mode, searchProvider, scope, ask })) {
           removeMessages(activeId, question.local ? [failed.id, question.id] : [failed.id]);
           beforeStart();
         }
@@ -239,20 +241,29 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       }
       const failedProvider = failed.searchProvider && isSearchProvider(failed.searchProvider) ? failed.searchProvider : searchProvider;
       setDraftSearchProvider(failedProvider);
-      if (streams.start({ conversationId: activeId, mode: failed.mode ?? mode, searchProvider: failedProvider, retryOf: failed.id })) beforeStart();
+      if (streams.start({ conversationId: activeId, mode: failed.mode ?? mode, searchProvider: failedProvider, scope, retryOf: failed.id })) beforeStart();
     },
-    [activeId, live, thread, streams, mode, searchProvider, removeMessages, beforeStart],
+    [activeId, live, thread, streams, mode, searchProvider, scope, removeMessages, beforeStart],
   );
 
   const exchange = live || followStored ? undefined : latestExchange(messages);
 
-  /** A new answer for the latest question, with the mode and provider picked in the composer. */
-  const onRegenerate = useCallback(
-    (answerId: string) => {
+  /** A new answer for the latest question, with the mode, provider and scope picked in the composer. */
+  const regenerate = useCallback(
+    (answerId: string, withScope: SearchScope) => {
       if (!activeId || live) return;
-      if (streams.start({ conversationId: activeId, mode, searchProvider, retryOf: answerId, onRefused: showToast })) beforeStart();
+      if (streams.start({ conversationId: activeId, mode, searchProvider, scope: withScope, retryOf: answerId, onRefused: showToast })) beforeStart();
     },
     [activeId, live, streams, mode, searchProvider, showToast, beforeStart],
+  );
+  const onRegenerate = useCallback((answerId: string) => regenerate(answerId, scope), [regenerate, scope]);
+  /** No sources within the scope: clear it and search the whole web. */
+  const onWiden = useCallback(
+    (answerId: string) => {
+      setScope(DEFAULT_SCOPE);
+      regenerate(answerId, DEFAULT_SCOPE);
+    },
+    [regenerate],
   );
 
   /** Rewrites the latest question and answers it again. */
@@ -265,11 +276,11 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       if (!activeId || live || !question || answer?.role !== "assistant") return;
       const ask = { text: collapseWhitespace(text), attachments: question.attachments ?? [] };
       if (!ask.text && !ask.attachments.length) return;
-      if (streams.start({ conversationId: activeId, mode, searchProvider, ask, retryOf: answer.id, editOf: question.id, onRefused: showToast })) {
+      if (streams.start({ conversationId: activeId, mode, searchProvider, scope, ask, retryOf: answer.id, editOf: question.id, onRefused: showToast })) {
         beforeStart();
       }
     },
-    [activeId, live, thread, streams, mode, searchProvider, showToast, beforeStart],
+    [activeId, live, thread, streams, mode, searchProvider, scope, showToast, beforeStart],
   );
 
   const stop = () => {
@@ -353,6 +364,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                   litId={litId}
                   onEdit={onEdit}
                   onRegenerate={onRegenerate}
+                  onWiden={isDefaultScope(scope) ? undefined : onWiden}
                   onCitation={sources.onCitation}
                   onOpenSources={sources.onOpenSources}
                   onRetry={onRetry}
@@ -407,6 +419,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         searchProvider={searchProvider}
         keyedProviders={keyedProviders}
         onSearchProviderChange={setDraftSearchProvider}
+        scope={scope}
+        onScopeChange={setScope}
         model={settings.llmModel}
         modelLabel={modelName}
         onModelChange={(next) => void updateSettings({ llmModel: next }).catch((cause) => showToast(errorMessage(cause, "Could not change model")))}

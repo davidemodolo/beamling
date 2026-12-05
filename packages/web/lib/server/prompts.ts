@@ -1,5 +1,6 @@
 import { isFile, isImage, MAX_FILE_PROMPT_CHARS, type Attachment, type FileUpload } from "../attachments";
 import { HISTORY_MESSAGES } from "../data";
+import { FOCUS_LABELS, FRESHNESS_LABELS, isDefaultScope, type SearchScope } from "../search-scope";
 import type { Message, Source } from "../types";
 import { IMAGE_REFERENCE, VISUAL_LIMITS } from "../visuals";
 import { stripCitations } from "./citations";
@@ -14,6 +15,10 @@ export interface Prompt {
 
 export const NO_SOURCES_ANSWER =
   "I could not find reliable sources for this question, so I am not going to guess. Try rephrasing it, naming a specific entity, or widening the time window.";
+
+/** No sources with a search scope set: the scope is the likely cause. */
+export const NO_SOURCES_SCOPED_ANSWER =
+  "I could not find reliable sources within the search scope you chose, so I am not going to guess. Try a wider scope, or search the whole web.";
 
 function today(): { date: string; timezone: string } {
   const now = new Date();
@@ -69,6 +74,15 @@ function attachmentNotes(attachments: Attachment[] | undefined, visible: Visible
         : `[File "${item.name}" attached; it is no longer available, so do not guess what it said]`,
     );
   return [...images, ...files].join("\n");
+}
+
+/** The user's search scope, for every step that reads the question. Empty when unscoped. */
+export function scopeNote(scope: SearchScope): string {
+  if (isDefaultScope(scope)) return "";
+  const parts = [`focus: ${FOCUS_LABELS[scope.focus]}`];
+  if (scope.sites.length) parts.push(`only these sites: ${scope.sites.join(", ")}`);
+  if (scope.freshnessDays) parts.push(`time: ${FRESHNESS_LABELS[scope.freshnessDays].toLowerCase()}`);
+  return `[Search scope chosen by the user: ${parts.join("; ")}. The search filters apply it for you: write plain queries without site: operators. If the sources found are few, say the scope may be too narrow.]`;
 }
 
 /** The question with markers for its attachments. */

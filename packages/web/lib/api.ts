@@ -4,6 +4,7 @@ import { createParser } from "eventsource-parser";
 import type { FileUpload, ImageUpload } from "./attachments";
 import type { ChatStage, DoneEvent, Mode, SearchProvider, SearchTrace, Source, Usage } from "./types";
 import { parseStreamEvent, type StreamError, type StreamMeta } from "./stream-events";
+import type { SearchScope } from "./search-scope";
 
 export type { StreamError, StreamMeta };
 
@@ -201,6 +202,7 @@ export interface StreamInput {
   conversationId: string;
   mode: Mode;
   searchProvider?: SearchProvider;
+  scope?: SearchScope;
   question?: string;
   /** The new question's images. */
   attachments?: ImageUpload[];

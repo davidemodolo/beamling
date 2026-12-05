@@ -65,6 +65,40 @@ test("a different search provider can be selected for an answer", async ({ page 
   await expect(answers(page).last().locator(".answer-footer .meta")).toContainText("Tavily");
 });
 
+test("a search scope filters the next answer, and a scope with no sources offers the whole web", async ({ page }) => {
+  await connectKeys(page.request);
+  const bad = await page.request.post("/api/chat", {
+    data: { question: "q", mode: "quick", scope: { focus: "web", sites: ["not a site"] } },
+  });
+  expect(bad.status()).toBe(400);
+
+  await page.goto("/");
+  const pill = page.getByRole("button", { name: /^Search scope:/ });
+  await pill.click();
+  await page.getByRole("option", { name: "Academic" }).click();
+  await expect(pill).toHaveText(/Academic/);
+  await pill.click();
+  await page.getByLabel("Only these sites").fill("https://www.Reddit.com/r/rust");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(pill).toHaveText(/reddit\.com/);
+  await page.keyboard.press("Escape");
+
+  await ask(page, "Scoped question");
+  const answer = answers(page).last();
+  await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
+  await expect(answer.locator(".answer-footer .meta")).toContainText("Academic");
+  await answer.getByRole("button", { name: /^Show \d+ sources/ }).click();
+  await expect(page.locator("#sources-pane")).toContainText("[academic, reddit.com]");
+
+  await ask(page, "no sources within this scope");
+  const empty = answers(page).last();
+  await expect(empty).toContainText("search scope you chose", { timeout: 20_000 });
+  await empty.getByRole("button", { name: "Search the whole web" }).click();
+  await expect(pill).toHaveText(/Web/);
+  await expect(answers(page).last()).toContainText("Try rephrasing it", { timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Search the whole web" })).toHaveCount(0);
+});
+
 test("a search provider without a key is marked and asks for a key", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");

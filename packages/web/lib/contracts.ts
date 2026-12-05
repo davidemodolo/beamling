@@ -40,3 +40,12 @@ export type BravePlan = (typeof BRAVE_PLANS)[number];
 
 export const MESSAGE_STATUSES = ["pending", "streaming", "complete", "stopped", "error"] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
+
+/** What a question searches: the whole web, or a kind of source. Set per question in the composer. */
+export const SEARCH_FOCUS = ["web", "academic", "discussions", "video", "news"] as const;
+export type SearchFocus = (typeof SEARCH_FOCUS)[number];
+export const isSearchFocus = (value: unknown): value is SearchFocus => (SEARCH_FOCUS as readonly unknown[]).includes(value);
+
+/** Time windows the composer offers, in days. */
+export const SCOPE_FRESHNESS_DAYS = [1, 7, 31, 365] as const;
+export type ScopeFreshness = (typeof SCOPE_FRESHNESS_DAYS)[number];

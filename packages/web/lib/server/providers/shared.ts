@@ -1,4 +1,4 @@
-import type { BravePlan } from "../../contracts";
+import type { BravePlan, SearchFocus } from "../../contracts";
 import { isSafeHttpUrl } from "../../url";
 
 export interface RetrievedSource {
@@ -34,6 +34,10 @@ export function normalizedImageUrl(value: unknown): string | undefined {
 export interface SearchOptions {
   count: number;
   freshnessDays?: number;
+  /** The kind of source to search; "web" or unset searches everything. */
+  focus?: SearchFocus;
+  /** When set, the only sites searched. Hostnames, already validated. */
+  sites?: string[];
   signal?: AbortSignal;
   plan?: BravePlan;
 }

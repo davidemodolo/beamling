@@ -3,7 +3,7 @@ import { and, count, desc, eq, gt, lt, lte, sql } from "drizzle-orm";
 import type { Attachment } from "../../attachments";
 import { DEFAULT_CONVERSATION_TITLE, HISTORY_MESSAGES, attachmentQuestionTitle, titleFromQuestion } from "../../data";
 import { DEFAULT_SEARCH_PROVIDER } from "../../provider-catalog";
-import type { Message, Mode, SearchProvider, SearchTrace, Source, Usage } from "../../types";
+import type { Message, Mode, SearchFocus, SearchProvider, SearchTrace, Source, Usage } from "../../types";
 import { plural } from "../../utils";
 import { asUser, db, type Tx } from "../db";
 import { maxConcurrentChats, maxConcurrentChatsPerUser } from "../env";
@@ -113,6 +113,7 @@ type ExchangeInput = {
   mode: Mode;
   llmModel: string;
   searchProvider?: SearchProvider;
+  searchFocus?: SearchFocus;
   question?: string;
   /** Images and files on a new question; with `retryOf` the stored question's are reused. */
   attachments?: Attachment[];
@@ -288,6 +289,7 @@ export async function createExchange(
             mode: input.mode,
             llmModel: input.llmModel,
             searchProvider: input.searchProvider ?? DEFAULT_SEARCH_PROVIDER,
+            searchFocus: input.searchFocus ?? null,
             // Strictly after the question, so the thread order never depends on the clock's resolution.
             createdAt: new Date(Math.max(now.getTime(), userMessage.createdAt.getTime()) + 1),
           })

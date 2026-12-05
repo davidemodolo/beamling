@@ -455,3 +455,31 @@ test("a missing key names the provider of the selected model", { skip }, async (
     (error) => error instanceof ApiError && error.code === "CREDENTIAL_MISSING" && error.provider === "deepseek",
   );
 });
+
+test("a search scope reaches the provider; only its focus is stored", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { events, prepared } = await ask(userId, {
+    question: "Rust async runtimes domain:docs.rs",
+    mode: "quick",
+    scope: { focus: "discussions", sites: ["reddit.com"], freshnessDays: 7 },
+  });
+  assert.deepEqual(prepared.scope.sites, ["reddit.com", "docs.rs"]);
+  const sources = eventData<{ title: string }[]>(events, "sources");
+  assert.match(sources[0].title, /\[discussions, reddit\.com, docs\.rs\]/);
+  assert.equal(eventData<{ searchFocus: string }>(events, "usage").searchFocus, "discussions");
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.searchFocus, "discussions");
+  assert.equal(answer?.usage?.searchFocus, "discussions");
+
+  const { pool } = await import("../../lib/server/db");
+  const row = await pool.query("select search_focus from messages where id = $1", [prepared.messageId]);
+  assert.equal(row.rows[0].search_focus, "discussions");
+});
+
+test("no sources within a scope says the scope may be too narrow", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { prepared } = await ask(userId, { question: "no sources here", mode: "quick", scope: { focus: "academic", sites: [] } });
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.noSources, true);
+  assert.match(answer?.content ?? "", /search scope you chose/);
+});
