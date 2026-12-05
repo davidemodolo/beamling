@@ -54,7 +54,8 @@ test("a different search provider can be selected for an answer", async ({ page 
   expect(tavily.status()).toBe(201);
 
   await page.goto("/");
-  await page.getByLabel("Search provider").selectOption("tavily");
+  await page.getByRole("button", { name: /^Search provider:/ }).click();
+  await page.getByRole("option", { name: /Tavily/ }).click();
   await ask(page, "Use Tavily for this answer");
   const answer = answers(page).last();
   await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
@@ -67,9 +68,10 @@ test("a different search provider can be selected for an answer", async ({ page 
 test("a search provider without a key is marked and asks for a key", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");
-  const picker = page.getByLabel("Search provider");
-  await expect(picker.locator("option[value=exa]")).toHaveText("Exa · no key");
-  await picker.selectOption("exa");
+  await page.getByRole("button", { name: /^Search provider:/ }).click();
+  const exa = page.getByRole("option", { name: /Exa/ });
+  await expect(exa).toContainText("no key");
+  await exa.click();
   await ask(page, "This should not be sent");
   await expect(answers(page).last()).toContainText("Key needed");
 });

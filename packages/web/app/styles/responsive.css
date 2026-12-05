@@ -59,7 +59,7 @@
 }
 
 @media (max-width: 430px) {
-  .composer-picker select {
+  .composer-picker-button {
     max-width: 150px;
   }
   .segmented button {

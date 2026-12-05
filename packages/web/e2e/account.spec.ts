@@ -87,7 +87,7 @@ test("keys saved for other providers are used without asking for Brave", async (
   }
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByLabel("Search provider")).toHaveValue("tavily");
+  await expect(page.getByRole("button", { name: /^Search provider:/ })).toHaveText(/Tavily/);
 });
 
 test("/ is the landing page signed out and the app signed in", async ({ page }) => {
@@ -99,7 +99,7 @@ test("/ is the landing page signed out and the app signed in", async ({ page }) 
   await expect(page.locator("footer").getByRole("link", { name: AUTHOR_NAME })).toHaveAttribute("href", AUTHOR_URL);
   await connectKeys(page.request);
   await page.goto("/");
-  await expect(page.getByLabel("Search provider")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Search provider:/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 });
 

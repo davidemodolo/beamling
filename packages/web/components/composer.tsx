@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ComposerImages } from "./composer-images";
+import { ComposerPicker } from "./composer-picker";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
@@ -186,39 +187,40 @@ export function Composer({
               </button>
             ))}
           </div>
-          <label className="composer-picker" title="Model, saved as your default">
-            <Icon name="brain" size={14} />
-            <select aria-label="Model" value={model} onChange={(event) => onModelChange(event.target.value)}>
-              {MODEL_GROUPS.map((group) => (
-                <optgroup key={group.provider.id} label={group.provider.name}>
-                  {group.models.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {keyedProviders.has(option.provider) ? option.name : `${option.name} · no key`}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <Icon name="chevron-down" size={12} />
-          </label>
-          <label className="composer-picker" title="Search provider for the next answer">
-            <Icon name="search" size={13} />
-            <select
-              aria-label="Search provider"
-              value={searchProvider}
-              onChange={(event) => {
-                const next = SEARCH_PROVIDERS.find((provider) => provider.id === event.target.value);
-                if (next) onSearchProviderChange(next.id);
-              }}
-            >
-              {SEARCH_PROVIDERS.map((provider) => (
-                <option key={provider.id} value={provider.id}>
-                  {keyedProviders.has(provider.id) ? provider.name : `${provider.name} · no key`}
-                </option>
-              ))}
-            </select>
-            <Icon name="chevron-down" size={12} />
-          </label>
+          <ComposerPicker
+            label="Model"
+            title="Model, saved as your default"
+            icon="brain"
+            value={model}
+            onChange={onModelChange}
+            groups={MODEL_GROUPS.map((group) => ({
+              label: group.provider.name,
+              options: group.models.map((option) => ({
+                value: option.id,
+                label: option.name,
+                note: keyedProviders.has(option.provider) ? undefined : "no key",
+              })),
+            }))}
+          />
+          <ComposerPicker
+            label="Search provider"
+            title="Search provider for the next answer"
+            icon="search"
+            value={searchProvider}
+            onChange={(next) => {
+              const provider = SEARCH_PROVIDERS.find((option) => option.id === next);
+              if (provider) onSearchProviderChange(provider.id);
+            }}
+            groups={[
+              {
+                options: SEARCH_PROVIDERS.map((provider) => ({
+                  value: provider.id,
+                  label: provider.name,
+                  note: keyedProviders.has(provider.id) ? undefined : "no key",
+                })),
+              },
+            ]}
+          />
         </div>
       </form>
       <div className="composer-hint">
