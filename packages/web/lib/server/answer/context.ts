@@ -58,6 +58,8 @@ export interface PreparedChat {
   searchKey: string;
   searchCredentialId: string;
   searchPlan: BravePlan;
+  /** The account's personal instructions; empty when unset. */
+  instructions: string;
   /** Where this question searches: the composer's scope plus `site:` tokens in the question. */
   scope: SearchScope;
   history: Message[];

@@ -126,6 +126,8 @@ export interface Settings {
   analyticsOptOut: boolean;
   /** The mascot's light follows the words being written. */
   beamLight: boolean;
+  /** Personal instructions for every answer (language, tone, format, sources); empty when unset. */
+  instructions: string;
 }
 
 export interface User {

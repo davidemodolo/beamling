@@ -67,7 +67,7 @@ function parseGapQueries(text: string): string[] {
 export async function planQueries(ctx: RunContext, state: RunState): Promise<string[]> {
   const { prepared, signal } = ctx;
   ctx.emit("stage", { stage: "searching", detail: "Planning 3–5 sub-queries" });
-  const messages = promptMessages(plannerPrompt(askedQuestion(prepared)), imageParts(prepared));
+  const messages = promptMessages(plannerPrompt(askedQuestion(prepared), prepared.instructions), imageParts(prepared));
   const plan = (conversation: typeof messages) =>
     chat({ purpose: "plan", key: prepared.llmKey, model: prepared.llm, messages: conversation, maxTokens: PLANNER_MAX_TOKENS, signal });
   try {

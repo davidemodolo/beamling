@@ -279,3 +279,27 @@ test("a scheduled shutdown notifies every account once, then deletes them all on
   assert.equal((await shutdownProgress()).accounts, 0);
   assert.ok(first && second);
 });
+
+test("personal instructions are stored encrypted, reach the prompts and are exported", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { updateSettings, ensureSettings, exportAccount } = await import("../../lib/server/repo");
+  const text = "Answer in Italian. Prefer official sources.";
+  await updateSettings(userId, { instructions: text });
+
+  const { pool } = await import("../../lib/server/db");
+  const row = await pool.query("select instructions from settings where user_id = $1", [userId]);
+  assert.ok(row.rows[0].instructions);
+  assert.ok(!String(row.rows[0].instructions).includes("Italian"));
+  assert.equal((await ensureSettings(userId)).instructions, text);
+  assert.equal((await exportAccount(userId))?.settings.instructions, text);
+
+  const { prepareChat } = await import("../../lib/server/answer-pipeline");
+  const prepared = await prepareChat({ userId, question: "Hi", mode: "quick" });
+  assert.equal(prepared.instructions, text);
+
+  await updateSettings(userId, { beamLight: true });
+  assert.equal((await ensureSettings(userId)).instructions, text, "other changes keep them");
+  await updateSettings(userId, { instructions: "" });
+  const cleared = await pool.query("select instructions from settings where user_id = $1", [userId]);
+  assert.equal(cleared.rows[0].instructions, null);
+});

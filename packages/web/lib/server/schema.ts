@@ -149,6 +149,8 @@ export const settings = pgTable("settings", {
   analyticsOptOut: boolean("analytics_opt_out").notNull().default(false),
   // The working mascot casts light on the words being written. Off unless chosen.
   beamLight: boolean("beam_light").notNull().default(false),
+  // Encrypted personal instructions, read into every answer's prompts. Null when unset.
+  instructions: text("instructions"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

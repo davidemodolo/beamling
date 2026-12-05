@@ -161,6 +161,7 @@ export async function prepareChat(input: {
       searchKey: searchCredential.key,
       searchCredentialId: searchCredential.row.id,
       searchPlan: searchCredential.row.plan ?? "free",
+      instructions: settings.instructions,
       scope: questionScope(input.scope ?? DEFAULT_SCOPE, questionText),
       history,
       startedAt,

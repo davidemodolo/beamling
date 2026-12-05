@@ -152,7 +152,7 @@ Settings is a modal with three keyboard-navigable tabs:
 
 | Tab | Behavior |
 |---|---|
-| Models | Default mode, then one card per model provider (OpenRouter, DeepSeek): its key, then its models as radio buttons that set the default model, disabled until the key is saved (a rejected key counts as none), and its notice. Keys of removed providers are listed as unsupported, delete only |
+| Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider (OpenRouter, DeepSeek): its key, then its models as radio buttons that set the default model, disabled until the key is saved (a rejected key counts as none), and its notice. Keys of removed providers are listed as unsupported, delete only |
 | Search | One card per search provider; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
 | Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); **Beamling lights the answer** (`PATCH /api/settings { beamLight }`, off by default); delete account by typing `DELETE`; links to terms and privacy |
 

@@ -3,6 +3,7 @@ import { isSearchProvider } from "../../contracts";
 import { isAllowedModel, setupState, usableDefaults } from "../../provider-catalog";
 import type { Settings } from "../../types";
 import { asUser, db } from "../db";
+import { encryptText } from "../workspace-key";
 import { analyticsErasures, settings } from "../schema";
 import { keyedProviders } from "./credentials";
 import { mapSettings } from "./shared";
@@ -92,6 +93,9 @@ export async function updateSettings(
         defaultSearchProvider: next.defaultSearchProvider,
         defaultMode: next.defaultMode,
         beamLight: next.beamLight,
+        ...(patch.instructions !== undefined
+          ? { instructions: next.instructions ? await encryptText(userId, "settings", userId, "instructions", next.instructions) : null }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(settings.userId, userId))

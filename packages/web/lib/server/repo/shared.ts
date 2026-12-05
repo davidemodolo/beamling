@@ -58,9 +58,10 @@ export function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
   return groups;
 }
 
-export function mapSettings(row: SettingsRow | undefined): Settings {
+export async function mapSettings(row: SettingsRow | undefined): Promise<Settings> {
   if (!row) return { ...DEFAULT_SETTINGS };
   return {
+    instructions: row.instructions ? await decryptText(row.userId, "settings", row.userId, "instructions", row.instructions) : "",
     llmModel: row.llmModel,
     defaultSearchProvider: isSearchProvider(row.defaultSearchProvider) ? row.defaultSearchProvider : DEFAULT_SEARCH_PROVIDER,
     defaultMode: row.defaultMode === "deeper" ? "deeper" : row.defaultMode === "deep" ? "deep" : "quick",

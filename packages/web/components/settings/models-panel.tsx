@@ -8,6 +8,7 @@ import { MODE_HINTS, MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
 import { MODEL_GROUPS, usableProviders } from "@/lib/provider-catalog";
 import { useAccount } from "@/lib/store";
 import { KeysNotice, RetiredKeys } from "./key-notices";
+import { InstructionsCard } from "./instructions-card";
 import { ProviderKey } from "./provider-key";
 
 /** The default mode, then each model provider with its key and the models that key runs. */
@@ -45,6 +46,8 @@ export function ModelsPanel() {
           </div>
         </div>
       </section>
+
+      <InstructionsCard onToast={showToast} />
 
       {MODEL_GROUPS.map(({ provider, models }) => {
         const usable = keyed.has(provider.id);

@@ -78,6 +78,8 @@ export class RunRecorder {
       // The focus and how many sites, never which sites.
       searchFocus: prepared.scope.focus,
       scopeSites: prepared.scope.sites.length,
+      // Whether personal instructions were applied, never their text.
+      hasInstructions: Boolean(prepared.instructions),
       durationMs: usage.latencyMs,
       sourcesMs: this.sourcesAt === undefined ? undefined : this.sourcesAt - prepared.startedAt,
       searchRequests: state.searchRequests,

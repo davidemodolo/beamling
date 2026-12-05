@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { MODES, SEARCH_PROVIDER_IDS } from "@/lib/contracts";
+import { MAX_INSTRUCTIONS_CHARS } from "@/lib/data";
 import { isAllowedModel } from "@/lib/provider-catalog";
 import { analytics } from "@/lib/server/analytics";
 import { eraseAnalyticsNow } from "@/lib/server/analytics-erasure";
 import { audit } from "@/lib/server/audit";
-import { ApiError, json, parseBody } from "@/lib/server/http";
+import { ApiError, cleanText, json, parseBody } from "@/lib/server/http";
 import { ensureSettings, setAnalyticsOptOut, updateSettings } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
 
@@ -17,6 +18,12 @@ const schema = z.object({
   defaultMode: z.enum(MODES).optional(),
   analyticsOptOut: z.boolean().optional(),
   beamLight: z.boolean().optional(),
+  // An empty string clears them.
+  instructions: z
+    .string()
+    .transform(cleanText)
+    .pipe(z.string().trim().max(MAX_INSTRUCTIONS_CHARS, `Personal instructions are limited to ${MAX_INSTRUCTIONS_CHARS.toLocaleString("en")} characters.`))
+    .optional(),
 });
 
 export const PATCH = apiRoute(async ({ request, user }) => {

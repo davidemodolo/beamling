@@ -201,6 +201,8 @@ With zero sources the server emits `stage: no-sources`, a `delta` with the fixed
 - System message: identity, current date and local timezone, answer language.
 - User message: optional history, the question, numbered `<source>` blocks; for the writer, the images first ([Images](#images)).
 
+Personal instructions (`settings.instructions`), when set, close the writer's system message in a `<user_preferences>` block: they set language (replacing the detected one), tone, length, format and preferred sources, and never override grounding, citation, copyright or safety rules. The Quick search step, the Deep planner and the Deeper agent get the same block, limited to source, region and language preferences. No extra model call.
+
 Language: `detectLanguage()` uses stop words for English, Italian, Spanish, French, German and Portuguese; it needs two hits and a strict lead. Otherwise: "Answer in the language of the user's question."
 
 ```text
@@ -268,6 +270,6 @@ The client renders valid `[n]` as buttons that highlight the source card or open
 
 Research share: `RESEARCH_SHARE = 0.5` of the mode limit, from the run start (`answer/context.ts`), for every phase that gathers sources (Deep planner, retrieval, gap fill; Quick and Deeper loops). Until a search has returned results (or a page was read) a cut, by time or by Answer now, is rechecked every 500 ms instead of applied, so a slow model ends at the mode limit (`GENERATION_TIMEOUT`, retriable), not with an empty source list.
 
-Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user and conversation hashes, mode, status, error code, selected/resolved model, upstream and search provider, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
+Each run logs one `answer` line when its outcome is stored (`info`, `warn` on `error`): message id, keyed user and conversation hashes, mode, status, error code, selected/resolved model, upstream and search provider, search focus and number of scope sites, `hasInstructions`, `durationMs`, `sourcesMs` (time to gather sources), search requests and failures, source count, pages read, tokens, answer length in characters, `truncated`, `degraded`, `researchCut` (`time` or `user`), `stored`. Never the question, queries, sources or text.
 
 Stop and timeout end with `stage: stopped`; shutdown or provider failure after streaming starts ends with `error`. Usage is persisted on stop/timeout/error, but the `usage` event is sent only on success (including no-source).
