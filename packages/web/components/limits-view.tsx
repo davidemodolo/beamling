@@ -29,12 +29,26 @@ function Meter({
   children,
 }: {
   label: string;
-  used: number;
+  /** Undefined while usage is measured: the meter keeps its place with a placeholder. */
+  used?: number;
   limit: number;
   display: string;
   note: string;
   children?: React.ReactNode;
 }) {
+  if (used === undefined) {
+    return (
+      <div className="limit-meter is-loading">
+        <div className="limit-meter-head">
+          <strong>{label}</strong>
+          <span className="limit-skeleton" />
+        </div>
+        <div className="limit-bar" />
+        <p>{note}</p>
+        {children}
+      </div>
+    );
+  }
   const ratio = Math.min(1, used / limit);
   const tone = ratio >= 1 ? "full" : ratio >= STORAGE_WARNING_RATIO ? "warn" : "";
   return (
@@ -81,26 +95,13 @@ function LimitsTopbar() {
   );
 }
 
-/** Shown at once while the server measures usage, which can take seconds on a cold start. */
+/** Shown at once while the server measures usage, which can take seconds on a cold start: the same page, values pending. */
 export function LimitsLoading() {
-  return (
-    <main className="main-pane" id="main">
-      <LimitsTopbar />
-      <div className="limits-scroll">
-        <div className="limits">
-          <div className="sidebar-skeleton" aria-label="Loading usage" aria-busy="true">
-            {[0, 1, 2, 3, 4, 5].map((row) => (
-              <span key={row} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </main>
-  );
+  return <LimitsView />;
 }
 
-export function LimitsView({ usage }: { usage: UsageReport }) {
-  const storageFull = usage.storageBytes >= STORAGE_LIMIT_BYTES;
+export function LimitsView({ usage }: { usage?: UsageReport }) {
+  const storageFull = usage ? usage.storageBytes >= STORAGE_LIMIT_BYTES : false;
   const [managing, setManaging] = useState(false);
 
   return (
@@ -119,18 +120,19 @@ export function LimitsView({ usage }: { usage: UsageReport }) {
             </div>
           ) : null}
 
-          <section>
+          <section aria-busy={!usage} aria-label={usage ? undefined : "Loading usage"}>
             <h2>Usage</h2>
             <Meter
               label="Storage"
-              used={usage.storageBytes}
+              used={usage?.storageBytes}
               limit={STORAGE_LIMIT_BYTES}
-              display={`${formatBytes(usage.storageBytes)} of ${formatBytes(STORAGE_LIMIT_BYTES)}`}
+              display={`${formatBytes(usage?.storageBytes ?? 0)} of ${formatBytes(STORAGE_LIMIT_BYTES)}`}
               note="Chats, answers and sources, encrypted. New questions stop when full."
             >
               <button
                 type="button"
                 className="btn btn-secondary btn-sm limit-meter-action"
+                disabled={!usage}
                 onClick={() => setManaging((open) => !open)}
                 aria-expanded={managing}
                 aria-controls="storage-chats"
@@ -138,28 +140,28 @@ export function LimitsView({ usage }: { usage: UsageReport }) {
                 <Icon name={managing ? "x" : "trash"} size={12} /> {managing ? "Close" : "Free up space"}
               </button>
               <div id="storage-chats" hidden={!managing}>
-                {managing ? <StorageChats chats={usage.chats} /> : null}
+                {managing && usage ? <StorageChats chats={usage.chats} /> : null}
               </div>
             </Meter>
             <Meter
               label="Chats"
-              used={usage.conversations}
+              used={usage?.conversations}
               limit={MAX_CONVERSATIONS}
-              display={`${usage.conversations} of ${MAX_CONVERSATIONS}`}
+              display={`${usage?.conversations} of ${MAX_CONVERSATIONS}`}
               note="New chats replace the oldest unpinned ones."
             />
             <Meter
               label="Questions this hour"
-              used={usage.questionsThisHour}
+              used={usage?.questionsThisHour}
               limit={QUESTIONS_PER_HOUR}
-              display={`${usage.questionsThisHour} of ${QUESTIONS_PER_HOUR}`}
+              display={`${usage?.questionsThisHour} of ${QUESTIONS_PER_HOUR}`}
               note="Resets an hour after the first question in the window."
             />
             <Meter
               label="Questions today"
-              used={usage.questionsToday}
+              used={usage?.questionsToday}
               limit={QUESTIONS_PER_DAY}
-              display={`${usage.questionsToday} of ${QUESTIONS_PER_DAY}`}
+              display={`${usage?.questionsToday} of ${QUESTIONS_PER_DAY}`}
               note="Resets a day after the first question in the window."
             />
           </section>

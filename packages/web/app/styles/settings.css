@@ -395,3 +395,19 @@
 .settings-card-head:last-child {
   border-bottom: 0;
 }
+.limit-skeleton {
+  width: 84px;
+  height: 12px;
+  align-self: center;
+  border-radius: 4px;
+}
+.limit-meter.is-loading .limit-skeleton,
+.limit-meter.is-loading .limit-bar {
+  background: linear-gradient(90deg, var(--line), var(--raised));
+  background-size: 200% 100%;
+  animation: sidebar-shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .limit-meter.is-loading .limit-skeleton,
+  .limit-meter.is-loading .limit-bar { animation: none; }
+}
