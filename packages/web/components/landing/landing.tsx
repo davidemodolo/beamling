@@ -6,26 +6,40 @@ import { Icon } from "@/components/ui/icon";
 import { AUTHOR_URL, SOURCE_URL } from "@/lib/legal";
 import { appUrl } from "@/lib/server/env";
 import { LandingDemo } from "./demo";
-import { Features } from "./features";
-import { FAQ, PRIVACY, STEPS } from "./landing-data";
-import { Brand, ProviderPills, SiteFooter } from "./landing-parts";
+import { FAQ, FEATURES, PRIVACY, STEPS } from "./landing-data";
+import { Brand, SiteFooter } from "./landing-parts";
 
 /** The primary call to action: sign in, then setup or the app. */
-function MainCta({ large }: { large?: boolean }) {
+function MainCta() {
   return (
-    <Link href="/login" className={`l-btn l-btn-solid${large ? " l-btn-lg" : ""}`}>
-      Get started <Icon name="arrow-right" size={large ? 15 : 13} />
+    <Link href="/login" className="l-btn l-btn-solid">
+      Get started <Icon name="arrow-right" size={14} />
     </Link>
   );
 }
 
-function SectionHead({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
+/** A section: its heading on the left, the content on the right. */
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <div className="lp-head">
-      <span className="l-eyebrow">{eyebrow}</span>
-      <h2>{title}</h2>
-      {children ? <p>{children}</p> : null}
-    </div>
+    <section className="lp-section" id={id} aria-labelledby={`${id}-title`}>
+      <div className="lp-container lp-split">
+        <h2 id={`${id}-title`}>{title}</h2>
+        <div>{children}</div>
+      </div>
+    </section>
+  );
+}
+
+function Rows({ items }: { items: { title: string; body: string }[] }) {
+  return (
+    <dl className="lp-rows">
+      {items.map((item) => (
+        <div key={item.title}>
+          <dt>{item.title}</dt>
+          <dd>{item.body}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -56,102 +70,69 @@ export function Landing() {
 
       <main>
         <section className="lp-hero">
-          <div className="lp-beam" aria-hidden="true" />
-          <div className="lp-container lp-hero-copy">
-            <span className="l-eyebrow">Free · open source · your keys</span>
-            <h1>
-              Answers you can <em>check.</em>
-            </h1>
-            <p className="lp-lead">An answer engine where every claim links to its source. It runs on your own provider keys.</p>
+          <div className="lp-container">
+            <h1>Beamling searches the web and answers with the sources it used, numbered and one click away.</h1>
+            <p className="lp-lead">Free and open source. It runs on your own model and search keys.</p>
             <div className="l-cta">
-              <MainCta large />
-              <a href="#features" className="l-btn l-btn-ghost l-btn-lg">
-                See what it does
+              <MainCta />
+              <a href={SOURCE_URL} className="l-btn l-btn-ghost">
+                <Icon name="github" size={14} /> Source code
               </a>
             </div>
-          </div>
-          <div className="lp-container lp-hero-demo">
-            <LandingDemo host={host} />
-          </div>
-        </section>
-
-        <section className="lp-section" id="features">
-          <div className="lp-container">
-            <SectionHead eyebrow="Features" title="Search like a researcher.">
-              Quiet interface, loud evidence.
-            </SectionHead>
-            <Features />
-          </div>
-        </section>
-
-        <section className="lp-section" id="how">
-          <div className="lp-container">
-            <SectionHead eyebrow="How it works" title="Ready in three steps." />
-            <ol className="lp-steps">
-              {STEPS.map((step, index) => (
-                <li key={step.title}>
-                  <span className="lp-step-num">{index + 1}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                  {index === 1 ? <ProviderPills /> : null}
-                </li>
-              ))}
-            </ol>
-            <div className="l-cta lp-section-cta">
-              <MainCta large />
-              <span className="lp-note">Requests go straight to your providers.</span>
+            <div className="lp-hero-demo">
+              <LandingDemo host={host} />
             </div>
           </div>
         </section>
 
-        <section className="lp-section" id="privacy">
-          <div className="lp-container">
-            <SectionHead eyebrow="Privacy" title="Private by default." />
-            <div className="lp-privacy">
-              {PRIVACY.map((item) => (
-                <article key={item.title}>
-                  <span className="lp-privacy-icon">
-                    <Icon name={item.icon} size={16} />
-                  </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Section id="features" title="What it does">
+          <Rows items={FEATURES} />
+        </Section>
 
-        <section className="lp-section" id="faq">
-          <div className="lp-container lp-faq">
-            <SectionHead eyebrow="FAQ" title="Good questions.">
-              More in the <a href={SOURCE_URL}>source</a>, or <Link href="/contact">get in touch</Link>.
-            </SectionHead>
-            <div className="lp-faq-list">
-              {FAQ.map((item) => (
-                <details key={item.q}>
-                  <summary>
-                    {item.q}
-                    <Icon name="plus" size={14} />
-                  </summary>
-                  <p>{item.a}</p>
-                </details>
-              ))}
-            </div>
+        <Section id="how" title="How it works">
+          <ol className="lp-steps">
+            {STEPS.map((step) => (
+              <li key={step.title}>
+                <strong>{step.title}</strong> {step.body}
+              </li>
+            ))}
+          </ol>
+          <div className="l-cta lp-section-cta">
+            <MainCta />
           </div>
-        </section>
+        </Section>
+
+        <Section id="privacy" title="Privacy">
+          <Rows items={PRIVACY} />
+          <p className="lp-more">
+            Details in the <Link href="/privacy">privacy notice</Link> and the list of <Link href="/subprocessors">data processors</Link>.
+          </p>
+        </Section>
+
+        <Section id="faq" title="Questions">
+          <div className="lp-faq-list">
+            {FAQ.map((item) => (
+              <details key={item.q}>
+                <summary>
+                  {item.q}
+                  <Icon name="plus" size={14} />
+                </summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="lp-more">
+            More in the <a href={SOURCE_URL}>source</a>, or <Link href="/contact">get in touch</Link>.
+          </p>
+        </Section>
 
         <section className="lp-final">
-          <div className="lp-container">
-            <div className="lp-final-inner">
-              <div className="lp-final-mark" aria-hidden="true">
-                <Mascot expression="happy" beams={false} label="" style={{ width: "100%" }} />
-              </div>
-              <h2>Ask your first question.</h2>
-              <p>Free, open source, on your keys.</p>
-              <div className="l-cta">
-                <MainCta large />
-              </div>
-            </div>
+          <div className="lp-container lp-final-row">
+            <span className="lp-final-mark" aria-hidden="true">
+              <Mascot expression="happy" beams={false} label="" style={{ width: "100%" }} />
+            </span>
+            <p>Ask your first question.</p>
+            <MainCta />
           </div>
         </section>
       </main>

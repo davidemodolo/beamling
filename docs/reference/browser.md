@@ -165,13 +165,11 @@ Deleting the account hard-deletes server data and the wrapped workspace key, cle
 Rendered per request, so the CSP nonce is injected and CTAs follow the session (a failed lookup renders signed out).
 
 - Dark theme, Inter and JetBrains Mono.
-- Centered hero over a soft amber light, then a scripted, replayable demo laid out like the app (answer left, sources right; queued → searching → reading → writing → done); no live provider call.
-- **Features** (`components/landing/features.tsx`): eight cards with static previews: cited answers with the source panel, the three modes, search filters, links and attachments, model choice and retry, cost and time per answer, personal instructions, copy/Markdown/print.
-- **How it works**: sign in, add a model key and a search key (provider pills; one DeepSeek key covers both), ask. The copy makes no claims about provider plans, limits or privacy.
-- **Privacy**: encrypted keys, EU storage, chats deleted 60 days after the last question (`CONVERSATION_RETENTION_DAYS`), export and delete, no analytics or advertising cookies, MIT source.
-- FAQ (cost, own keys, limits and billing, other models, data location), final CTA with the mascot.
+- Plain, text-first layout: a descriptive headline (no slogan), **Get started** and **Source code**, then a scripted, replayable demo laid out like the app (answer left, sources right; queued → searching → reading → writing → done); no live provider call.
+- Sections with the heading on the left and text rows on the right, no cards: **What it does** (cited answers, modes, search filters, links and files, model choice and retry, costs, personal instructions, export), **How it works** (sign in, a model key and a search key with the provider names, one DeepSeek key covering both, ask; no claims about provider plans, limits or privacy) and **Privacy** (encrypted keys, EU storage, 60-day chat retention from `CONVERSATION_RETENTION_DAYS`, export and delete, no analytics or advertising cookies, MIT source; links to the privacy notice and data processors).
+- **Questions** (cost, own keys, limits and billing, other models, data location), a one-line final CTA with the mascot.
 - Nav: Features, How it works, Privacy, FAQ, "Get in touch" (the author's LinkedIn, `AUTHOR_URL` in `lib/legal.ts`; hidden on phones); "Sign in" and "Get started". Footer: "Made by" the author with the same link, product links, source repository, Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses.
-- `prefers-reduced-motion` skips the demo animation and the card motion.
+- `prefers-reduced-motion` skips the demo animation.
 
 ## Installable app
 

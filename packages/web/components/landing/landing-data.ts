@@ -1,31 +1,39 @@
-import type { IconName } from "@/components/ui/icon";
 import { CONVERSATION_RETENTION_DAYS } from "@/lib/legal";
-import { MODE_HINTS, MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
+import { MODE_LABELS, MODES } from "@/lib/modes";
 import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
-import { FOCUS_LABELS } from "@/lib/search-scope";
 import { orList } from "@/lib/utils";
 
 export const LLM_NAMES = MODEL_GROUPS.map((group) => group.provider.shortName);
 export const SEARCH_NAMES = SEARCH_PROVIDERS.map((provider) => provider.shortName);
 
-export const MODE_ROWS = MODES.map((mode) => ({ mode, label: MODE_LABELS[mode], icon: MODE_ICONS[mode], hint: MODE_HINTS[mode] }));
-
-export const FILTER_CHIPS = [FOCUS_LABELS.academic, FOCUS_LABELS.news, "Past week", "site:europa.eu"];
+/** What Beamling does, one line each. */
+export const FEATURES = [
+  { title: "Cited answers", body: "Every claim carries a number that opens its source in a panel beside the answer." },
+  { title: "Three modes", body: `${MODES.map((mode) => MODE_LABELS[mode]).join(", ")}: one search, a planned report, or a research loop of up to 60 searches.` },
+  { title: "Search filters", body: "Academic, discussions, video or news; a time window; only the sites you choose." },
+  { title: "Links and files", body: "Links in a question are read and cited. Attach images and text files." },
+  { title: "Any model", body: "Switch models any time, and retry an answer with another one." },
+  { title: "Costs in view", body: "Model, searches, estimated cost and time under every answer." },
+  { title: "Personal instructions", body: "Set language, tone and format once for every answer." },
+  { title: "Export", body: "Copy an answer, download a chat as Markdown with its sources, or print it." },
+];
 
 /** The setup path, step by step. */
 export const STEPS = [
-  { title: "Sign in", body: "With Google. No password to remember." },
-  { title: "Add two keys", body: "One for a model provider, one for search. A DeepSeek key covers both." },
-  { title: "Ask", body: "Pick a mode and read an answer you can check, source by source." },
+  { title: "Sign in with Google.", body: "No password to remember." },
+  {
+    title: "Add a model key and a search key.",
+    body: `Models: ${orList(LLM_NAMES)}. Search: ${orList(SEARCH_NAMES)}. One DeepSeek key covers both.`,
+  },
+  { title: "Ask.", body: "Pick a mode and check the answer source by source." },
 ];
 
-export const PRIVACY: { icon: IconName; title: string; body: string }[] = [
-  { icon: "lock", title: "Encrypted keys", body: "Your provider keys are encrypted at rest. Beamling adds no markup." },
-  { icon: "globe", title: "Stored in the EU", body: "Chats and settings stay in the EU, encrypted." },
-  { icon: "clock", title: "Chats expire", body: `A chat is deleted ${CONVERSATION_RETENTION_DAYS} days after its last question.` },
-  { icon: "download", title: "Yours to take", body: "Export or delete everything at any time." },
-  { icon: "eye-off", title: "No ad cookies", body: "No analytics or advertising cookies in your browser." },
-  { icon: "github", title: "Open source", body: "MIT licensed. Read the code that handles your data." },
+export const PRIVACY = [
+  { title: "Keys", body: "Your provider keys are encrypted at rest. Requests go straight to your providers, with no markup." },
+  { title: "Storage", body: "Chats and settings are stored in the EU, encrypted." },
+  { title: "Retention", body: `A chat is deleted ${CONVERSATION_RETENTION_DAYS} days after its last question. Export or delete everything at any time.` },
+  { title: "Cookies", body: "No analytics or advertising cookies in your browser." },
+  { title: "Code", body: "MIT licensed. Read the code that handles your data." },
 ];
 
 export const FAQ = [
