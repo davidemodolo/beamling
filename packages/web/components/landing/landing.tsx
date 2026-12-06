@@ -69,7 +69,7 @@ export function Landing() {
             <div className="l-cta">
               <MainCta />
               <a href={SOURCE_URL} className="l-btn l-btn-ghost">
-                <Icon name="github" size={14} /> Source code
+                <Icon name="github" size={16} /> Source code
               </a>
             </div>
             <div className="lp-hero-demo">
@@ -158,7 +158,7 @@ export function Landing() {
               <div className="l-cta">
                 <MainCta />
                 <a href={SOURCE_URL} className="l-btn l-btn-ghost">
-                  <Icon name="github" size={14} /> Source code
+                  <Icon name="github" size={16} /> Source code
                 </a>
               </div>
             </div>
