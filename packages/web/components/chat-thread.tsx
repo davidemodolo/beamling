@@ -14,6 +14,7 @@ import { Markdown } from "./markdown";
 import { MessageImages } from "./message-images";
 import { BeamLamp } from "./chat/beam-lamp";
 import { Mascot } from "./mascot";
+import { SourcesButton } from "./sources";
 import { Icon } from "./ui/icon";
 
 export function UserBubble({
@@ -95,7 +96,8 @@ export function Thread({
   regenerateId,
   litId,
   onCitation,
-  onOpenSources,
+  onToggleSources,
+  sourcesShownId,
   onRetry,
   onEdit,
   onRegenerate,
@@ -113,7 +115,9 @@ export function Thread({
   /** The one answer that can be regenerated: the latest, when it is complete. */
   regenerateId?: string;
   onCitation: (messageId: string, source: Source) => void;
-  onOpenSources: (messageId: string) => void;
+  onToggleSources: (messageId: string) => void;
+  /** The answer whose sources are on screen. */
+  sourcesShownId: string | null;
   onRetry: (messageId: string) => void;
   onEdit: (questionId: string, text: string) => void;
   onRegenerate: (messageId: string) => void;
@@ -137,7 +141,8 @@ export function Thread({
         message={message}
         question={messages.slice(0, index).findLast((item) => item.role === "user")}
         onCitation={onCitation}
-        onOpenSources={onOpenSources}
+        onToggleSources={onToggleSources}
+        sourcesShown={message.id === sourcesShownId}
         onRetry={message.id === retryId ? onRetry : undefined}
         onRegenerate={message.id === regenerateId ? onRegenerate : undefined}
         onRetryWith={message.id === regenerateId ? onRetryWith : undefined}
@@ -156,6 +161,8 @@ export function WorkingAnswer({
   onStop,
   onAnswerNow,
   onCitation,
+  sourcesShown,
+  onToggleSources,
 }: {
   live: LiveAnswer;
   providerName: string;
@@ -163,6 +170,8 @@ export function WorkingAnswer({
   onStop: () => void;
   onAnswerNow: () => void;
   onCitation: (position: number) => void;
+  sourcesShown: boolean;
+  onToggleSources: () => void;
 }) {
   const mascotRef = useRef<BeamlingHandle>(null);
   const { beamLight } = useAccount().settings;
@@ -214,6 +223,7 @@ export function WorkingAnswer({
           ) : null}
         </div>
         <div className="working-actions">
+          {hasSources ? <SourcesButton count={live.sources.length} shown={sourcesShown} onClick={onToggleSources} /> : null}
           {canAnswerNow || (live.answering && live.stage === "searching") ? (
             <button
               type="button"

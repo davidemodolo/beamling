@@ -97,45 +97,50 @@ export function LandingDemo({ host }: { host: string }) {
           <span className="ld-mode">Quick · Brave</span>
         </div>
         <div className="ld-body">
-          <p className="ld-question">What changes in the EU AI Act in 2026?</p>
-          <div className="ld-status">
-            <span className="ld-mascot" aria-hidden="true">
-              <Mascot state={stage} label="" style={{ width: 58 }} />
-            </span>
-            <span className="ld-stage">
-              <span className="ld-live" aria-hidden="true">
-                {stage !== "done" ? <span className="ld-pulse" /> : null}
+          <div className="ld-main">
+            <p className="ld-question">What changes in the EU AI Act in 2026?</p>
+            <div className="ld-status">
+              <span className="ld-mascot" aria-hidden="true">
+                <Mascot state={stage} label="" style={{ width: 58 }} />
               </span>
-              {LABELS[stage]}
-            </span>
-            <button type="button" className="ld-replay" onClick={play}>
-              <Icon name="refresh" size={12} />
-              {stage === "done" ? "Replay" : "Run"}
-            </button>
+              <span className="ld-stage">
+                <span className="ld-live" aria-hidden="true">
+                  {stage !== "done" ? <span className="ld-pulse" /> : null}
+                </span>
+                {LABELS[stage]}
+              </span>
+              <button type="button" className="ld-replay" onClick={play}>
+                <Icon name="refresh" size={12} />
+                {stage === "done" ? "Replay" : "Run"}
+              </button>
+            </div>
+            <p className={`ld-answer ${stage === "writing" ? "is-writing" : ""}`}>
+              {written ? (
+                <>
+                  {written.split(/(\[\d+\])/).map((part, index) =>
+                    /^\[\d+\]$/.test(part) ? (
+                      <span className="ld-cite" key={index}>
+                        {part.slice(1, -1)}
+                      </span>
+                    ) : (
+                      <span key={index}>{part}</span>
+                    ),
+                  )}
+                  {stage === "writing" ? <span className="cursor" aria-hidden="true" /> : null}
+                </>
+              ) : (
+                <span className="ld-skeleton">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              )}
+            </p>
           </div>
-          <p className={`ld-answer ${stage === "writing" ? "is-writing" : ""}`}>
-            {written ? (
-              <>
-                {written.split(/(\[\d+\])/).map((part, index) =>
-                  /^\[\d+\]$/.test(part) ? (
-                    <span className="ld-cite" key={index}>
-                      {part.slice(1, -1)}
-                    </span>
-                  ) : (
-                    <span key={index}>{part}</span>
-                  ),
-                )}
-                {stage === "writing" ? <span className="cursor" aria-hidden="true" /> : null}
-              </>
-            ) : (
-              <span className="ld-skeleton">
-                <span />
-                <span />
-                <span />
-              </span>
-            )}
-          </p>
-          <div className="ld-sources" aria-hidden="true">
+          <aside className="ld-sources" aria-hidden="true">
+            <span className="ld-sources-head">
+              Sources <span>{visibleSources}</span>
+            </span>
             {SOURCES.slice(0, visibleSources).map((source) => (
               <span className="ld-source" key={source.n}>
                 <span className="ld-source-n">{source.n}</span>
@@ -146,7 +151,7 @@ export function LandingDemo({ host }: { host: string }) {
               </span>
             ))}
             {visibleSources < SOURCES.length ? <span className="ld-loading">Reading sources…</span> : null}
-          </div>
+          </aside>
         </div>
       </div>
       <p className="ld-caption">

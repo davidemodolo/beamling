@@ -73,28 +73,37 @@ test("a search scope filters the next answer, and a scope with no sources offers
   expect(bad.status()).toBe(400);
 
   await page.goto("/");
-  const pill = page.getByRole("button", { name: /^Search scope:/ });
-  await pill.click();
-  await page.getByRole("option", { name: "Academic" }).click();
-  await expect(pill).toHaveText(/Academic/);
-  await pill.click();
-  await page.getByLabel("Only these sites").fill("https://www.Reddit.com/r/rust");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(pill).toHaveText(/reddit\.com/);
+  const filters = page.getByRole("button", { name: /^Search filters/ });
+  await expect(filters).toHaveAccessibleName("Search filters");
+  await filters.click();
+  const panel = page.getByRole("dialog", { name: "Search filters" });
+  await panel.getByText("Academic", { exact: true }).click();
+  await expect(panel.getByRole("radio", { name: "Academic" })).toBeChecked();
+  await expect(filters).toHaveText(/Academic/);
+  await expect(panel.getByRole("radio", { name: "Any time" })).toBeChecked();
+  await panel.getByLabel("Only these sites").fill("https://www.Reddit.com/r/rust");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(filters).toHaveText(/reddit\.com/);
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   await ask(page, "Scoped question");
   const answer = answers(page).last();
   await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
   await expect(answer.locator(".answer-footer .meta")).toContainText("Academic");
-  await answer.getByRole("button", { name: /^Show \d+ sources/ }).click();
+  const sourcesButton = answer.getByRole("button", { name: /^\d+ sources?$/ });
+  await expect(sourcesButton).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#sources-pane")).toContainText("[academic, reddit.com]");
+  await sourcesButton.click();
+  await expect(page.locator("#sources-pane")).toHaveCount(0);
+  await sourcesButton.click();
+  await expect(page.locator("#sources-pane")).toBeVisible();
 
   await ask(page, "no sources within this scope");
   const empty = answers(page).last();
   await expect(empty).toContainText("search scope you chose", { timeout: 20_000 });
   await empty.getByRole("button", { name: "Search the whole web" }).click();
-  await expect(pill).toHaveText(/Web/);
+  await expect(filters).toHaveAccessibleName("Search filters");
   await expect(answers(page).last()).toContainText("Try rephrasing it", { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Search the whole web" })).toHaveCount(0);
 });

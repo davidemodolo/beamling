@@ -18,6 +18,7 @@ export type IconName =
   | "chart"
   | "user"
   | "globe"
+  | "filter"
   | "lock"
   | "external"
   | "sparkles"
@@ -154,6 +155,7 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M3 12h18M12 3c2.5 2.4 3.8 5.5 3.8 9S14.5 18.6 12 21c-2.5-2.4-3.8-5.5-3.8-9S9.5 5.4 12 3Z" />
     </>
   ),
+  filter: <path d="M21 5h-7M10 5H3M21 12h-9M8 12H3M21 19h-5M12 19H3M14 3v4M8 10v4M16 17v4" />,
   lock: (
     <>
       <rect x="4" y="10" width="16" height="11" rx="2" />

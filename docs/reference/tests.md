@@ -63,7 +63,7 @@ UI:
 - Images: only the image id and type are stored; a follow-up re-sends the image from the browser; after 7 days, or in another browser, a placeholder shows and the model does not get it; an image-only question is titled "Image question" and deleting it clears the device copy.
 - Text files: a binary file is refused; only the file id and name are stored; the model gets the text, also with a follow-up.
 - Personal instructions are saved, kept after a reload and cleared.
-- A search scope filters the next answer; a scope with no sources offers **Search the whole web**.
+- Search filters (radio chips and sites) filter the next answer and the answer's **N sources** button hides and shows its sources; a scope with no sources offers **Search the whole web**.
 - **Retry with another model** replaces the answer without changing the default model.
 - An answer downloads as Markdown, and **Export chat** downloads every answer.
 - Regenerate replaces the latest answer; editing the latest question rewrites it, replaces the answer and retitles the chat.

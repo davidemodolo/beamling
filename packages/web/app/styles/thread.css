@@ -265,6 +265,13 @@
 .answer-footer .actions button:hover {
   color: var(--text);
 }
+.sources-button {
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.answer-footer .actions .sources-button[aria-expanded="true"],
+.working-actions .sources-button[aria-expanded="true"],
 .answer-footer .actions button[aria-pressed="true"] {
   color: var(--beam);
   background: color-mix(in oklab, var(--beam) 10%, transparent);

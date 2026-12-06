@@ -6,7 +6,7 @@
 
 | Route | Purpose |
 |---|---|
-| `/` | Signed out: landing page with setup path and FAQ. Signed in: the app, or setup if keys are missing. Only signing out shows the landing page again |
+| `/` | Signed out: landing page with features, setup path, privacy and FAQ. Signed in: the app, or setup if keys are missing. Only signing out shows the landing page again |
 | `/onboarding` | Free path or own providers, then model key and search key |
 | `/chat/:id` | A conversation with paginated history; signed-in only |
 | `/limits` | The account's usage and the limits that apply |

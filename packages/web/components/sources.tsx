@@ -6,7 +6,7 @@ import { Mascot } from "./mascot";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 import type { Source } from "@/lib/types";
 import { isSafeHttpUrl } from "@/lib/url";
-import { shortDate } from "@/lib/utils";
+import { plural, shortDate } from "@/lib/utils";
 
 interface SourceListProps {
   sources: Source[];
@@ -97,6 +97,16 @@ function SourceList({ sources, active, loading, onSelect }: SourceListProps) {
         <SourceCard key={source.id} source={source} active={active === source.position} onSelect={onSelect} />
       ))}
     </div>
+  );
+}
+
+/** An answer's sources button: the one way to show or hide the sources of that answer. */
+export function SourcesButton({ count, shown, onClick }: { count: number; shown: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="btn btn-ghost btn-sm sources-button" onClick={onClick} aria-expanded={shown} title={shown ? "Hide sources" : "Show sources"}>
+      <Icon name="layers" size={14} />
+      {plural(count, "source")}
+    </button>
   );
 }
 

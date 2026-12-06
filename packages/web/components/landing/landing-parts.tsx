@@ -60,8 +60,9 @@ export function SiteFooter() {
         </div>
         <div>
           <h3>Product</h3>
-          <a href="#free">Setup</a>
+          <a href="#features">Features</a>
           <a href="#how">How it works</a>
+          <a href="#privacy">Privacy</a>
           <a href="#faq">FAQ</a>
           <a href={SOURCE_URL}>Source code</a>
         </div>
