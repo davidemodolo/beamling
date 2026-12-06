@@ -6,17 +6,32 @@ import { orList } from "@/lib/utils";
 export const LLM_NAMES = MODEL_GROUPS.map((group) => group.provider.shortName);
 export const SEARCH_NAMES = SEARCH_PROVIDERS.map((provider) => provider.shortName);
 
-/** What Beamling does, one line each. */
+/** The three things worth showing, each next to a piece of the real interface. */
+export const SPOTLIGHTS = [
+  {
+    id: "cited",
+    title: "Every claim has its source",
+    body: "Answers carry numbered citations. Click one and the page it came from opens beside the answer, so you can check it in place.",
+  },
+  {
+    id: "filters",
+    title: "Search where it matters",
+    body: "Narrow the next search to academic papers, discussions, video or news, to a time window, or to the sites you trust.",
+  },
+  {
+    id: "modes",
+    title: "As deep as the question needs",
+    body: `${MODES.map((mode) => MODE_LABELS[mode]).join(", ")}: one search, a planned report, or a research loop of up to 60 searches. Model, searches, cost and time show under every answer.`,
+  },
+] as const;
+
+/** Everything else, one line each. */
 export const FEATURES = [
-  { title: "Cited answers", body: "Every claim carries a number that opens its source in a panel beside the answer." },
-  { title: "Three modes", body: `${MODES.map((mode) => MODE_LABELS[mode]).join(", ")}: one search, a planned report, or a research loop of up to 60 searches.` },
-  { title: "Search filters", body: "Academic, discussions, video or news; a time window; only the sites you choose." },
-  { title: "Links and files", body: "Links in a question are read and cited. Attach images and text files." },
-  { title: "Any model", body: "Switch models any time, and retry an answer with another one." },
-  { title: "Costs in view", body: "Model, searches, estimated cost and time under every answer." },
-  { title: "Personal instructions", body: "Set language, tone and format once for every answer." },
-  { title: "Export", body: "Copy an answer, download a chat as Markdown with its sources, or print it." },
-];
+  { icon: "globe", title: "Links and files", body: "Links in a question are read and cited. Attach images and text files." },
+  { icon: "refresh", title: "Any model", body: "Switch models any time, and retry an answer with another one." },
+  { icon: "pencil", title: "Personal instructions", body: "Set language, tone and format once for every answer." },
+  { icon: "download", title: "Export", body: "Copy an answer, download a chat as Markdown with its sources, or print it." },
+] as const;
 
 /** The setup path, step by step. */
 export const STEPS = [
@@ -29,12 +44,12 @@ export const STEPS = [
 ];
 
 export const PRIVACY = [
-  { title: "Keys", body: "Your provider keys are encrypted at rest. Requests go straight to your providers, with no markup." },
-  { title: "Storage", body: "Chats and settings are stored in the EU, encrypted." },
-  { title: "Retention", body: `A chat is deleted ${CONVERSATION_RETENTION_DAYS} days after its last question. Export or delete everything at any time.` },
-  { title: "Cookies", body: "No analytics or advertising cookies in your browser." },
-  { title: "Code", body: "MIT licensed. Read the code that handles your data." },
-];
+  { icon: "key", title: "Keys", body: "Your provider keys are encrypted at rest. Requests go straight to your providers, with no markup." },
+  { icon: "lock", title: "Storage", body: "Chats and settings are stored in the EU, encrypted." },
+  { icon: "clock", title: "Retention", body: `A chat is deleted ${CONVERSATION_RETENTION_DAYS} days after its last question. Export or delete everything at any time.` },
+  { icon: "eye-off", title: "Cookies", body: "No analytics or advertising cookies in your browser." },
+  { icon: "github", title: "Code", body: "MIT licensed. Read the code that handles your data." },
+] as const;
 
 export const FAQ = [
   {

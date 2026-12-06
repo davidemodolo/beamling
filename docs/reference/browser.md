@@ -165,9 +165,11 @@ Deleting the account hard-deletes server data and the wrapped workspace key, cle
 Rendered per request, so the CSP nonce is injected and CTAs follow the session (a failed lookup renders signed out).
 
 - Dark theme, Inter and JetBrains Mono.
-- Plain, text-first layout: a descriptive headline (no slogan), **Get started** and **Source code**, then a scripted, replayable demo laid out like the app (answer left, sources right; queued → searching → reading → writing → done); no live provider call.
-- Sections with the heading on the left and text rows on the right, no cards: **What it does** (cited answers, modes, search filters, links and files, model choice and retry, costs, personal instructions, export), **How it works** (sign in, a model key and a search key with the provider names, one DeepSeek key covering both, ask; no claims about provider plans, limits or privacy) and **Privacy** (encrypted keys, EU storage, 60-day chat retention from `CONVERSATION_RETENTION_DAYS`, export and delete, no analytics or advertising cookies, MIT source; links to the privacy notice and data processors).
-- **Questions** (cost, own keys, limits and billing, other models, data location), a one-line final CTA with the mascot.
+- Hero: a large headline (no slogan), **Get started** and **Source code**, then a scripted, replayable demo laid out like the app (answer left, sources right; queued → searching → reading → writing → done); no live provider call.
+- **Answers you can check**: three static panels, each with a small static copy of the interface (an open citation, the search filters panel, the mode switch with the details line), then a grid of the other features (links and files, model choice and retry, personal instructions, export). No hover effects.
+- **Three steps to start**: sign in, a model key and a search key with the provider names (one DeepSeek key covers both), ask. No claims about provider plans, limits or privacy.
+- **Your data stays yours**: encrypted keys, EU storage, 60-day chat retention from `CONVERSATION_RETENTION_DAYS`, export and delete, no analytics or advertising cookies, MIT source; links to the privacy notice and data processors.
+- **Questions** (cost, own keys, limits and billing, other models, data location), then a final CTA panel with the mascot.
 - Nav: Features, How it works, Privacy, FAQ, "Get in touch" (the author's LinkedIn, `AUTHOR_URL` in `lib/legal.ts`; hidden on phones); "Sign in" and "Get started". Footer: "Made by" the author with the same link, product links, source repository, Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses.
 - `prefers-reduced-motion` skips the demo animation.
 
