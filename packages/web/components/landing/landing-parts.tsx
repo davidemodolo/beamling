@@ -3,7 +3,6 @@ import { Mascot } from "@/components/mascot";
 import { Icon } from "@/components/ui/icon";
 import { AUTHOR_NAME, AUTHOR_URL, SOURCE_URL } from "@/lib/legal";
 import { versionLabel } from "@/lib/version";
-import { LLM_NAMES, SEARCH_NAMES } from "./landing-data";
 
 export function Brand() {
   return (
@@ -16,40 +15,12 @@ export function Brand() {
   );
 }
 
-export function ProviderPills() {
-  return (
-    <div className="l-providers">
-      <div className="l-provider-row">
-        <span className="l-provider-label">Models</span>
-        <div className="l-pills">
-          {LLM_NAMES.map((name) => (
-            <span className="l-pill" key={name}>
-              {name}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="l-provider-row">
-        <span className="l-provider-label">Search</span>
-        <div className="l-pills">
-          {SEARCH_NAMES.map((name) => (
-            <span className="l-pill" key={name}>
-              {name}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function SiteFooter() {
   return (
     <footer className="l-footer">
       <div className="lp-container l-footer-grid">
         <div className="l-footer-brand">
           <Brand />
-          <p>Answers you can check.</p>
           <p>
             Made by{" "}
             <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
@@ -60,10 +31,13 @@ export function SiteFooter() {
         </div>
         <div>
           <h3>Product</h3>
-          <a href="#free">Setup</a>
+          <a href="#features">Features</a>
           <a href="#how">How it works</a>
+          <a href="#privacy">Privacy</a>
           <a href="#faq">FAQ</a>
-          <a href={SOURCE_URL}>Source code</a>
+          <a href={SOURCE_URL} className="l-footer-icon-link">
+            <Icon name="github" size={13} /> Source code
+          </a>
         </div>
         <div>
           <h3>Trust</h3>
@@ -80,7 +54,7 @@ export function SiteFooter() {
       <div className="lp-container l-footer-base">
         <span>© 2026 Beamling</span>
         <span className="l-footer-note">
-          <Icon name="lock" size={11} /> Your keys. Your models. Clear answers.
+          <Icon name="github" size={11} /> Open source, MIT licensed
         </span>
         <span>{versionLabel()}</span>
       </div>

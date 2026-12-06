@@ -1,47 +1,55 @@
-import { MODE_HINTS, MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { MODEL_GROUPS, PROVIDERS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import { CONVERSATION_RETENTION_DAYS } from "@/lib/legal";
+import { MODE_LABELS, MODES } from "@/lib/modes";
+import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import { orList } from "@/lib/utils";
 
 export const LLM_NAMES = MODEL_GROUPS.map((group) => group.provider.shortName);
 export const SEARCH_NAMES = SEARCH_PROVIDERS.map((provider) => provider.shortName);
 
+/** The three things worth showing, each next to a piece of the real interface. */
+export const SPOTLIGHTS = [
+  {
+    id: "cited",
+    title: "Every claim has its source",
+    body: "Answers carry numbered citations. Click one and the page it came from opens beside the answer, so you can check it in place.",
+  },
+  {
+    id: "filters",
+    title: "Search where it matters",
+    body: "Narrow the next search to academic papers, discussions, video or news, to a time window, or to the sites you trust.",
+  },
+  {
+    id: "modes",
+    title: "As deep as the question needs",
+    body: `${MODES.map((mode) => MODE_LABELS[mode]).join(", ")}: one search, a planned report, or a research loop of up to 60 searches. Model, searches, cost and time show under every answer.`,
+  },
+] as const;
+
+/** Everything else, one line each. */
+export const FEATURES = [
+  { icon: "globe", title: "Links and files", body: "Links in a question are read and cited. Attach images and text files." },
+  { icon: "refresh", title: "Any model", body: "Switch models any time, and retry an answer with another one." },
+  { icon: "pencil", title: "Personal instructions", body: "Set language, tone and format once for every answer." },
+  { icon: "download", title: "Export", body: "Copy an answer, download a chat as Markdown with its sources, or print it." },
+] as const;
+
 /** The setup path, step by step. */
-export const FREE_STEPS = [
-  { title: "Sign in with Google", body: "No password needed.", cost: "Beamling" },
+export const STEPS = [
+  { title: "Sign in with Google.", body: "No password to remember." },
   {
-    title: "Get an OpenRouter key",
-    body: "OpenRouter lists some free models.",
-    cost: "Your account",
-    href: PROVIDERS.openrouter.keyUrl,
+    title: "Add a model key and a search key.",
+    body: `Models: ${orList(LLM_NAMES)}. Search: ${orList(SEARCH_NAMES)}. One DeepSeek key covers both.`,
   },
-  {
-    title: "Get a Brave Search key",
-    body: "Pick a plan on Brave.",
-    cost: "Your account",
-    href: PROVIDERS.brave.keyUrl,
-  },
+  { title: "Ask.", body: "Pick a mode and check the answer source by source." },
 ];
 
-const MODE_DETAILS = {
-  quick: "One search, a short cited answer.",
-  deep: "Splits the question and searches each part.",
-  deeper: "Keeps searching, then writes a report.",
-};
-
-export const MODE_CARDS = MODES.map((mode) => ({
-  mode,
-  label: MODE_LABELS[mode],
-  icon: MODE_ICONS[mode],
-  hint: MODE_HINTS[mode],
-  body: MODE_DETAILS[mode],
-}));
-
-export const PRINCIPLES = [
-  { icon: "book" as const, title: "Sources first", body: "Every claim links to its source." },
-  { icon: "chart" as const, title: "Nothing hidden", body: "Model, estimated cost and time on every answer." },
-  { icon: "lock" as const, title: "Your keys stay yours", body: "Encrypted at rest, no markup." },
-  { icon: "globe" as const, title: "Open source", body: "MIT licensed." },
-];
+export const PRIVACY = [
+  { icon: "key", title: "Keys", body: "Your provider keys are encrypted at rest. Requests go straight to your providers, with no markup." },
+  { icon: "lock", title: "Storage", body: "Chats and settings are stored in the EU, encrypted." },
+  { icon: "clock", title: "Retention", body: `A chat is deleted ${CONVERSATION_RETENTION_DAYS} days after its last question. Export or delete everything at any time.` },
+  { icon: "eye-off", title: "Cookies", body: "No analytics or advertising cookies in your browser." },
+  { icon: "github", title: "Code", body: "MIT licensed. Read the code that handles your data." },
+] as const;
 
 export const FAQ = [
   {

@@ -42,6 +42,7 @@
   outline: none;
 }
 .composer-tools {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -169,21 +170,90 @@
   color: var(--muted-2);
   font-size: 11px;
 }
-.composer-picker-footer {
-  margin-top: 4px;
-  padding: 8px 9px 4px;
-  border-top: 1px solid var(--line);
+.composer-picker-button.is-compact {
+  width: 26px;
+  justify-content: center;
+  padding: 0;
 }
-.scope-sites {
-  display: grid;
-  gap: 6px;
+.composer-picker-button.is-set {
+  max-width: 150px;
+  color: var(--beam);
+  border-color: color-mix(in oklab, var(--beam) 40%, var(--line));
+  background: color-mix(in oklab, var(--beam) 8%, var(--surface));
 }
+/* The panel anchors to the tools row, so it stays over the composer wherever the pill wraps. */
+.scope-picker {
+  position: static;
+}
+.scope-picker .composer-picker-menu.scope-panel {
+  right: 8px;
+  left: auto;
+}
+.scope-panel {
+  gap: 12px;
+  width: 300px;
+  padding: 12px;
+}
+.scope-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.scope-group legend,
 .scope-sites label {
+  margin-bottom: 6px;
+  padding: 0;
   color: var(--muted-2);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.scope-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.scope-chip {
+  position: relative;
+  cursor: pointer;
+}
+.scope-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.scope-chip span {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scope-chip:hover span {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.scope-chip input:checked + span {
+  color: var(--beam);
+  border-color: color-mix(in oklab, var(--beam) 50%, var(--line));
+  background: color-mix(in oklab, var(--beam) 10%, transparent);
+}
+.scope-chip input:focus-visible + span {
+  outline: 2px solid var(--beam);
+  outline-offset: 2px;
+}
+.scope-sites {
+  display: grid;
+}
+.scope-reset {
+  justify-self: start;
+  align-self: flex-start;
+  padding: 0 6px;
 }
 .scope-sites-row {
   display: flex;
@@ -206,6 +276,7 @@
   outline: none;
 }
 .scope-sites-error {
+  margin-top: 4px;
   color: var(--error);
   font-size: 11.5px;
 }

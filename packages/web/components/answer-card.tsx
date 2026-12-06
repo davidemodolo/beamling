@@ -17,6 +17,7 @@ import { ComposerPicker, type PickerGroup } from "./composer-picker";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
 import { Mascot } from "./mascot";
+import { SourcesButton } from "./sources";
 import { Icon } from "./ui/icon";
 
 /** Errors about a search key; every other key error opens the Models tab. */
@@ -28,7 +29,9 @@ interface AnswerCardProps {
   question?: ThreadMessage;
   // Callbacks take the message id so the parent can pass stable functions and memo can skip re-renders.
   onCitation: (messageId: string, source: Source) => void;
-  onOpenSources: (messageId: string) => void;
+  onToggleSources: (messageId: string) => void;
+  /** This answer's sources are on screen. */
+  sourcesShown?: boolean;
   onRetry?: (messageId: string) => void;
   /** Set on the latest complete answer: replaces it with a new one. */
   onRegenerate?: (messageId: string) => void;
@@ -184,7 +187,8 @@ export const AnswerCard = memo(function AnswerCard({
   message,
   question,
   onCitation,
-  onOpenSources,
+  onToggleSources,
+  sourcesShown = false,
   onRetry,
   onRegenerate,
   onRetryWith,
@@ -365,6 +369,7 @@ export const AnswerCard = memo(function AnswerCard({
               />
             </div>
             <div className="actions">
+              {sources?.length ? <SourcesButton count={sources.length} shown={sourcesShown} onClick={() => onToggleSources(message.id)} /> : null}
               {onRegenerate ? (
                 <button
                   type="button"
@@ -392,14 +397,6 @@ export const AnswerCard = memo(function AnswerCard({
               </button>
               <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={download} aria-label="Download answer as Markdown" title="Download as Markdown">
                 <Icon name="download" size={14} />
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-icon btn-sm"
-                onClick={() => onOpenSources(message.id)}
-                aria-label={`Show ${sources?.length ?? 0} sources`}
-              >
-                <Icon name="panel-right" size={14} />
               </button>
             </div>
           </div>

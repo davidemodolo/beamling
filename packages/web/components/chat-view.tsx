@@ -111,13 +111,14 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
     [credentials],
   );
 
-  const sources = useSourcesPanel({ live, messages, searchProvider, isMobile, showToast });
+  const sources = useSourcesPanel({ live, messages, searchProvider, isMobile });
 
   // The document panel belongs to the conversation it was opened in.
   const [openDoc, setOpenDoc] = useState<{ conversation: string | null; doc: OpenDocument } | null>(null);
   // One side panel at a time: opening a document hides the sources panel, and the sources panel hides the document.
   const doc = openDoc && openDoc.conversation === activeId && !(sources.panelOpen && !isMobile) ? openDoc.doc : null;
   const closeSourcesPanel = sources.closePanel;
+  const toggleLiveSources = () => sources.toggleFor(null);
   const documentPanel = useMemo(
     () => ({
       current: doc,
@@ -336,15 +337,6 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         title={summary?.title ?? (conversationId ? "Loading…" : "New question")}
         subtitle={`${MODE_LABELS[mode]} · ${modelName} · ${searchProviderName(searchProvider)}`}
         user={user}
-        isMobile={isMobile}
-        sources={{
-          count: sources.sources.length,
-          loading: sources.loading,
-          hidden: sources.hidden,
-          panelOpen: sources.panelOpen,
-          sheetOpen: sources.sheetOpen,
-          onToggle: sources.toggle,
-        }}
         onOpenSidebar={openSidebar}
         onOpenSettings={() => openSettings()}
         exportActions={exportActions}
@@ -390,7 +382,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                   models={retryModels}
                   onWiden={isDefaultScope(scope) ? undefined : onWiden}
                   onCitation={sources.onCitation}
-                  onOpenSources={sources.onOpenSources}
+                  onToggleSources={sources.toggleFor}
+                  sourcesShownId={sources.shownId}
                   onRetry={onRetry}
                 />
                 {live ? (
@@ -403,6 +396,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                       onStop={() => activeId && streams.stop(activeId)}
                       onAnswerNow={() => activeId && streams.answerNow(activeId)}
                       onCitation={sources.onLiveCitation}
+                      sourcesShown={sources.liveShown}
+                      onToggleSources={toggleLiveSources}
                     />
                   </>
                 ) : null}

@@ -48,6 +48,7 @@
     position: relative;
   }
   /* Menus span the composer: a wrapped pill near either edge would push its menu off screen. */
+  .composer-tools,
   .composer-picker {
     position: static;
   }
@@ -56,6 +57,9 @@
     right: 0;
     left: 0;
     min-width: 0;
+  }
+  .scope-panel {
+    width: auto;
   }
   .topbar {
     padding: 0 10px;

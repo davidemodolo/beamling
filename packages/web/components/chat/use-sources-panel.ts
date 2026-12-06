@@ -15,9 +15,8 @@ export function useSourcesPanel(input: {
   messages: ThreadMessage[];
   searchProvider: SearchProvider;
   isMobile: boolean;
-  showToast: (message: string) => void;
 }) {
-  const { live, messages, searchProvider, isMobile, showToast } = input;
+  const { live, messages, searchProvider, isMobile } = input;
   const [activeSource, setActiveSource] = useState<number | null>(null);
   const [sourceMessageId, setSourceMessageId] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -63,30 +62,30 @@ export function useSourcesPanel(input: {
     [openSource],
   );
 
-  const onOpenSources = useCallback(
-    (messageId: string) => {
-      setSourceMessageId(messageId);
-      if (isMobile) setSheetOpen(true);
-      else setHidden(false);
+  const shown = isMobile ? sheetOpen : panelOpen;
+  /** The stored answer whose sources are on screen, if any. */
+  const shownId = shown && !live ? (contextMessage?.id ?? null) : null;
+  const liveShown = shown && !!live;
+
+  /** An answer's sources button (`null` for the answer being written): shows them, or hides them on desktop. */
+  const toggleFor = useCallback(
+    (messageId: string | null) => {
+      if (isMobile) {
+        if (messageId) setSourceMessageId(messageId);
+        setSheetOpen(true);
+      } else if (messageId === null ? liveShown : messageId === shownId) {
+        setHidden(true);
+      } else {
+        if (messageId) setSourceMessageId(messageId);
+        setHidden(false);
+      }
     },
-    [isMobile],
+    [isMobile, liveShown, shownId],
   );
 
   const openPosition = (list: Source[], position: number) => {
     const source = list.find((item) => item.position === position);
     if (source) openSource(source);
-  };
-
-  const toggle = () => {
-    if (isMobile) {
-      setSheetOpen(true);
-      return;
-    }
-    if (!sources.length && !loading) {
-      showToast("This answer has no sources");
-      return;
-    }
-    setHidden((value) => !value);
   };
 
   const closePanel = useCallback(() => setHidden(true), []);
@@ -100,9 +99,10 @@ export function useSourcesPanel(input: {
     panelOpen,
     sheetOpen,
     reset,
-    toggle,
+    shownId,
+    liveShown,
+    toggleFor,
     onCitation,
-    onOpenSources,
     /** A citation in the streaming answer. */
     onLiveCitation: (position: number) => openPosition(live?.sources ?? [], position),
     /** A source picked in the mobile sheet. */
