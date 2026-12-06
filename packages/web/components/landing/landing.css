@@ -467,6 +467,12 @@
   transition: color 0.14s ease;
 }
 
+.l-footer a.l-footer-icon-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .l-footer a:hover {
   color: var(--l-fg);
 }

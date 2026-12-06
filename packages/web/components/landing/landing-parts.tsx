@@ -35,7 +35,9 @@ export function SiteFooter() {
           <a href="#how">How it works</a>
           <a href="#privacy">Privacy</a>
           <a href="#faq">FAQ</a>
-          <a href={SOURCE_URL}>Source code</a>
+          <a href={SOURCE_URL} className="l-footer-icon-link">
+            <Icon name="github" size={13} /> Source code
+          </a>
         </div>
         <div>
           <h3>Trust</h3>
