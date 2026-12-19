@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /app
 # Node 25+ no longer bundles corepack: install the pnpm version pinned in package.json's packageManager.
 COPY package.json ./
@@ -22,7 +22,7 @@ ENV APP_VERSION=$APP_VERSION GIT_COMMIT=$GIT_COMMIT BUILD_TIME=$BUILD_TIME
 COPY . .
 RUN pnpm mascot:build && pnpm --filter @beamling/web build
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 ARG APP_VERSION=0.0.0
 ARG GIT_COMMIT=local
 ARG BUILD_TIME
@@ -50,6 +50,7 @@ COPY --from=build --chown=beamling:beamling /app/packages/web/.next/static ./pac
 COPY --from=build --chown=beamling:beamling /app/packages/web/public ./packages/web/public
 COPY --from=build --chown=beamling:beamling /app/packages/web/drizzle ./drizzle
 COPY --from=build --chown=beamling:beamling /app/packages/web/scripts/migrate.mjs ./scripts/migrate.mjs
+COPY --from=build --chown=beamling:beamling /app/packages/web/scripts/database-ssl.mjs ./scripts/database-ssl.mjs
 COPY --from=build --chown=beamling:beamling /app/packages/web/scripts/rewrap-credentials.mjs ./scripts/rewrap-credentials.mjs
 
 USER beamling

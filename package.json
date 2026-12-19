@@ -1,9 +1,9 @@
 {
   "name": "beamling",
   "private": true,
-  "version": "0.18.4",
+  "version": "0.18.5",
   "license": "MIT",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "mascot:dev": "pnpm --filter @beamling/mascot dev",
     "mascot:build": "pnpm --filter @beamling/mascot build",
@@ -24,7 +24,7 @@
     "check:dupes": "jscpd"
   },
   "devDependencies": {
-    "jscpd": "5.4.3",
-    "knip": "6.55.0"
+    "jscpd": "5.4.4",
+    "knip": "6.56.2"
   }
 }
