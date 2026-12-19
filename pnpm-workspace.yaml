@@ -1,7 +1,5 @@
 packages:
   - "packages/*"
-ignoredOptionalDependencies:
-  - sharp
 # Dependency build scripts are denied. esbuild ships its binary as an optional
 # dependency and protobufjs only prints a version check.
 allowBuilds:
@@ -11,17 +9,11 @@ allowBuilds:
 # loader), forced past its parent's range. Drop it once drizzle-kit no longer depends on @esbuild-kit.
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.28.2
-# eslint-config-next's plugins (react, jsx-a11y, import) have not yet declared ESLint 10 in their
-# peer range, even in their latest releases. Their rules were checked to run under ESLint 10.
-# Drop an entry once the plugin's own peer range includes ESLint 10.
-peerDependencyRules:
-  allowedVersions:
-    eslint-plugin-react>eslint: "10"
-    eslint-plugin-jsx-a11y>eslint: "10"
-    eslint-plugin-import>eslint: "10"
-# picomatch <=4.0.7 ReDoS (GHSA-fc5q-39xc-vjpf) has no patched release yet. It reaches only dev
-# tooling (eslint, knip, vite, jscpd) with globs from this repository, never the production image.
-# Drop this once picomatch ships a fix.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
+  # Image optimization is off (images.unoptimized), so Next.js' optional sharp is never installed.
+  "*>sharp:optional": "-"
+  # eslint-config-next's plugins (react, jsx-a11y, import) have not yet declared ESLint 10 in their
+  # peer range, even in their latest releases. Their rules were checked to run under ESLint 10.
+  # Drop an entry once the plugin's own peer range includes ESLint 10.
+  "eslint-plugin-react>eslint:peer": "10"
+  "eslint-plugin-jsx-a11y>eslint:peer": "10"
+  "eslint-plugin-import>eslint:peer": "10"

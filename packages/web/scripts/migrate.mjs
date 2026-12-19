@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { databaseSsl } from "./database-ssl.mjs";
 
 const require = createRequire(import.meta.url);
 const pg = require("pg");
@@ -21,14 +22,7 @@ if (new URL(connectionString).hostname.includes("-pooler")) {
   process.exit(1);
 }
 
-const ssl =
-  process.env.DATABASE_SSL === "true"
-    ? {
-        rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false",
-        ca: process.env.DATABASE_SSL_CA?.replace(/\\n/g, "\n") || (process.env.DATABASE_SSL_CA_FILE ? (await import("node:fs")).readFileSync(process.env.DATABASE_SSL_CA_FILE, "utf8") : undefined),
-      }
-    : undefined;
-const client = new pg.Client({ connectionString, ssl });
+const client = new pg.Client({ connectionString, ssl: databaseSsl() });
 // Serializes concurrent migration runs, e.g. several replicas deploying at once.
 const LOCK_ID = 7_314_002_917;
 

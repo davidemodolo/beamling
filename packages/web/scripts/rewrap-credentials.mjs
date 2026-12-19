@@ -11,6 +11,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { databaseSsl } from "./database-ssl.mjs";
 
 const ALGORITHM = "aes-256-gcm";
 
@@ -98,14 +99,7 @@ async function main() {
   const pg = require("pg");
   const keys = loadKeys();
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
-  const ssl =
-    process.env.DATABASE_SSL === "true"
-      ? {
-          rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false",
-          ca: process.env.DATABASE_SSL_CA?.replace(/\\n/g, "\n") || (process.env.DATABASE_SSL_CA_FILE ? (await import("node:fs")).readFileSync(process.env.DATABASE_SSL_CA_FILE, "utf8") : undefined),
-        }
-      : undefined;
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl });
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: databaseSsl() });
   await client.connect();
   try {
     const { rows } = await client.query(
