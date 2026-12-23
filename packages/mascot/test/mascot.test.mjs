@@ -37,7 +37,10 @@ test("the greeting starts dark and ends lit", () => {
 test("static markup needs no DOM, is labelled or hidden, and escapes its input", () => {
   assert.match(markup({ label: "Beamling" }), /<title>Beamling<\/title>/);
   assert.match(markup({ label: "" }), /aria-hidden="true"/);
-  assert.doesNotMatch(markup({ id: '"><script>', label: "<script>" }), /<script>/);
+  const hostile = markup({ id: '"><b>', label: "<b>" });
+  assert.ok(hostile.includes("<title>&lt;b&gt;</title>"));
+  assert.ok(hostile.includes('id="&quot;&gt;&lt;b&gt;-glass"'));
+  assert.ok(!hostile.includes("<b>"));
 });
 
 test("every answer state maps to a known expression and activity", () => {
