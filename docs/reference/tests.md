@@ -36,6 +36,7 @@ E2E_DATABASE_URL=postgres://... pnpm --filter @beamling/web test:e2e
 - `pnpm test` runs unit files in parallel, then integration files one at a time (`--test-concurrency=1`): some change database-wide state (global stream cap, sign-up cap, new-stream flag). Integration runs with `--throw-deprecation`, so concurrent queries on one account scope's connection fail.
 - Helpers: `tests/helpers.ts` (`withEnv`, `mockFetch`, `jsonResponse`), plus `helpers.ts` in `unit/` and `integration/`.
 - Playwright starts a production server on `E2E_PORT` (default 3210) with fixture providers and a random master key. It needs a migrated, disposable database.
+- CI splits the tests across four machines (`--shard`), each with its own database and server.
 - CI also runs `layout.spec.ts` in WebKit, Safari's engine. Locally set `E2E_WEBKIT=1` after `playwright install --with-deps webkit`.
 
 ## Playwright checks

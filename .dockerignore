@@ -8,6 +8,7 @@ node_modules
 **/dist
 **/demo-dist
 **/*.tsbuildinfo
+packages/web/lib/generated
 **/*.log
 tmp
 .DS_Store

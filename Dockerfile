@@ -20,7 +20,7 @@ ARG GIT_COMMIT=local
 ARG BUILD_TIME
 ENV APP_VERSION=$APP_VERSION GIT_COMMIT=$GIT_COMMIT BUILD_TIME=$BUILD_TIME
 COPY . .
-RUN pnpm mascot:build && pnpm --filter @beamling/web build
+RUN pnpm web:prepare && pnpm --filter @beamling/web build
 
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 ARG APP_VERSION=0.0.0
