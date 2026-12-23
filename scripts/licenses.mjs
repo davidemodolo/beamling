@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -191,11 +191,12 @@ function extraAllowedFor(name, license) {
 }
 
 function readLicenseData() {
-  const json = execFileSync(
-    "pnpm",
-    ["--filter", "@beamling/web", "licenses", "list", "--prod", "--json"],
-    { cwd: root, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 },
-  );
+  // Through a shell: in the image pnpm is a script without a shebang, which cannot be executed directly.
+  const json = execSync("pnpm --filter @beamling/web licenses list --prod --json", {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 20 * 1024 * 1024,
+  });
   const groups = JSON.parse(json);
   const packages = [];
   const licenseTexts = new Map();
@@ -251,20 +252,7 @@ function readLicenseData() {
   };
 }
 
-const command = process.argv[2] ?? "generate";
 const rendered = `${JSON.stringify(readLicenseData(), null, 2)}\n`;
-if (command === "check") {
-  const existing = existsSync(output) ? readFileSync(output, "utf8") : "";
-  if (existing !== rendered) {
-    console.error("licenses.json is stale. Run pnpm licenses:generate and commit the result.");
-    process.exitCode = 1;
-  } else {
-    console.log("License data is current and every license is allowed.");
-  }
-} else if (command === "generate") {
-  mkdirSync(dirname(output), { recursive: true });
-  writeFileSync(output, rendered);
-  console.log(`Wrote ${output}`);
-} else {
-  throw new Error("Usage: scripts/licenses.mjs [generate|check]");
-}
+mkdirSync(dirname(output), { recursive: true });
+writeFileSync(output, rendered);
+console.log(`Every license is allowed. Wrote ${output}`);

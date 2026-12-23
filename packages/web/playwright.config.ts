@@ -12,6 +12,8 @@ export default defineConfig({
   testDir: "e2e",
   // One server, one database: tests run one at a time so timing-sensitive flows stay deterministic.
   workers: 1,
+  // Lets CI split single tests, not whole files, across its shards.
+  fullyParallel: true,
   timeout: 45_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? "github" : "list",

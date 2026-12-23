@@ -20,11 +20,11 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | Command | What it does |
 |---|---|
 | `pnpm local:logs` | Follows parity-stack app logs |
-| `pnpm mascot:dev` / `mascot:build` | Mascot package (`web:dev` and `web:build` build it first) |
+| `pnpm mascot:dev` / `mascot:build` | Mascot package (`web:prepare` builds it too) |
 | `pnpm db:migrate` | Applies migrations in `packages/web/drizzle` |
 | `pnpm --filter @beamling/web db:generate` | New migration file from `lib/server/schema.ts` (drizzle-kit) |
 | `pnpm --filter @beamling/web db:studio` | Drizzle Studio on `DATABASE_URL` |
-| `pnpm licenses:generate` | Regenerates the license inventory for `licenses:check` |
+| `pnpm web:prepare` | Mascot build and license inventory; needed once before `typecheck`, `lint` or a direct web build |
 
 ## Tests and checks
 
@@ -36,9 +36,9 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm --filter @beamling/mascot typecheck` | TypeScript for the mascot package |
 | `pnpm check:unused` | knip: unused files, exports and dependencies |
 | `pnpm check:dupes` | jscpd: duplicated code |
-| `pnpm licenses:check` | Licenses against the allowlist and inventory |
+| `pnpm licenses:generate` | Writes the license inventory; fails on a license outside the allowlist |
 
-CI runs these plus `pnpm audit` and Gitleaks on every pull request. Suites: [Tests](reference/tests.md).
+CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for everything but Playwright, four `e2e` machines in parallel, and `check`, the required status, which passes only if all of them do. Suites: [Tests](reference/tests.md).
 
 ## Releasing
 

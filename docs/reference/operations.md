@@ -154,10 +154,10 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
 
 ## License inventory
 
-- `scripts/licenses.mjs` reads `pnpm licenses list --prod --json`, strips local paths, evaluates SPDX expressions and writes `packages/web/lib/generated/licenses.json`.
-- Allowed: `0BSD`, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, MIT-0, OFL-1.1. Sole exception: `caniuse-lite` (CC-BY-4.0, with attribution).
+- `scripts/licenses.mjs` reads `pnpm licenses list --prod --json`, strips local paths, evaluates SPDX expressions and writes `packages/web/lib/generated/licenses.json`. The file is not committed: `pnpm web:prepare` generates it before every build, in CI and in the image.
+- Allowed: `0BSD`, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, MIT-0, OFL-1.1. Reviewed exceptions, listed on the page with their reason: `caniuse-lite` (CC-BY-4.0), `elkjs` (EPL-2.0), `robust-predicates` (Unlicense), `khroma` (MIT file, no metadata).
 - Entries keep name, versions, license, homepage and copyright/NOTICE; the page shows one full text per license.
-- `pnpm licenses:check` fails CI on a stale inventory or unreviewed license.
+- An unreviewed license fails the script, so CI and the image build fail too.
 - Sharp is excluded and Next image optimization disabled (no `next/image`), keeping LGPL libvips out of the image.
 - Beamling is MIT (root `LICENSE`, all three `package.json` files); public pages' footer says so.
 

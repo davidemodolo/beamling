@@ -149,7 +149,7 @@ Rules are in [Donations](business.md#donations-post-public-optional). On the UI 
 - States that Beamling is MIT, links the repo and `LICENSE`, then lists third-party packages. The name and logo are not licensed.
 - Links the public issue tracker.
 
-**Current checkout:** `pnpm licenses:check` enforces the allowlist in CI. 177 packages with notices and one text per license. `caniuse-lite` has a reviewed CC-BY-4.0 exception; Sharp is excluded (unused), so LGPL libvips is not shipped. No public docs/feedback repo yet.
+**Current checkout:** `pnpm licenses:generate` enforces the allowlist in every build. Packages with notices and one text per license. `caniuse-lite` has a reviewed CC-BY-4.0 exception; Sharp is excluded (unused), so LGPL libvips is not shipped. No public docs/feedback repo yet.
 
 **Consent and the popup**
 
