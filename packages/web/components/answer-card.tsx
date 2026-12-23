@@ -239,7 +239,6 @@ export const AnswerCard = memo(function AnswerCard({
           <Mascot
             ref={mascotRef}
             state={writing ? "writing" : message.status === "error" ? "error" : message.status === "stopped" ? "stopped" : "done"}
-            beams={false}
             label=""
             style={{ width: 22 }}
           />

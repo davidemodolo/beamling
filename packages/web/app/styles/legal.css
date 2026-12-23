@@ -1,42 +1,29 @@
 /* ---------- share / legal ---------- */
 
-.legal-shell {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-}
-.legal-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--line);
-}
 .legal {
   width: min(720px, 100%);
   margin: 0 auto;
-  padding: 48px 24px 100px;
-}
-.legal h1 {
-  font-size: 34px;
-  letter-spacing: -0.03em;
-  font-weight: 600;
-  margin-bottom: 8px;
+  padding: 40px 24px 120px;
 }
 .legal .updated {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
   margin-bottom: 30px;
 }
-.legal h2 {
-  font-size: 17px;
-  font-weight: 600;
-  margin: 30px 0 8px;
+.site .legal :is(h2, h3) {
+  margin: 38px 0 10px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.site .legal p {
+  text-wrap: pretty;
 }
 .legal p,
 .legal li {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1.7;
 }
 .legal ul {
@@ -60,20 +47,20 @@
   gap: 16px;
   flex-wrap: wrap;
   padding: 18px 24px;
-  border-top: 1px solid var(--line);
-  color: var(--muted-2);
-  font-family: var(--font-code);
-  font-size: 10px;
+  background: var(--ink);
+  color: #a9d8bf;
+  font-size: 14.5px;
 }
 .legal-foot nav {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
 .legal-foot a {
-  color: var(--muted);
+  color: inherit;
 }
 .legal-foot a:hover {
-  color: var(--text);
+  color: #fff;
 }
 /* A link inside running text must be distinguishable without colour. */
 .legal-foot > span a {
@@ -85,7 +72,7 @@
 .license-count {
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 400;
   margin-left: 4px;
 }
@@ -107,25 +94,27 @@
 .license-name {
   color: var(--text);
   font-family: var(--font-code);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .license-version {
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 10.5px;
+  font-size: 12.5px;
 }
 .license-item-head a {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .license-notice {
   white-space: pre-line;
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.6;
   margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 .license-text {
   border: 1px solid var(--line);
@@ -136,7 +125,7 @@
 .license-text summary {
   cursor: pointer;
   color: var(--text);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 .license-text pre {
   max-height: 360px;
@@ -144,7 +133,7 @@
   margin-top: 12px;
   color: var(--muted);
   font-family: var(--font-code);
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -157,7 +146,7 @@
 .legal table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .legal th,
 .legal td {
@@ -174,6 +163,6 @@
 .legal code {
   color: var(--text);
   font-family: var(--font-code);
-  font-size: 11.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }

@@ -3,11 +3,16 @@
 .sources-pane {
   min-width: 0;
   border-left: 1px solid var(--line);
-  background: color-mix(in oklab, var(--surface) 55%, transparent);
-  display: flex;
-  flex-direction: column;
+  background: var(--surface-2);
   min-height: 0;
   overflow: hidden;
+}
+/* Fixed width: the panel is uncovered while it opens, its cards never reflow. */
+.sources-pane-inner {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--side-open) - 1px);
+  height: 100%;
 }
 .sources-head {
   display: flex;
@@ -18,7 +23,7 @@
   flex: none;
 }
 .sources-head h2 {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 650;
   letter-spacing: 0.02em;
   display: flex;
@@ -35,7 +40,7 @@
   background: var(--raised);
   color: var(--muted);
   font-family: var(--font-code);
-  font-size: 10px;
+  font-size: 12.5px;
 }
 .sources-head .spacer {
   flex: 1;
@@ -62,8 +67,8 @@
   background: var(--surface);
 }
 .source-card.is-active {
-  border-color: color-mix(in oklab, var(--beam) 62%, var(--line));
-  background: color-mix(in oklab, var(--beam) 6%, var(--surface));
+  border-color: color-mix(in oklab, var(--brand-text) 62%, var(--line));
+  background: color-mix(in oklab, var(--brand) 6%, var(--surface));
 }
 .source-top {
   display: flex;
@@ -80,20 +85,20 @@
   border-radius: 5px;
   background: var(--raised);
   border: 1px solid var(--line);
-  color: var(--beam-soft);
+  color: var(--brand-text);
   font-family: var(--font-code);
-  font-size: 9px;
+  font-size: 12.5px;
   font-weight: 600;
   text-transform: uppercase;
 }
 .source-num {
   font-family: var(--font-code);
-  font-size: 9.5px;
-  color: var(--beam);
+  font-size: 12.5px;
+  color: var(--brand-text);
   flex: none;
 }
 .source-domain {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -111,7 +116,7 @@
 }
 .source-title {
   margin-top: 6px;
-  font-size: 12.4px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text);
@@ -122,7 +127,7 @@
 }
 .source-snippet {
   margin-top: 4px;
-  font-size: 11.3px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
   display: -webkit-box;
@@ -135,14 +140,14 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--muted-2);
 }
 .sources-empty {
   padding: 22px 14px;
   text-align: center;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .sources-empty .mark {
@@ -155,7 +160,7 @@
   border-top: 1px solid var(--line);
   padding: 10px 14px;
   color: var(--muted-2);
-  font-size: 10.5px;
+  font-size: 12.5px;
   display: flex;
   align-items: center;
   gap: 6px;

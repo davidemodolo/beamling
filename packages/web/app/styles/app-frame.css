@@ -19,7 +19,7 @@
 }
 .service-notice {
   padding: 9px 16px;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.45;
   color: var(--text);
   background: color-mix(in oklab, var(--warning) 18%, var(--bg));
@@ -38,20 +38,20 @@
 
 .main-pane {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100%;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
+  height: 60px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in oklab, var(--bg) 80%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   z-index: 20;
   flex: none;
 }
@@ -61,7 +61,7 @@
 }
 .topbar-title strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,7 +69,10 @@
 }
 .topbar-title span {
   display: block;
-  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .topbar-actions {
@@ -86,7 +89,7 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 650;
   overflow: hidden;
 }
@@ -104,21 +107,39 @@
   background: transparent;
 }
 
+/* The thread and the composer share one column; a side panel, when open, runs beside both. */
 .chat-layout {
+  --side: 0px;
+  --side-open: 360px;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 0;
-  transition: grid-template-columns 0.22s ease;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  grid-template-rows: minmax(0, 1fr);
+  transition: grid-template-columns 0.24s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 .chat-layout.with-sources {
-  grid-template-columns: minmax(0, 1fr) 352px;
+  --side: var(--side-open);
+}
+.chat-column {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .thread-scroll {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-bottom: 140px;
+}
+/* The empty screen fills the pane, so the bulb can stand near the composer. */
+.thread:has(.thread-empty) {
+  min-height: 100%;
+  display: grid;
+  padding-bottom: 22px;
 }
 .thread {
   width: min(780px, 100%);
@@ -131,35 +152,67 @@
   margin-bottom: 22px;
 }
 .thread-empty {
-  min-height: calc(100dvh - 300px);
-  display: grid;
-  place-items: center;
+  min-height: 100%;
+  display: flex;
   text-align: center;
-  padding: 24px 0;
+  padding: 24px 0 0;
 }
-.empty-hero {
-  display: grid;
-  justify-items: center;
-  gap: 0;
-  max-width: 560px;
+.sea {
+  display: block;
+  width: 100%;
 }
+/* Behind the composer too, to the bottom of the window. The new-question screen only: answers are read on a calm ground. */
+.thread-sea {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 0;
+  height: min(56vh, 500px);
+}
+/* The bulb stands on the sea, between the title and the composer. */
 .empty-mascot {
-  width: min(300px, 66vw);
+  margin-top: auto;
 }
 .empty-hero h1 {
-  margin-top: 4px;
-  font-size: clamp(26px, 4vw, 38px);
+  margin-top: auto;
+}
+.thread-empty > .empty-hero {
+  position: relative;
+  z-index: 1;
+}
+.empty-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-mascot {
+  width: 118px;
+}
+.empty-hero h1 {
+  font-size: clamp(32px, 4.4vw, 50px);
   line-height: 1.14;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 .empty-hero h1 em {
   font-style: normal;
-  color: var(--beam-soft);
+  color: var(--brand-text);
+}
+.empty-hero .empty-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
 }
 .empty-hero p {
   margin-top: 12px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 17px;
   max-width: 46ch;
 }

@@ -31,6 +31,15 @@ export function stashSearchRequest(): void {
   } catch {}
 }
 
+/** Whether a question is waiting in this tab, so setup can hand over to /search. */
+export function hasStashedSearch(): boolean {
+  try {
+    return !!sessionStorage.getItem(STASH);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The pending question, read once: from the fragment (`fresh`, it came with this navigation) or
  * from the tab's stash after signing in. Both are cleared.

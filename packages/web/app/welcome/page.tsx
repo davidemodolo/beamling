@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LegalFooter } from "@/components/legal-footer";
+import { OnboardShell } from "@/components/onboard-shell";
 import { TermsAcceptance } from "@/components/terms-acceptance";
-import { Wordmark } from "@/components/wordmark";
 import { LEGAL_LAST_UPDATED, LEGAL_VERSION, MINIMUM_AGE } from "@/lib/legal";
 import { getCurrentUser } from "@/lib/server/session";
 
@@ -18,14 +17,12 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (user.termsVersion === LEGAL_VERSION) redirect(next);
   const updated = user.termsVersion !== null;
+  // A new account sees setup once, right after accepting; it can skip it.
+  const after = updated ? next : "/onboarding";
   return (
-    <div className="onboard-shell">
-      <header className="onboard-top">
-        <Wordmark />
-      </header>
-      <main className="onboard-main">
+    <OnboardShell footer>
         <section className="onboard-step" aria-labelledby="welcome-title">
-          <span className="badge badge-beam" style={{ width: "fit-content" }}>
+          <span className="badge badge-brand" style={{ width: "fit-content" }}>
             {updated ? "Updated terms" : "Before you start"}
           </span>
           <h1 id="welcome-title">{updated ? "Our terms have changed." : "A few things to agree on."}</h1>
@@ -39,14 +36,12 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             <li>You are responsible for your provider keys, their terms and what they charge.</li>
             <li>Your data is encrypted; export or delete it any time.</li>
           </ul>
-          <TermsAcceptance version={LEGAL_VERSION} next={next} minimumAge={MINIMUM_AGE} />
+          <TermsAcceptance version={LEGAL_VERSION} next={after} minimumAge={MINIMUM_AGE} />
           <p className="hint">
             Don&apos;t want to continue? You can <Link href="/contact">contact us</Link>, or sign out; accounts that never
             accept are deleted after seven days.
           </p>
         </section>
-      </main>
-      <LegalFooter />
-    </div>
+    </OnboardShell>
   );
 }

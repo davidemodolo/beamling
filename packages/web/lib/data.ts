@@ -6,7 +6,6 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultSearchProvider: DEFAULT_SEARCH_PROVIDER,
   defaultMode: "quick",
   analyticsOptOut: false,
-  beamLight: false,
   instructions: "",
 };
 

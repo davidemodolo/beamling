@@ -162,25 +162,6 @@ test("links in the question are read and cited as sources", async ({ page }) => 
   await expect(answer.locator(".trace-list li").first()).toContainText("read");
 });
 
-test("the mascot's light on the answer is off until turned on in Settings", async ({ page }) => {
-  await connectKeys(page.request);
-  await page.goto("/");
-  await ask(page, "No light [fixture:visuals]");
-  await expect(page.locator(".working")).toBeVisible();
-  await expect(answers(page).last().locator(".answer-footer")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".beam-lamp")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("dialog", { name: "Settings" }).getByRole("tab", { name: "Account" }).click();
-  const saved = page.waitForResponse((response) => response.url().endsWith("/api/settings") && response.ok());
-  await page.getByRole("checkbox", { name: /Beamling lights the answer/ }).check();
-  await saved;
-  await page.keyboard.press("Escape");
-  await ask(page, "With light [fixture:visuals]");
-  await expect(page.locator(".working.with-light")).toBeVisible();
-  await expect(page.locator(".beam-lamp")).toBeAttached();
-});
-
 test("switching conversations mid-answer keeps each answer in its own conversation", async ({ page }) => {
   await connectKeys(page.request);
   const other = await createConversation(page.request);
@@ -261,6 +242,8 @@ test("a reload mid-answer shows the stored outcome, not a blank answer", async (
 test("a failure before anything is stored can be retried as a new question", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");
+  // The page must have loaded with the keys: without them it asks for one instead of sending.
+  await page.waitForLoadState("networkidle");
   await removeKeys(page.request);
   await ask(page, "No keys yet");
   const failed = answers(page).last();
@@ -275,6 +258,8 @@ test("a failure before anything is stored can be retried as a new question", asy
 test("a new question clears an earlier failure that never reached the server", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");
+  // The page must have loaded with the keys: without them it asks for one instead of sending.
+  await page.waitForLoadState("networkidle");
   await removeKeys(page.request);
   await ask(page, "Before keys");
   await expect(answers(page).last()).toContainText("Key needed");

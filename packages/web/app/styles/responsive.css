@@ -4,8 +4,8 @@
   .app-shell {
     grid-template-columns: 240px minmax(0, 1fr);
   }
-  .chat-layout.with-sources {
-    grid-template-columns: minmax(0, 1fr) 320px;
+  .chat-layout {
+    --side-open: 320px;
   }
 }
 
@@ -47,6 +47,9 @@
   .composer {
     position: relative;
   }
+  .onboard-main {
+    padding: 26px 20px 24px;
+  }
   /* Menus span the composer: a wrapped pill near either edge would push its menu off screen. */
   .composer-tools,
   .composer-picker {
@@ -65,13 +68,16 @@
     padding: 0 10px;
   }
   .topbar-title strong {
-    font-size: 12.5px;
+    font-size: 14px;
   }
-  .empty-mascot {
-    width: min(240px, 64vw);
-  }
-  .message-user .bubble {
+  .bubble-row {
     max-width: 92%;
+  }
+  .working {
+    flex-wrap: wrap;
+  }
+  .working-actions {
+    width: 100%;
   }
 }
 

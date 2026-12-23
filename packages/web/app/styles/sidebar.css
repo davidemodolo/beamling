@@ -4,9 +4,21 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: color-mix(in oklab, var(--surface) 78%, transparent);
-  border-right: 1px solid var(--line);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.wordmark-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 36px;
 }
 .sidebar-top {
   display: flex;
@@ -27,8 +39,8 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: color-mix(in oklab, var(--beam) 16%, transparent);
-  color: var(--beam-soft);
+  background: color-mix(in oklab, var(--brand) 16%, transparent);
+  color: var(--brand-text);
 }
 .sidebar-search-wrap {
   padding: 0 12px 6px;
@@ -45,7 +57,7 @@
   color: var(--muted-2);
 }
 .sidebar-search:focus-within {
-  border-color: color-mix(in oklab, var(--beam) 45%, var(--line));
+  border-color: color-mix(in oklab, var(--brand-text) 45%, var(--line));
   color: var(--muted);
 }
 .sidebar-search > svg {
@@ -60,7 +72,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .sidebar-search input::placeholder {
   color: var(--muted-2);
@@ -86,7 +98,7 @@
 .sidebar-search-note {
   margin: 6px 2px 0;
   color: var(--muted-2);
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.4;
 }
 .sidebar-scroll {
@@ -98,7 +110,7 @@
 .history-group {
   margin: 12px 0 4px;
   padding: 0 8px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -114,7 +126,7 @@
   margin: 1px 0;
   border-radius: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14.5px;
   transition: background 0.14s ease, color 0.14s ease;
 }
 .history-item:hover {
@@ -133,7 +145,7 @@
   bottom: 9px;
   width: 2px;
   border-radius: 2px;
-  background: var(--beam);
+  background: var(--brand);
 }
 .history-item .history-title {
   flex: 1;
@@ -147,7 +159,7 @@
   flex: none;
   place-items: center;
   width: 12px;
-  color: var(--beam-soft);
+  color: var(--brand-text);
 }
 .history-item.is-pinned .history-title {
   color: var(--text);
@@ -178,7 +190,7 @@
   color: var(--text);
 }
 .history-actions button:first-child:hover {
-  color: var(--beam-soft);
+  color: var(--brand-text);
 }
 @media (hover: none) {
   .history-actions {
@@ -191,12 +203,12 @@
 .history-empty {
   padding: 16px 10px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .history-retention {
   margin: 14px 10px 6px;
   color: var(--muted-2);
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 .history-retention.warn {
@@ -227,7 +239,7 @@
   padding: 0 9px;
   border-radius: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 .side-link:hover {
   background: var(--hover);
@@ -243,7 +255,7 @@
   padding: 2px 9px 4px;
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 9.5px;
+  font-size: 12.5px;
   letter-spacing: 0.03em;
 }
 
@@ -266,7 +278,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .sidebar-error button {
   justify-self: start;
@@ -314,7 +326,7 @@
   min-width: 0;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
   cursor: pointer;
 }
@@ -333,7 +345,7 @@
 .history-check input,
 .history-select-all input {
   flex: none;
-  accent-color: var(--beam);
+  accent-color: var(--brand-text);
 }
 .history-item.is-selected {
   background: var(--active);

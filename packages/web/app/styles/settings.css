@@ -14,12 +14,12 @@
   border-bottom: 1px solid var(--line);
 }
 .settings-card-head h2 {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 650;
   flex: 1;
 }
 .settings-card-head p {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--muted);
   margin-top: 3px;
 }
@@ -52,11 +52,11 @@
   min-width: 0;
 }
 .setting-row .row-title {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .setting-row .row-hint {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -115,13 +115,13 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 .key-main span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--muted);
   font-family: var(--font-code);
 }
@@ -146,7 +146,7 @@
 }
 .limits h2 {
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -156,7 +156,7 @@
 .limits-rules {
   margin: 0;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.6;
   padding-left: 18px;
   list-style: disc;
@@ -175,16 +175,16 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 12px;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .limit-meter-head span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .limit-meter p {
   margin: 8px 0 0;
   color: var(--muted-2);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .limit-bar {
   height: 6px;
@@ -218,7 +218,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--muted);
 }
 .storage-chats-head span {
@@ -242,7 +242,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .storage-chats-list li + li {
   border-top: 1px solid var(--line);
@@ -254,7 +254,7 @@
 .storage-chats-foot input {
   flex: none;
   margin-top: 3px;
-  accent-color: var(--beam);
+  accent-color: var(--brand-text);
 }
 .storage-chats-list li > div {
   display: grid;
@@ -267,14 +267,14 @@
   white-space: nowrap;
 }
 .storage-chats-list a:hover {
-  color: var(--beam);
+  color: var(--brand-text);
 }
 .storage-chats-list a svg {
-  color: var(--beam-soft);
+  color: var(--brand-text);
 }
 .storage-chats-list span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .storage-chats-foot {
   display: flex;
@@ -287,7 +287,7 @@
 .storage-chats-empty,
 .storage-chats-error {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .storage-chats-error {
@@ -327,7 +327,7 @@
 .choice-list legend,
 .choice-cards > legend {
   padding: 4px 8px 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -348,14 +348,14 @@
   gap: 10px;
   padding: 8px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14.5px;
   cursor: pointer;
 }
 .choice:hover {
   background: var(--surface-2);
 }
 .choice input {
-  accent-color: var(--beam);
+  accent-color: var(--brand-text);
   margin: 0;
 }
 .choice:has(input:disabled) {
@@ -380,11 +380,11 @@
   gap: 2px;
 }
 .choice-head strong {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 .choice-head small {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--muted);
 }

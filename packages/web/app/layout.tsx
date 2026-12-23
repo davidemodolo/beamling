@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Gabarito, JetBrains_Mono } from "next/font/google";
 import { connection } from "next/server";
 import { ServiceWorker } from "@/components/service-worker";
 import { appUrl } from "@/lib/server/env";
@@ -22,9 +22,9 @@ import "./styles/motion.css";
 import "./styles/responsive.css";
 import "./styles/print.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+const gabarito = Gabarito({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-gabarito",
   display: "swap",
   fallback: ["system-ui", "Segoe UI", "sans-serif"],
 });
@@ -40,14 +40,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(appUrl()),
     title: {
-      default: "Beamling · a little light on every answer",
+      default: "Beamling · answers you can check",
       template: "%s · Beamling",
     },
     description:
       "An answer engine on your own keys. Every claim links to its source.",
     applicationName: "Beamling",
     openGraph: {
-      title: "Beamling · a little light on every answer",
+      title: "Beamling · answers you can check",
       description: "Your keys. Your models. Clear answers with sources you can inspect.",
       type: "website",
       url: "/",
@@ -59,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       apple: "/apple-touch-icon.png",
     },
-    appleWebApp: { capable: true, title: "Beamling", statusBarStyle: "black" },
+    appleWebApp: { capable: true, title: "Beamling", statusBarStyle: "default" },
     formatDetection: { telephone: false },
   };
 }
@@ -68,14 +68,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0C0C0D",
+  themeColor: "#5EE6A0",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Every page renders per request so Next.js can put the CSP nonce from proxy.ts on its scripts.
   await connection();
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={`${gabarito.variable} ${jetbrains.variable}`}>
       <head>
         <link rel="search" type="application/opensearchdescription+xml" title="Beamling" href="/opensearch.xml" />
       </head>

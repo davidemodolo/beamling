@@ -16,7 +16,7 @@ export function DeleteAccount({ onError }: { onError: (message: string) => void 
     setPending(true);
     try {
       await deleteAccount();
-      // A full load: `/` now renders the landing page, not the cached app.
+      // A full load: `/` now renders the public home, not the cached app.
       window.location.replace("/");
     } catch (cause) {
       onError(errorMessage(cause, "Could not delete the account"));

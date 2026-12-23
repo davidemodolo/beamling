@@ -112,7 +112,7 @@ Re-check APIs and pricing before implementing or publishing cost estimates. Vali
 
 ### D. Naming and domain status (checked 2026-10-19; re-check before purchase)
 
-Primary domain: `beamling.app`. The code derives the metadata base and landing demo host from `APP_URL` (`https://beamling.app` in production).
+Primary domain: `beamling.app`. The code derives the metadata base from `APP_URL` (`https://beamling.app` in production).
 
 | Domain | Status |
 |---|---|

@@ -84,7 +84,7 @@ function SourceList({ sources, active, loading, onSelect }: SourceListProps) {
     return (
       <div className="sources-empty">
         <div className="mark" aria-hidden="true">
-          <Mascot state="empty" beams={false} label="" style={{ width: 64 }} />
+          <Mascot state="empty" label="" style={{ width: 64 }} />
         </div>
         <p>Sources appear here as soon as the search returns.</p>
       </div>
@@ -142,14 +142,16 @@ function SourcesHeader({
   );
 }
 
-export function SourcesPanel({ sources, active, loading, onSelect, provider, onClose, lit }: SourcesPanelProps & { lit?: boolean }) {
+export function SourcesPanel({ sources, active, loading, onSelect, provider, onClose, lit, open }: SourcesPanelProps & { lit?: boolean; open: boolean }) {
   return (
-    <aside className={`sources-pane${lit ? " just-lit" : ""}`} id="sources-pane" aria-label="Sources">
+    <aside className={`sources-pane${lit ? " just-lit" : ""}`} id="sources-pane" aria-label="Sources" inert={!open}>
+      <div className="sources-pane-inner">
       <SourcesHeader count={sources.length} provider={provider} onClose={onClose} closeLabel="Hide sources" />
       <SourceList sources={sources} active={active} loading={loading} onSelect={onSelect} />
       <div className="sources-foot">
         <Icon name="shield" size={12} />
         Retrieved with your {provider} key
+      </div>
       </div>
     </aside>
   );

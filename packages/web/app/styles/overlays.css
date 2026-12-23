@@ -69,7 +69,7 @@
   border-bottom: 1px solid var(--line);
 }
 .dialog-head h2 {
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 650;
   flex: 1;
 }
@@ -97,7 +97,7 @@
   background: var(--raised);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--text);
   animation: toast-in 0.2s ease both;
 }

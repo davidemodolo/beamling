@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalFooter } from "@/components/legal-footer";
-import { Wordmark } from "@/components/wordmark";
+import { OnboardShell } from "@/components/onboard-shell";
 import { redirect } from "next/navigation";
 import { getPublicShutdown } from "@/lib/server/repo";
 import { getCurrentUser } from "@/lib/server/session";
@@ -17,14 +16,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const shutdown = await getPublicShutdown().catch(() => null);
   const closed = isClosed(shutdown);
   return (
-    <div className="onboard-shell">
-      <header className="onboard-top">
-        <Wordmark />
-      </header>
-      <main className="onboard-main">
+    <OnboardShell footer>
         <section className="onboard-step" aria-labelledby="login-title">
-          <span className="badge badge-beam" style={{ width: "fit-content" }}>Sign in</span>
-          <h1 id="login-title">A little light on every answer.</h1>
+          <span className="badge badge-brand" style={{ width: "fit-content" }}>Sign in</span>
+          <h1 id="login-title">Sign in to ask.</h1>
           <p className="lead">
             Beamling keeps your keys and conversations behind a Google account. No passwords, no newsletters,
             no guest workspaces.
@@ -64,8 +59,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Link href="/contact">Contact us</Link>.
           </p>
         </section>
-      </main>
-      <LegalFooter />
-    </div>
+    </OnboardShell>
   );
 }

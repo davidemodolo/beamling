@@ -43,4 +43,4 @@ playwright-report/
 
 # Documentation site
 .venv-docs/
-site/
+/site/

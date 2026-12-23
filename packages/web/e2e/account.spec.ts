@@ -1,17 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { AUTHOR_NAME, AUTHOR_URL } from "../lib/legal";
+import { AUTHOR_NAME, AUTHOR_URL, SOURCE_URL } from "../lib/legal";
 import {
+  ask,
+  composer,
   connectKeys,
   KILL_SWITCH_SECRET,
   signIn,
   watchConsole,
 } from "./helpers";
 
-test("the free setup connects OpenRouter and Brave, then setup is skipped", async ({ page }) => {
+test("the free setup connects OpenRouter and Brave, then setup is over", async ({ page }) => {
   const problems = watchConsole(page);
   await signIn(page.request);
   await page.goto("/");
+  await page.getByRole("link", { name: "Finish setup" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByRole("button", { name: /Quick setup/ }).click();
   await expect(page.getByRole("heading", { name: "Connect OpenRouter" })).toBeVisible();
@@ -27,7 +30,6 @@ test("the free setup connects OpenRouter and Brave, then setup is skipped", asyn
     defaultSearchProvider: "brave",
     defaultMode: "quick",
     analyticsOptOut: false,
-    beamLight: false,
     instructions: "",
   });
   expect(state.credentials.find((credential: { provider: string }) => credential.provider === "brave").plan).toBe("free");
@@ -65,8 +67,7 @@ test("a saved model key skips to the search step", async ({ page }) => {
   await signIn(page.request);
   const saved = await page.request.post("/api/credentials", { data: { provider: "openrouter", key: "test-openrouter-key" } });
   expect(saved.status()).toBe(201);
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.goto("/onboarding");
   await expect(page.getByRole("heading", { name: "Choose your search provider" })).toBeVisible();
   await expect(page.locator("#llm-key")).toHaveCount(0);
   await page.locator("#search-provider").selectOption("tavily");
@@ -91,12 +92,11 @@ test("keys saved for other providers are used without asking for Brave", async (
   await expect(page.getByRole("button", { name: /^Search provider:/ })).toHaveText(/Tavily/);
 });
 
-test("/ is the landing page signed out and the app signed in", async ({ page }) => {
+test("/ is the public home signed out and the app signed in", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: /Get started/ })).toHaveAttribute("href", "/login");
-  await expect(nav.getByRole("link", { name: "Sign in" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Get in touch" })).toHaveAttribute("href", AUTHOR_URL);
+  await expect(page.getByRole("link", { name: "Star us on GitHub" })).toHaveAttribute("href", SOURCE_URL);
   await expect(page.locator("footer").getByRole("link", { name: AUTHOR_NAME })).toHaveAttribute("href", AUTHOR_URL);
   await connectKeys(page.request);
   await page.goto("/");
@@ -146,6 +146,7 @@ test("the generated license page and public legal footer resolve", async ({ page
   expect(await page.locator(".license-item").count()).toBeGreaterThan(100);
   await expect(page.getByText("caniuse-lite", { exact: true })).toBeVisible();
 
+  await page.goto("/login");
   const hrefs = await page.locator(".legal-foot nav a").evaluateAll((links) =>
     links.map((link) => (link as HTMLAnchorElement).getAttribute("href")).filter(Boolean),
   );
@@ -169,10 +170,32 @@ test("a new account accepts the terms before reaching the app", async ({ page })
   await expect(accept).toBeDisabled();
   await page.getByLabel(/I accept the Terms/).check();
   await accept.click();
-  // No keys yet: the app sends the new account on to setup.
+  // A new account sees setup once, and can skip it.
   await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Finish setup" })).toBeVisible();
   await page.goto("/welcome");
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("without keys a question opens the missing key's settings and stays in the composer", async ({ page }) => {
+  await signIn(page.request);
+  await page.goto("/");
+  await ask(page, "Can I keep this?");
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await expect(dialog.getByRole("tab", { name: "Models" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(composer(page)).toHaveValue("Can I keep this?");
+
+  // With a model key only, the search key is the missing one.
+  await page.request.post("/api/credentials", { data: { provider: "openrouter", key: "test-openrouter-key" } });
+  await page.reload();
+  await ask(page, "And now?");
+  await expect(dialog.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(composer(page)).toHaveValue("And now?");
 });
 
 test("personal instructions are saved, kept after a reload and cleared", async ({ page }) => {
@@ -243,7 +266,7 @@ test("/welcome has no CSP violations or serious accessibility issues", async ({ 
   expect(serious.map((violation) => violation.id)).toEqual([]);
 });
 
-for (const path of ["/", "/app", "/limits", "/onboarding", "/privacy", "/terms", "/licenses", "/cookies", "/subprocessors", "/security", "/status", "/contact"]) {
+for (const path of ["/", "/app", "/limits", "/onboarding", "/features", "/how-it-works", "/faq", "/login", "/privacy", "/terms", "/licenses", "/cookies", "/subprocessors", "/security", "/status", "/contact"]) {
   test(`${path} has no CSP violations or serious accessibility issues`, async ({ page }) => {
     const problems = watchConsole(page);
     if (path === "/app" || path === "/limits") await connectKeys(page.request);
@@ -251,6 +274,10 @@ for (const path of ["/", "/app", "/limits", "/onboarding", "/privacy", "/terms",
     // "/app" is `/` signed in.
     await page.goto(path === "/app" ? "/" : path);
     await page.waitForLoadState("networkidle");
+    // Sections further down wait dimmed: light them all before checking contrast.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(page.locator(":is(.row, .small):not(.in)")).toHaveCount(0);
+    await page.waitForTimeout(800);
     expect(problems).toEqual([]);
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations

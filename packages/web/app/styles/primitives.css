@@ -5,14 +5,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 10px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 13.5px;
-  font-weight: 550;
-  letter-spacing: 0.005em;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
   user-select: none;
@@ -28,12 +27,12 @@
 }
 
 .btn-primary {
-  background: var(--beam);
-  border-color: var(--beam);
-  color: var(--beam-ink);
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
 }
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.04);
+  background: var(--solid-hover);
 }
 
 .btn-secondary {
@@ -65,13 +64,13 @@
 .btn-sm {
   height: 30px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 14px;
   border-radius: 8px;
 }
 .btn-lg {
   height: 46px;
   padding: 0 20px;
-  font-size: 14.5px;
+  font-size: 16.5px;
   border-radius: 12px;
 }
 .btn-icon {
@@ -95,15 +94,15 @@
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 550;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.badge-beam {
-  color: var(--beam-soft);
-  border-color: color-mix(in oklab, var(--beam) 30%, transparent);
-  background: color-mix(in oklab, var(--beam) 8%, transparent);
+.badge-brand {
+  color: var(--brand-text);
+  border-color: color-mix(in oklab, var(--brand-text) 30%, transparent);
+  background: color-mix(in oklab, var(--brand) 8%, transparent);
 }
 .badge-success {
   color: var(--success);
@@ -117,7 +116,7 @@
 }
 .badge-mono {
   font-family: var(--font-code);
-  font-size: 10.5px;
+  font-size: 12.5px;
   letter-spacing: 0;
 }
 

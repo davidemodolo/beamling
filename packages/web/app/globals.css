@@ -1,50 +1,92 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-ink: var(--ink);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-raised: var(--raised);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-beam: var(--beam);
-  --color-beam-soft: var(--beam-soft);
-  --color-accent: var(--accent);
+  --color-brand: var(--brand);
   --color-fg: var(--text);
   --color-muted: var(--muted);
   --color-success: var(--success);
   --color-danger: var(--error);
   --font-sans: var(--font-ui);
   --font-mono: var(--font-code);
-  --radius-card: 16px;
+  --radius-card: 18px;
 }
 
 :root {
-  --ink: #0c0c0d;
-  --bg: #0c0c0d;
-  --surface: #151516;
-  --surface-2: #1a1a1c;
-  --raised: #1f1f21;
-  --line: #2a2a2d;
-  --line-strong: #3c3c40;
-  --text: #f4f1ea;
-  --muted: #a3a3a7;
-  --muted-2: #87878c;
-  --beam: #ffc86b;
-  --beam-soft: #ffe3b0;
-  --beam-ink: #2a1b00;
-  --accent: #6ee7f9;
-  --success: #4ade80;
-  --error: #f87171;
-  --warning: #fbbf24;
-  --overlay: rgba(5, 5, 6, 0.7);
-  --hover: rgba(255, 255, 255, 0.055);
-  --active: rgba(255, 255, 255, 0.085);
-  --shadow: 0 30px 90px -30px rgba(0, 0, 0, 0.85);
-  --font-ui: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --brand: #5ee6a0;
+  --brand-text: #0b6b3f;
+  --ink: #04210f;
+  --on-ink: #eafff3;
+  /* Primary buttons, and the edge of the block-like cards. */
+  --solid: var(--ink);
+  --on-solid: var(--on-ink);
+  --solid-hover: #0d4527;
+  --edge: var(--ink);
+  --edge-deep: var(--ink);
+
+  --bg: #f3fcf7;
+  --surface: #ffffff;
+  --surface-2: #e9f9f0;
+  --raised: #dff6e9;
+  --field: #ffffff;
+  --line: #cde8d9;
+  --line-strong: #93c2aa;
+  --text: #04210f;
+  --muted: #33594a;
+  --muted-2: #4b6e5f;
+  --accent: #0b6b3f;
+  --success: #0b6b3f;
+  --error: #b3261e;
+  --warning: #8a5a00;
+  --overlay: rgba(4, 33, 15, 0.45);
+  --hover: rgba(4, 33, 15, 0.06);
+  --active: rgba(4, 33, 15, 0.1);
+  --shadow: 0 24px 60px -24px rgba(4, 33, 15, 0.45);
+  --font-ui: var(--font-gabarito), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-code: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius: 12px;
-  color-scheme: dark;
+  --radius: 14px;
+  color-scheme: light;
+}
+
+/* The app is dark, the public site and print are light. The sidebar is a shade deeper than the app. */
+@media screen {
+  :root:not(:has(.site)) {
+    --brand-text: #8ff2bf;
+    --solid: #5ee6a0;
+    --on-solid: #04210f;
+    --solid-hover: #8ff2bf;
+    --edge: #5ee6a0;
+    --edge-deep: #17804f;
+
+    --bg: #06180f;
+    --surface: #0b2517;
+    --surface-2: #0f2f1e;
+    --raised: #174029;
+    --field: #0b2517;
+    --line: #1b4630;
+    --line-strong: #33755a;
+    --text: #eafff3;
+    --muted: #a9d8bf;
+    --muted-2: #8dc0a6;
+    --accent: #8ff2bf;
+    --success: #5ee6a0;
+    --error: #ff9d94;
+    --warning: #ffd27a;
+    --overlay: rgba(1, 10, 5, 0.66);
+    --hover: rgba(234, 255, 243, 0.07);
+    --active: rgba(234, 255, 243, 0.13);
+    --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+  .sidebar,
+  .drawer {
+    --bg: #04120a;
+    --surface: #04120a;
+  }
 }
 
 * {
@@ -54,6 +96,10 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+}
+
+/* Pages scroll in the window; the app scrolls inside its panes and must not reserve a gutter. */
+html:not(:has(.app-shell)) {
   scrollbar-gutter: stable;
 }
 
@@ -63,15 +109,15 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--beam);
-  color: var(--beam-ink);
+  background: var(--brand);
+  color: var(--ink);
 }
 
 a {
@@ -92,7 +138,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 6px;
 }

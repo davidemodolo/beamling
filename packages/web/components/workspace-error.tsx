@@ -20,7 +20,7 @@ export function WorkspaceError({ message }: { message: string }) {
     <div role="alert" style={{ padding: "60px 16px", textAlign: "center", margin: "0 auto" }}>
       <div className="sources-empty" style={{ padding: 0 }}>
         <div className="mark" style={{ width: 90 }}>
-          <Mascot state="error" beams={false} label="" style={{ width: 90 }} />
+          <Mascot state="error" label="" style={{ width: 90 }} />
         </div>
         <h1 style={{ color: "var(--text)", fontSize: 22, marginBottom: 6 }}>Could not load your workspace</h1>
         <p style={{ marginBottom: 18 }}>{message}</p>

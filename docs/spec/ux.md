@@ -6,12 +6,13 @@
 
 | Route | Purpose |
 |---|---|
-| `/` | Signed out: landing page with features, setup path, privacy and FAQ. Signed in: the app, or setup if keys are missing. Only signing out shows the landing page again |
-| `/onboarding` | Free path or own providers, then model key and search key |
+| `/` | Signed out: the public home. Signed in: the app, with or without keys. Only signing out shows the home again |
+| `/features`, `/how-it-works`, `/faq` | Public site pages |
+| `/onboarding` | Free path or own providers, then model key and search key; optional |
 | `/chat/:id` | A conversation with paginated history; signed-in only |
 | `/limits` | The account's usage and the limits that apply |
 | `/search` | Browser address-bar entry (`/search#q=…`, via `/opensearch.xml`); opens a new question |
-| `/login` | Google-only sign-in; then `/onboarding` or `/` |
+| `/login` | Google-only sign-in; then `/` (new accounts see `/onboarding` once) |
 | `/welcome` | Terms and 18+ confirmation; shown again when terms change |
 | `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact`, `/status` | Legal/status pages; legal review pending |
 | `/licenses` | MIT statement and generated third-party inventory |
@@ -24,7 +25,7 @@
 | `/support` | Optional donation page, outbound Tipeee/PayPal links |
 | `/supporters` | Opt-in donor list |
 
-Landing, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses. Docs and support links are target.
+Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses. Docs and support links are target.
 
 ## Layout
 
@@ -63,10 +64,10 @@ Landing, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookie
 
 | State | UI | Beamling |
 |---|---|---|
-| Queued | Input locked, skeleton shimmer | Curious; thinking; beams on |
-| Searching | "Searching with {provider}", real Deep progress | Focused; searchlight sweep; beams on |
-| Reading | Source skeletons | Focused; reading saccades; beams on |
-| Writing | Streaming text, blinking cursor | Neutral; typing flickers; beams off |
+| Queued | Input locked, skeleton shimmer | Curious; thinking |
+| Searching | "Searching with {provider}", real Deep progress | Focused; looks around |
+| Reading | Source skeletons | Focused; reads line by line |
+| Writing | Streaming text, blinking cursor | Neutral; small nods |
 | Done | Full answer, stable citations | Happy, idle |
 | Stopped | Partial text, "Stopped" marker, "Ask again" (new answer, no resume) | Sleepy, idle |
 | No sources | Insufficient-sources notice, no invented answer | Confused, idle |
@@ -79,11 +80,11 @@ Landing, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookie
 - Stages change only on server `stage`/`progress` events. No fake timers, percentages or delays.
 - `searching` shows the provider and, in Deep, `completed / total`. A sub-query only if user-safe; never hidden reasoning.
 - `reading` starts when results arrive and are being assembled; skeletons resolve on `sources`.
-- `writing` starts on the first `delta`; beams stop before it.
+- `writing` starts on the first `delta`.
 - New source: `pulse(0.25)`; valid citation: `pulse()`. No layout shift.
 - One mascot engine per answer; never unmount between stages.
 - Compositor animation where possible; never block SSE parsing, rendering or scrolling.
-- `prefers-reduced-motion`: same labels, expressions and beams; no eye motion, pulses or shimmer. Nothing conveyed by motion alone.
+- `prefers-reduced-motion`: same labels, expressions; no eye motion, pulses or shimmer. Nothing conveyed by motion alone.
 - Mascot is `aria-hidden`; the stage label goes to the polite live region, throttled.
 - A stream ending without `done` goes to `error` or `stopped`; never animate forever.
 
@@ -144,7 +145,7 @@ Rules are in [Donations](business.md#donations-post-public-optional). On the UI 
 
 - `/licenses` is generated from the production dependency graph: package, version, license, repository, notices.
 - Allowlist: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, OFL-1.1. GPL, AGPL, SSPL and unknown fail CI until reviewed.
-- Include Inter and JetBrains Mono OFL notices and Apache NOTICE files.
+- Include Gabarito and JetBrains Mono OFL notices and Apache NOTICE files.
 - States that Beamling is MIT, links the repo and `LICENSE`, then lists third-party packages. The name and logo are not licensed.
 - Links the public issue tracker.
 

@@ -3,7 +3,6 @@
 .composer-wrap {
   flex: none;
   padding: 10px 24px max(14px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, var(--bg) 34%);
   position: relative;
   z-index: 15;
 }
@@ -11,13 +10,13 @@
   width: min(780px, 100%);
   margin: 0 auto;
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 17px;
-  transition: border-color 0.18s ease;
+  border: 2px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--edge-deep);
 }
 .composer:focus-within {
-  border-color: color-mix(in oklab, var(--beam) 46%, var(--line));
-  box-shadow: none;
+  outline: 4px solid color-mix(in oklab, var(--brand) 28%, transparent);
+  outline-offset: 0;
 }
 .composer-row {
   display: flex;
@@ -34,7 +33,7 @@
   border: 0;
   outline: 0;
   padding: 6px 0 4px;
-  font-size: 14.5px;
+  font-size: 16.5px;
   line-height: 1.5;
   color: var(--text);
 }
@@ -54,13 +53,13 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 9px;
-  border: 1px solid var(--beam);
-  background: var(--beam);
-  color: var(--beam-ink);
+  border-radius: 11px;
+  border: 1px solid var(--solid);
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .send:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background: var(--solid-hover);
 }
 .send:disabled {
   opacity: 0.4;
@@ -71,15 +70,21 @@
   border-color: var(--line-strong);
   color: var(--text);
 }
+.send.stop:hover:not(:disabled) {
+  background: var(--line);
+}
 .composer-hint {
-  width: min(780px, 100%);
-  margin: 7px auto 0;
+  width: fit-content;
+  max-width: min(780px, 100%);
+  margin: 14px auto 0;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--bg) 86%, transparent);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   color: var(--muted-2);
-  font-size: 10.8px;
+  font-size: 12.5px;
   padding: 0 4px;
 }
 .composer-picker {
@@ -98,7 +103,7 @@
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -143,7 +148,7 @@
 .composer-picker-group {
   padding: 7px 9px 3px;
   color: var(--muted-2);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -155,7 +160,7 @@
   padding: 7px 9px;
   border-radius: 8px;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -164,11 +169,11 @@
 }
 .composer-picker-option[aria-selected="true"] > svg {
   margin-left: auto;
-  color: var(--beam);
+  color: var(--brand-text);
 }
 .composer-picker-note {
   color: var(--muted-2);
-  font-size: 11px;
+  font-size: 12.5px;
 }
 .composer-picker-button.is-compact {
   width: 26px;
@@ -177,9 +182,9 @@
 }
 .composer-picker-button.is-set {
   max-width: 150px;
-  color: var(--beam);
-  border-color: color-mix(in oklab, var(--beam) 40%, var(--line));
-  background: color-mix(in oklab, var(--beam) 8%, var(--surface));
+  color: var(--brand-text);
+  border-color: color-mix(in oklab, var(--brand-text) 40%, var(--line));
+  background: color-mix(in oklab, var(--brand) 8%, var(--surface));
 }
 /* The panel anchors to the tools row, so it stays over the composer wherever the pill wraps. */
 .scope-picker {
@@ -205,7 +210,7 @@
   margin-bottom: 6px;
   padding: 0;
   color: var(--muted-2);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -232,19 +237,19 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .scope-chip:hover span {
   color: var(--text);
   border-color: var(--line-strong);
 }
 .scope-chip input:checked + span {
-  color: var(--beam);
-  border-color: color-mix(in oklab, var(--beam) 50%, var(--line));
-  background: color-mix(in oklab, var(--beam) 10%, transparent);
+  color: var(--brand-text);
+  border-color: color-mix(in oklab, var(--brand-text) 50%, var(--line));
+  background: color-mix(in oklab, var(--brand) 10%, transparent);
 }
 .scope-chip input:focus-visible + span {
-  outline: 2px solid var(--beam);
+  outline: 2px solid var(--brand-text);
   outline-offset: 2px;
 }
 .scope-sites {
@@ -269,7 +274,7 @@
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .scope-sites-row input:focus-visible {
   border-color: var(--line-strong);
@@ -278,13 +283,13 @@
 .scope-sites-error {
   margin-top: 4px;
   color: var(--error);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* ---------- attached images ---------- */
 
 .composer.dragging {
-  border-color: var(--beam);
+  border-color: var(--brand-text);
   border-style: dashed;
 }
 .attach {
@@ -356,7 +361,7 @@
   border: 1px solid var(--line);
   background: var(--raised);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .composer-file {
   position: relative;
@@ -391,13 +396,13 @@
   margin: 0;
   padding: 10px 14px 0;
   color: var(--warning);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .composer-warning-action {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--beam);
+  color: var(--brand-text);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -452,7 +457,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  max-width: 100%;
+  /* The limit sits here, not on the bubble: a percentage of a shrink-wrapped row breaks short words. */
+  max-width: 82%;
 }
 .bubble-row .bubble {
   min-width: 0;
@@ -478,7 +484,7 @@
   background: var(--raised);
   color: var(--text);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 16.5px;
   line-height: 1.55;
 }
 .bubble-edit-actions {
@@ -527,7 +533,7 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;

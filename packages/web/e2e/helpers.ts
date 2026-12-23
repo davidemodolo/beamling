@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { expect, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 
 export const KILL_SWITCH_SECRET = "e2e-kill-switch-secret-0000000000000000";
@@ -13,8 +14,11 @@ export async function signIn(request: APIRequestContext, options: { pendingTerms
 export async function connectKeys(request: APIRequestContext): Promise<void> {
   await signIn(request);
   expect((await request.get("/api/state")).ok()).toBe(true);
+  // Key checks are limited per address: each test is a visitor of its own.
+  const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
   for (const provider of ["openrouter", "brave"]) {
     const response = await request.post("/api/credentials", {
+      headers: { "x-forwarded-for": address },
       data: {
         provider,
         key: `test-${provider}-key`,

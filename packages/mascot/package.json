@@ -1,8 +1,8 @@
 {
   "name": "@beamling/mascot",
-  "version": "0.18.5",
+  "version": "0.19.0",
   "license": "MIT",
-  "description": "Beamling's mascot: two eyes made of light, casting beams shaped like themselves.",
+  "description": "Beamling's mascot: an upside-down light bulb that reacts to each answer.",
   "type": "module",
   "sideEffects": [
     "./dist/define.js",
