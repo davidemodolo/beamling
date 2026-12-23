@@ -4,6 +4,7 @@ import { DEFAULT_SCOPE, fitScope, focusChoices, normalizeSite, questionSites, sc
 import { braveQuery } from "../../lib/server/providers/brave";
 import { searchQuery as deepSeekQuery } from "../../lib/server/providers/deepseek";
 import { searchExa } from "../../lib/server/providers/exa";
+import { FOCUS_SITES } from "../../lib/server/providers/scope";
 import { searchTavily } from "../../lib/server/providers/tavily";
 import { scopeNote } from "../../lib/server/prompts";
 import { jsonResponse, mockFetch } from "../helpers";
@@ -88,6 +89,6 @@ test("Tavily and Exa use their own domain and category fields", async (t) => {
   assert.equal(bodies[2].category, "publication");
   assert.equal(bodies[2].includeDomains, undefined);
   assert.equal(bodies[3].category, undefined);
-  assert.ok((bodies[3].includeDomains as string[]).includes("reddit.com"));
+  assert.deepEqual(bodies[3].includeDomains, FOCUS_SITES.discussions);
   assert.deepEqual(bodies[4].includeDomains, ["arxiv.org"]);
 });
