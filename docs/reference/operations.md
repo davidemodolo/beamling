@@ -83,7 +83,7 @@ One-time switch of production from the owner to `beamling_app`, after the releas
 - `/api/health`: readiness cached 60 seconds when healthy, five when not: `select 1`, `beamling_migrations` table, KMS wrap/unwrap. Also carries a due [cleanup](conversations.md#cleanup).
   - Healthy: 200 `{ "ok": true, "database": "up", "schema": "up", "kms": "up", "version": "<version>", "commit": "...", "builtAt": "..." }`.
   - Unhealthy: 503, failing component `down`, no error details.
-- Both unauthenticated with `Cache-Control: no-store`. `/status` shows the same state.
+- Both unauthenticated with `Cache-Control: no-store`.
 - On `SIGTERM`/`SIGINT` with `NEXT_MANUAL_SIG_HANDLE` set: set a shutdown flag, reject new `/api/chat`, abort active chats (including late registrations), wait up to 8 seconds for outcomes, mark leftovers interrupted, close the pool, exit.
 - Grace period: 15 s in Docker Compose, 10 s on Cloud Run.
 
@@ -117,7 +117,7 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
   - Request-based billing, startup CPU boost, 1 vCPU, 1 GiB.
   - 40 concurrent requests per instance (`PLATFORM_CONNECTION_LIMIT=40`), 420 s timeout (Deeper's 360 s plus storing).
   - Startup and liveness probes on `/api/live`.
-  - Non-secret config, including `LEGAL_ENTITY`, `LEGAL_CONTACT_EMAIL`, `LEGAL_BACKUP_RETENTION_DAYS=1`.
+  - Non-secret config, including `LEGAL_ENTITY`, `LEGAL_CONTACT_EMAIL`, `LEGAL_INFO_EMAIL`, `LEGAL_BACKUP_RETENTION_DAYS=1`.
   - The deploy job fills `${IMAGE}` and `${OIDC_CLIENT_ID}` (variable).
 - **Deploy order:** on a new version tag with repository variable `GCP_DEPLOY_ENABLED=true`, the `deploy` job (environment `production`):
   1. renders both manifests;
@@ -177,7 +177,7 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
 
 ## Incident runbook
 
-- **Sign-in outage:** check `/status`, the OIDC issuer and Google OAuth client. Failures at `/api/auth/login` redirect to `/login?error=auth_unavailable`; the cause is in the request log by `requestId`.
+- **Sign-in outage:** check `/api/health`, the OIDC issuer and Google OAuth client. Failures at `/api/auth/login` redirect to `/login?error=auth_unavailable`; the cause is in the request log by `requestId`.
 - **Answer outage:** check `/api/health` and the `answer_failed` rate by code. Use the kill switch for provider-wide failure.
 - **KMS or schema down:** health 503 with that component `down`. Don't bypass readiness or the migration checksum; restore the key/version or add a migration.
 - **Database pressure:** check active streams in `/api/internal/metrics`, pool size, Cloud Run concurrency and instances. Keep `MAX_CONCURRENT_CHATS` below `PLATFORM_CONNECTION_LIMIT`.

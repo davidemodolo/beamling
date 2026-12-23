@@ -14,7 +14,7 @@
 | `/search` | Browser address-bar entry (`/search#q=…`, via `/opensearch.xml`); opens a new question |
 | `/login` | Google-only sign-in; then `/` (new accounts see `/onboarding` once) |
 | `/welcome` | Terms and 18+ confirmation; shown again when terms change |
-| `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact`, `/status` | Legal/status pages; legal review pending |
+| `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact` | Legal pages; legal review pending |
 | `/licenses` | MIT statement and generated third-party inventory |
 | `/.well-known/security.txt` | RFC 9116 contact |
 
@@ -25,7 +25,7 @@
 | `/support` | Optional donation page, outbound Tipeee/PayPal links |
 | `/supporters` | Opt-in donor list |
 
-Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses. Docs and support links are target.
+Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookies, Data processors, Security, Contact, Licenses. Docs and support links are target.
 
 ## Layout
 
@@ -56,7 +56,7 @@ Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Co
 - **ModelBadge:** selected model, plus resolved model and upstream provider when different.
 - **UsageLine:** per answer: tokens in/out, reported generation cost, estimated search cost, search count, latency. No session meter.
 - **KeyCard:** last four, status dot, last validation, revalidate/replace/delete.
-- **ModelPicker:** styled listbox in the composer with every catalog model grouped by provider; providers without a key are marked. No search or prices.
+- **ModelPicker:** styled listbox in the composer's Options panel with every catalog model grouped by provider; providers without a key are marked. No search or prices.
 - **WorkingBeamling:** animated mascot with the real stage label and progress; the only progress indicator.
 - **EmptyState:** mascot, headline, composer prompt.
 
@@ -110,11 +110,11 @@ The "welcome page" is the public marketing page at `/` (distinct from the `/welc
 
 **Welcome page**
 
-- Primary CTA "Get started"; copy never states provider plans, limits or privacy as facts; secondary "How it works", "Docs", "Status".
+- Primary CTA "Get started"; copy never states provider plans, limits or privacy as facts; secondary "How it works", "Docs".
 - Plainly explain: BYOK (OpenRouter or DeepSeek, plus Brave/Tavily/Exa/DeepSeek search), keys encrypted at rest, questions go to the selected providers, not end-to-end encrypted, free alpha.
 - No fake testimonials, counts, benchmarks, "private" claims, unpermitted logos or autoplay video.
 - Short "What Beamling is not": not a lawyer or doctor, not a search index.
-- Footer on every public page: Privacy, Terms, Cookies, Licenses, Subprocessors, Security, Contact/Abuse, Support, Status, Docs, Report an issue.
+- Footer on every public page: Privacy, Terms, Cookies, Licenses, Subprocessors, Security, Contact/Abuse, Support, Docs, Report an issue.
 - `/welcome` requires 18+ confirmation and Terms/Privacy acceptance via two unticked checkboxes; no pre-checked marketing consent. Implemented.
 
 Content order:

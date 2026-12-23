@@ -20,7 +20,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
   - Acceptance: `GET /api/account/export` returns account, settings, credential metadata, sessions and decrypted conversations with sources, never keys or tokens; opting out stops new events and queues erasure of past ones.
 - **FR-73 (P0):** The cleanup job deletes accounts unused for 24 months, and accounts that never accepted the terms after 7 days, with all data. Implemented.
 - **FR-75 (P0):** The operator can close the service with ≥ 14 days' notice. Accounts are told by email and in the UI, can sign in and export until the date, then are deleted. Implemented.
-  - Acceptance: `POST /api/internal/shutdown` (`KILL_SWITCH_SECRET`) refuses < 14 days and email notice without SMTP (`MAIL_NOT_CONFIGURED`). One English plain-text notice per account, resumed after restarts, re-sent on reschedule. While scheduled, sign-ups get `SERVICE_CLOSING` and the app, `/login`, `/status` show the date. Afterwards sign-in returns `SERVICE_CLOSED` and cleanup deletes every account via normal deletion. Cancelling restores normal operation. Destroying the KMS key then makes backups unreadable.
+  - Acceptance: `POST /api/internal/shutdown` (`KILL_SWITCH_SECRET`) refuses < 14 days and email notice without SMTP (`MAIL_NOT_CONFIGURED`). One English plain-text notice per account, resumed after restarts, re-sent on reschedule. While scheduled, sign-ups get `SERVICE_CLOSING` and the app and `/login` show the date. Afterwards sign-in returns `SERVICE_CLOSED` and cleanup deletes every account via normal deletion. Cancelling restores normal operation. Destroying the KMS key then makes backups unreadable.
 - **FR-60 (P0):** Each account has its own workspace data key; all content is AES-256-GCM encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise reveals only the metadata listed in [Workspace data encryption](keys.md#workspace-data-encryption). Implemented.
   - Acceptance: a raw `pg_dump` contains no question, answer or source plaintext; another account's ciphertext can't be decrypted; the master key is never in the database; deletion removes the wrapped key.
 - **FR-51 (P0):** Users choose the search provider per answer (Brave, Tavily, Exa or DeepSeek); it is stored and shown with the answer.
@@ -122,7 +122,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 
 ## Public pages, legal and licenses
 
-- **FR-54 (P0):** Welcome page and footer link Privacy, Terms, Cookie Policy, Open-source licenses, Subprocessors, Security, Contact/Abuse, Support, Status, Docs and the issue tracker.
+- **FR-54 (P0):** Welcome page and footer link Privacy, Terms, Cookie Policy, Open-source licenses, Subprocessors, Security, Contact/Abuse, Support, Docs and the issue tracker.
   - Acceptance: every public page has them; CI link check passes.
 - **FR-55 (P0):** `/licenses` is generated from production dependencies with notices; CI fails on disallowed or unknown licenses.
 - **FR-56 (P0):** Nothing non-essential loads before consent. If needed, a CMP blocks it, with Reject all as prominent as Accept all, no cookie wall, no pre-ticked boxes.
@@ -142,4 +142,4 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
   - Limits stated plainly: not E2E, because the operator's server must decrypt the key to call the provider.
   - Acceptance: every claim has a working permalink; plain-language review; limits stated, no E2E claim (FR-57).
 
-**Current checkout:** `/licenses` (MIT statement plus generated inventory, CI allowlist), shared footer (Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses, MIT notice), `/contact`, `/cookies`, `/subprocessors`, `/security`, `/status`, `/.well-known/security.txt`. Legal review and public docs/support pages remain target.
+**Current checkout:** `/licenses` (MIT statement plus generated inventory, CI allowlist), shared footer (Privacy, Terms, Cookies, Data processors, Security, Contact, Licenses, MIT notice), `/contact`, `/cookies`, `/subprocessors`, `/security`, `/.well-known/security.txt`. Legal review and public docs/support pages remain target.

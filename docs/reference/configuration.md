@@ -65,6 +65,7 @@ Configuration is environment variables only.
 | `SIGNUP_MODE` | `open`, `allowlist` or `paused`; default `open` outside production, `allowlist` in production. |
 | `SIGNUP_ALLOWED_EMAILS` | Comma-separated exact addresses (allowlist mode). |
 | `SIGNUP_ALLOWED_EMAIL_DOMAINS` | Comma-separated domain suffixes; an empty allowlist admits nobody. |
+| `LEGAL_INFO_EMAIL` | Address for general questions on `/contact`; default `LEGAL_CONTACT_EMAIL`. |
 | `LEGAL_VAT_ID` | VAT or company registration, shown next to the operator. |
 | `LEGAL_LOG_RETENTION_DAYS` | `30`; log retention stated in the privacy notice. |
 | `LEGAL_BACKUP_RETENTION_DAYS` | `7`; backup retention stated in the privacy notice. |
