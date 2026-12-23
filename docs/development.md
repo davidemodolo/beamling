@@ -38,7 +38,7 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm check:dupes` | jscpd: duplicated code |
 | `pnpm licenses:generate` | Writes the license inventory; fails on a license outside the allowlist |
 
-CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for everything but Playwright, four `e2e` shards in parallel, and `check`, the required status, which passes only if all of them do. Suites: [Tests](reference/tests.md).
+CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for everything but Playwright, four `e2e` machines in parallel, and `check`, the required status, which passes only if all of them do. Suites: [Tests](reference/tests.md).
 
 ## Releasing
 
