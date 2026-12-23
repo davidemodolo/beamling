@@ -19,7 +19,11 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Safari's engine for the layout only. It needs system libraries, so it is opt-in outside CI.
+    ...(process.env.CI || process.env.E2E_WEBKIT ? [{ name: "webkit", testMatch: "layout.spec.ts", use: { ...devices["Desktop Safari"] } }] : []),
+  ],
   webServer: {
     command: `next start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
