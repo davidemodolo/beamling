@@ -1,247 +1,100 @@
-import { centroid, eyeOutline, type BeamShape, type EyeShape, type Vec } from "./geometry.js";
+import { clamp, type Pose } from "./pose.js";
 
 /**
- * Beamling floats inside an imaginary room (a box) seen through a perspective
- * camera. No light is simulated: each eye's outline is pushed through 3D space
- * and projected, and the light is the flat shape it sweeps.
- *
- * World units are eye radii: X right, Y up, Z towards the viewer; the face is
- * at the origin. Both eyes look at one point (at rest, the camera). Each eye
- * faces its line of sight and light leaves it perpendicularly, as one ray per
- * outline point, widening with distance, until it meets the floor, a wall or
- * the ceiling, or leaves through the open front of the box, towards the viewer.
+ * An upside-down bulb: it stands on its round glass and wears its screw as a cap.
+ * The glass has the three flat tones of the site's blocks (top, left, right).
  */
+const VIEWBOX = "20 8 160 184";
+const GLASS = "M100 184C58 184 36 154 36 119 36 91 56 78 71 60H129C144 78 164 91 164 119 164 154 142 184 100 184Z";
+const CAP =
+  `<g transform="rotate(7 100 56)"><path d="M74 32V58C74 76 126 76 126 58V32Z" fill="#17804f"/><path d="M100 32V71.5C116 71 126 66 126 58V32Z" fill="#0f5632"/>` +
+  `<path d="M74 44C74 61 126 61 126 44M74 56C74 73 126 73 126 56" fill="none" stroke="#6aa68a" stroke-width="4.5"/><ellipse cx="100" cy="32" rx="26" ry="11" fill="#2a9a62"/>` +
+  `<path d="M90 24V31C90 36 110 36 110 31V24Z" fill="#0f5632"/><ellipse cx="100" cy="24" rx="10" ry="4.5" fill="#6aa68a"/></g>`;
+const COIL =
+  "M" +
+  Array.from({ length: 121 }, (_, i) => {
+    const t = i / 120;
+    const a = t * Math.PI * 6;
+    return `${(57 + 86 * t + 15 * Math.sin(a)).toFixed(1)} ${(86 + 22 * Math.cos(a)).toFixed(1)}`;
+  }).join("L");
 
-const PX = 20; // pixels per world unit at Z = 0
-const CX = 160;
-const CY = 72; // screen y of the eyes
-const CAMERA_Z = 16;
-const CAMERA_Y = 1.2; // the camera looks slightly down on Beamling
-const EYE_X = 1.8; // half distance between the eyes
-const PIVOT_Z = -2.2; // centre of the (invisible) head
-const YAW = Math.PI / 2; // full gaze turns the head 90°: facing a side wall
-const PITCH = 1.4; // and nearly straight down at the floor
-const ROOM = { x: 7, floor: -4.5, ceiling: 4.5, back: -9, front: 9 };
+type Rgb = readonly [number, number, number];
+const LIT: readonly Rgb[] = [[255, 255, 255], [226, 252, 238], [150, 224, 187]];
+const DARK: readonly Rgb[] = [[30, 52, 42], [18, 36, 28], [10, 24, 17]];
+const GLOW: Rgb = [214, 255, 233];
+const INK = "#07150e";
+const MINT = "#5ee6a0";
+const mix = (a: Rgb, b: Rgb, k: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`;
 
-const VIEWBOX_FULL = "0 0 320 230";
-/** Crop around the eyes for the small "mark" variant (no beams). */
-const VIEWBOX_MARK = "66 32 188 88";
-
-export interface Frame {
-  left: EyeShape;
-  right: EyeShape;
-  beam: BeamShape;
-  /** Horizontal and vertical gaze, roughly -1..1. Positive is right and down. */
-  gazeX: number;
-  gazeY: number;
-  /** 0 = closed, 1 = open. */
-  openness: number;
-  /** Multiplier for the light intensity. */
-  brightness: number;
+function pill(x: number, y: number, w: number, h: number): string {
+  const r = Math.min(w, h);
+  const n = (v: number) => v.toFixed(2);
+  const arc = (px: number, py: number) => `A${n(r)} ${n(r)} 0 0 1 ${n(px)} ${n(py)}`;
+  return `M${n(x - w + r)} ${n(y - h)}H${n(x + w - r)}${arc(x + w, y - h + r)}V${n(y + h - r)}${arc(x + w - r, y + h)}H${n(x - w + r)}${arc(x - w, y + h - r)}V${n(y - h + r)}${arc(x - w + r, y - h)}Z`;
 }
 
-type V3 = [number, number, number];
+export interface Drawing {
+  /** Glass tones: top, left, right. */
+  glass: [string, string, string];
+  coil: string;
+  body: string;
+  eyes: [string, string];
+  ink: string;
+  /** Smiles and crosses are strokes, open eyes are filled. */
+  line: boolean;
+}
 
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: V3): V3 => {
-  const l = Math.hypot(a[0], a[1], a[2]) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
+export interface Extras {
+  /** -1..1: flattens the bulb on landing, stretches it in the air. */
+  squash?: number;
+  breath?: number;
+}
 
-function headTransform(gazeX: number, gazeY: number) {
-  const cy = Math.cos(gazeX * YAW);
-  const sy = Math.sin(gazeX * YAW);
-  const cp = Math.cos(gazeY * PITCH);
-  const sp = Math.sin(gazeY * PITCH);
-  return ([x, y, z]: V3): V3 => {
-    z -= PIVOT_Z;
-    // Pitch around X (positive looks down), then yaw around Y (positive looks right).
-    const y1 = y * cp - z * sp;
-    const z1 = y * sp + z * cp;
-    return [x * cy + z1 * sy, y1, -x * sy + z1 * cy + PIVOT_Z];
+export function drawing(p: Pose, { squash = 0, breath = 0 }: Extras = {}): Drawing {
+  const on = clamp(p.on, 0, 2);
+  const tone = (i: number) => (on <= 1 ? mix(DARK[i], LIT[i], on) : mix(LIT[i], GLOW, (on - 1) * 0.45));
+  const eye = (side: -1 | 1) => {
+    const gx = p.gx * 0.8;
+    const x = 100 + gx * 20 + side * (24 - Math.abs(gx) * 3);
+    const y = 121 + p.gy * 11;
+    const n = (v: number) => v.toFixed(2);
+    if (p.eye === "smile") return `M${n(x - 12)} ${n(y + 5)}Q${n(x)} ${n(y - 13)} ${n(x + 12)} ${n(y + 5)}`;
+    if (p.eye === "cross") return `M${n(x - 11)} ${n(y - 11)}L${n(x + 11)} ${n(y + 11)}M${n(x + 11)} ${n(y - 11)}L${n(x - 11)} ${n(y + 11)}`;
+    const size = side > 0 ? 1 - 0.32 * p.uneven : 1;
+    return pill(x, y, 9 * p.w * size, Math.max(1.8, 17 * p.h * size));
   };
-}
-
-function project([x, y, z]: V3): Vec {
-  const s = (CAMERA_Z / Math.max(CAMERA_Z - z, 0.5)) * PX;
-  return [CX + x * s, CY - CAMERA_Y * PX - (y - CAMERA_Y) * s];
-}
-
-/**
- * Fraction of `ray` (from `p`) travelled before meeting a side of the box. The
- * open front counts as a side too: every ray then ends on the box, so the patch
- * where the light lands never folds over itself as seen from the camera.
- */
-function reach(p: V3, ray: V3): number {
-  let t = Infinity;
-  for (const axis of [0, 1, 2] as const) {
-    const v = ray[axis];
-    if (Math.abs(v) < 1e-9) continue;
-    const plane = axis === 0 ? (v > 0 ? ROOM.x : -ROOM.x) : axis === 1 ? (v > 0 ? ROOM.ceiling : ROOM.floor) : v > 0 ? ROOM.front : ROOM.back;
-    t = Math.min(t, (plane - p[axis]) / v);
-  }
-  return Math.max(t, 0);
-}
-
-/** Shoelace area; its sign tells the winding. */
-function area(poly: Vec[]): number {
-  let a = 0;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] - poly[i][0]) * (poly[j][1] + poly[i][1]);
-  return a;
-}
-
-const turn = (o: Vec, a: Vec, b: Vec) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-
-/**
- * The strip one outline edge sweeps. Seen in perspective it can twist into a
- * bow-tie, whose two halves would cancel out under nonzero filling; its convex
- * outline covers the sweep instead.
- */
-function strip(a: Vec, b: Vec, c: Vec, d: Vec): Vec[] {
-  const q = [a, b, c, d];
-  const signs = q.map((p, i) => Math.sign(turn(p, q[(i + 1) % 4], q[(i + 2) % 4])));
-  if (signs.every((x) => x >= 0) || signs.every((x) => x <= 0)) return q;
-  const pts = q.slice().sort((u, v) => u[0] - v[0] || u[1] - v[1]);
-  const half = (list: Vec[]) => {
-    const h: Vec[] = [];
-    for (const p of list) {
-      while (h.length >= 2 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop();
-      h.push(p);
-    }
-    h.pop();
-    return h;
-  };
-  return half(pts).concat(half(pts.slice().reverse()));
-}
-
-/**
- * One eye's light as screen polygons: the eye, where its light lands, and one
- * strip per outline edge joining the two. Their union is the exact silhouette
- * of the swept shape, notches included (a crescent stays a crescent).
- */
-function eyeLight(shape: EyeShape, beam: BeamShape, mirror: 1 | -1, f: Frame, beams: boolean): Vec[][] {
-  const outline = eyeOutline(shape);
-  if (outline.length === 0) return [];
-  const head = headTransform(f.gazeX, f.gazeY);
-  const [c0, c1] = centroid(outline);
-  const open = Math.max(f.openness, 0.001);
-
-  // The eye faces the shared gaze target; U = local +x (inward), V = local +y (down).
-  const C = head([-mirror * EYE_X + mirror * c0, -c1, 0]);
-  const D = unit(sub(head([0, CAMERA_Y, CAMERA_Z]), C));
-  const down = sub(head([0, -1, 0]), head([0, 0, 0]));
-  const V = unit(sub(down, D.map((d) => d * dot(down, D)) as V3));
-  const U = cross(V, D).map((u) => -mirror * u) as V3;
-  const grow = (beam.spread - 1) / Math.max(beam.length, 0.01);
-
-  // A point of the beam's cross-section at distance s along it.
-  const at = (x: number, y: number, s: number): V3 => {
-    const k = 1 + grow * s;
-    return [0, 1, 2].map((i) => C[i] + (U[i] * x + V[i] * y) * k + D[i] * s) as V3;
-  };
-  const local = outline.map(([x, y]) => [x - c0, (y - c1) * open] as const);
-  const near3 = local.map(([x, y]) => at(x, y, 0));
-  const near = near3.map(project);
-  if (!beams) return [near];
-
-  const far = local.map(([x, y], i) => {
-    const p = near3[i];
-    const ray = sub(at(x, y, beam.length), p);
-    const t = reach(p, ray);
-    return project([p[0] + ray[0] * t, p[1] + ray[1] * t, p[2] + ray[2] * t]);
-  });
-  const polys = [near, far];
-  for (let i = 0, j = near.length - 1; i < near.length; j = i++) polys.push(strip(near[j], near[i], far[i], far[j]));
-  return polys;
-}
-
-/** All polygons as one path. Each is wound the same way, so nonzero filling draws their union. */
-function toPath(polys: Vec[][]): string {
-  let d = "";
-  for (const poly of polys) {
-    if (poly.length < 3) continue;
-    const pts = area(poly) < 0 ? poly.slice().reverse() : poly;
-    for (let i = 0; i < pts.length; i++) d += `${i ? "L" : "M"}${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`;
-    d += "Z";
-  }
-  return d;
-}
-
-export interface ScenePaths {
-  left: string;
-  right: string;
-  /** Opacity of all the light: eyes and beams are the same light. Dim moods stay visible. */
-  opacity: number;
-}
-
-export function scenePaths(f: Frame, beams: boolean): ScenePaths {
-  const open = Math.max(0, Math.min(1, f.openness));
-  const light = Math.max(0, f.beam.intensity * f.brightness);
+  const sx = (1 - breath) * (1 + squash * 0.7);
+  const sy = (1 + breath) * (1 - squash);
   return {
-    left: toPath(eyeLight(f.left, f.beam, 1, f, beams)),
-    right: toPath(eyeLight(f.right, f.beam, -1, f, beams)),
-    opacity: Math.min(1, 0.4 + 0.6 * light) * Math.min(1, open * 1.4),
+    glass: [tone(0), tone(1), tone(2)],
+    coil: clamp(p.coil, 0, 1).toFixed(3),
+    body: `translate(100 ${(184 - p.hop * 12).toFixed(2)}) rotate(${p.tilt.toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-100 -184)`,
+    eyes: [eye(-1), eye(1)],
+    ink: on < 0.42 ? MINT : INK,
+    line: p.eye !== "pill",
   };
-}
-
-function roomEdges(): string {
-  const { x, floor, ceiling, back, front } = ROOM;
-  const corners: [number, number][] = [
-    [-x, floor],
-    [x, floor],
-    [x, ceiling],
-    [-x, ceiling],
-  ];
-  const pt = (p: Vec) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-  let d = "";
-  corners.forEach(([cx, cy], i) => {
-    const [nx, ny] = corners[(i + 1) % 4];
-    const a = pt(project([cx, cy, back]));
-    d += `M${a}L${pt(project([nx, ny, back]))}M${a}L${pt(project([cx, cy, front]))}`;
-  });
-  return d;
-}
-
-export interface SceneOptions {
-  beams: boolean;
-  room: boolean;
-  label: string;
 }
 
 /** Text safe inside SVG markup, in content or a quoted attribute. */
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const escapeXml = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/**
- * Static SVG markup; the animation engine updates the same nodes in place.
- * With beams, eye and light are one flat shape; the small mark keeps the same
- * flat fill, with no blur or glow.
- */
-export function sceneMarkup(id: string, f: Frame, o: SceneOptions): string {
-  // Library input: coerce flags so only "true"/"false" reach the markup.
-  const beams = o.beams === true;
-  const showRoom = beams && o.room === true;
-  const g = scenePaths(f, beams);
-  const paths = (part: string) => `<path data-part="${part}-l" d="${g.left}"/><path data-part="${part}-r" d="${g.right}"/>`;
-  const title = o.label ? `<title>${escapeXml(o.label)}</title>` : "";
-  const room =
-    showRoom
-      ? `<path d="${roomEdges()}" style="stroke:var(--beamling-room,rgba(244,241,234,.08));stroke-width:.6;fill:none"/>`
-      : "";
+/** Static SVG; the engine updates the same nodes in place. */
+export function sceneMarkup(id: string, pose: Pose, label: string): string {
+  const d = drawing(pose);
+  const clip = `${escapeXml(id)}-glass`;
+  const eye = (part: string, path: string) =>
+    `<path data-part="${part}" d="${path}" fill="${d.line ? "none" : d.ink}" stroke="${d.line ? d.ink : "none"}" stroke-width="7.5" stroke-linecap="round"/>`;
   return (
-    `<svg data-beamling data-beams="${beams}" data-room="${showRoom}" xmlns="http://www.w3.org/2000/svg" viewBox="${beams ? VIEWBOX_FULL : VIEWBOX_MARK}" ` +
-    `role="img"${o.label ? "" : ' aria-hidden="true"'} style="display:block;width:100%;height:auto;overflow:hidden">` +
-    title +
-    room +
-    `<g data-part="light" opacity="${g.opacity.toFixed(2)}" style="fill:var(--beamling-light,#FFD98A)">${paths("light")}</g>` +
-    `</svg>`
+    `<svg data-beamling xmlns="http://www.w3.org/2000/svg" viewBox="${VIEWBOX}" role="img"${label ? "" : ' aria-hidden="true"'} style="display:block;width:100%;height:auto;overflow:visible">` +
+    (label ? `<title>${escapeXml(label)}</title>` : "") +
+    `<defs><clipPath id="${clip}"><path d="${GLASS}"/></clipPath></defs>` +
+    `<g data-part="body" transform="${d.body}">` +
+    `<g clip-path="url(#${clip})"><path data-part="right" d="${GLASS}" fill="${d.glass[2]}"/><circle data-part="left" cx="90" cy="108" r="68" fill="${d.glass[1]}"/>` +
+    `<ellipse data-part="top" cx="82" cy="88" rx="34" ry="21" fill="${d.glass[0]}"/></g>${CAP}` +
+    `<g data-part="coil" opacity="${d.coil}" transform="translate(4 204) scale(.96 -.96)" fill="none" stroke="${MINT}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M90 149L57 108M110 149L143 108"/><path d="${COIL}"/></g>` +
+    eye("eye-l", d.eyes[0]) +
+    eye("eye-r", d.eyes[1]) +
+    `</g></svg>`
   );
 }

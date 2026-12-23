@@ -70,9 +70,9 @@ function run(steps: [AnswerState, number, string][]) {
 document.getElementById("simulate")!.addEventListener("click", () => {
   run([
     ["queued", 1200, "Queued: thinking about the question."],
-    ["searching", 3200, "Searching the web: the beams sweep like a searchlight."],
+    ["searching", 3200, "Searching the web: the eyes sweep and the coil glows."],
     ["reading", 3600, "Reading sources: short saccades along each line."],
-    ["writing", 3500, "Writing: the light flickers with each token."],
+    ["writing", 3500, "Writing: the coil flickers like keystrokes."],
     ["done", 3000, "Done: a little light on every answer."],
     ["empty", 0, "Back to idle."],
   ]);
@@ -88,7 +88,6 @@ document.getElementById("simulate-error")!.addEventListener("click", () => {
   ]);
 });
 for (const [id, attr] of [
-  ["toggle-room", "room"],
   ["toggle-pointer", "follow-pointer"],
 ] as const) {
   const b = document.getElementById(id) as HTMLButtonElement;
@@ -99,3 +98,4 @@ for (const [id, attr] of [
 }
 document.getElementById("blink")!.addEventListener("click", () => hero.mascot?.blink());
 document.getElementById("pulse")!.addEventListener("click", () => hero.mascot?.pulse(0.5));
+document.getElementById("greet")!.addEventListener("click", () => hero.mascot?.greet());

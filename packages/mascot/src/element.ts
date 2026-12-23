@@ -1,7 +1,7 @@
-import { Beamling, DEFAULTS, isActivity } from "./engine.js";
-import { isExpression } from "./expressions.js";
+import { Beamling, DEFAULTS } from "./engine.js";
+import { isActivity, isExpression } from "./expressions.js";
 
-const ATTRS = ["expression", "activity", "beams", "follow-pointer", "no-blink", "label", "room"] as const;
+const ATTRS = ["expression", "activity", "follow-pointer", "no-blink", "label"] as const;
 
 /**
  * `HTMLElement` does not exist on the server. Importing this module there is
@@ -13,7 +13,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  * `<beamling-mascot expression="happy" activity="searching" follow-pointer>`
  *
  * Framework-agnostic custom element. Size it with CSS `width`; the height
- * follows the aspect ratio. The colour comes from `--beamling-light`.
+ * follows the aspect ratio.
  */
 export class BeamlingElement extends Base {
   static observedAttributes = [...ATTRS];
@@ -23,7 +23,7 @@ export class BeamlingElement extends Base {
   constructor() {
     super();
     this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>:host{display:inline-block;width:240px;line-height:0;contain:layout paint}div{width:100%}</style><div></div>`;
+    this.root.innerHTML = `<style>:host{display:inline-block;width:240px;line-height:0;contain:layout}div{width:100%}</style><div></div>`;
   }
 
   get mascot(): Beamling | null {
@@ -55,7 +55,7 @@ export class BeamlingElement extends Base {
         this.engine.setBlinking(next === null);
         break;
       default:
-        // beams, label and room change the markup: rebuild.
+        // The label is part of the markup: rebuild.
         this.build();
     }
   }
@@ -69,11 +69,9 @@ export class BeamlingElement extends Base {
     this.engine = new Beamling(host, {
       expression: isExpression(expression) ? expression : DEFAULTS.expression,
       activity: isActivity(activity) ? activity : DEFAULTS.activity,
-      beams: this.getAttribute("beams") !== "false",
       followPointer: this.hasAttribute("follow-pointer"),
       blink: !this.hasAttribute("no-blink"),
       label: this.getAttribute("label") ?? DEFAULTS.label,
-      room: this.hasAttribute("room"),
     });
   }
 }

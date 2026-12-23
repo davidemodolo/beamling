@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, type CSSProperties, type Ref } from "react";
-import { Beamling, DEFAULTS, markup, type Activity } from "./engine.js";
-import type { Expression } from "./expressions.js";
+import { Beamling, DEFAULTS, markup } from "./engine.js";
+import type { Activity, Expression } from "./expressions.js";
 import { ANSWER_STATE_MOOD, type AnswerState } from "./states.js";
 
 export interface BeamlingHandle {
   blink(): void;
   pulse(strength?: number): void;
   lookAt(x: number, y: number, holdSeconds?: number): void;
+  /** Lights up from dark once, for a first visit. */
+  greet(): void;
+  /** Flattens (positive) or stretches (negative) the bulb during a jump. */
+  squash(amount: number): void;
 }
 
 export interface BeamlingMascotProps {
@@ -16,14 +20,11 @@ export interface BeamlingMascotProps {
   activity?: Activity;
   /** Shortcut that sets expression and activity from an answer state. Explicit props win. */
   state?: AnswerState;
-  beams?: boolean;
   followPointer?: boolean;
   blink?: boolean;
   /** Accessible name; pass "" when the mascot is decorative. */
   label?: string;
   reducedMotion?: boolean | "auto";
-  /** Draw the faint edges of the room the light lands in. */
-  room?: boolean;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<BeamlingHandle>;
@@ -37,12 +38,10 @@ export function BeamlingMascot({
   expression,
   activity,
   state,
-  beams = DEFAULTS.beams,
   followPointer = DEFAULTS.followPointer,
   blink = DEFAULTS.blink,
   label = DEFAULTS.label,
   reducedMotion = DEFAULTS.reducedMotion,
-  room = DEFAULTS.room,
   className,
   style,
   ref,
@@ -57,14 +56,14 @@ export function BeamlingMascot({
 
   // Markup only depends on structural props, so React never resets the
   // nodes the engine animates. When it is rebuilt, it starts from the
-  // expression of that render, so the new scene does not morph from a stale pose.
+  // expression of that render, so the new bulb does not morph from a stale pose.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => ({ __html: markup({ id, expression: exp, beams, label, room }) }), [id, beams, label, room]);
+  const html = useMemo(() => ({ __html: markup({ id, expression: exp, activity: act, label }) }), [id, label]);
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const b = new Beamling(el, { expression: exp, activity: act, beams, followPointer, blink, label, reducedMotion, room });
+    const b = new Beamling(el, { expression: exp, activity: act, followPointer, blink, label, reducedMotion });
     engine.current = b;
     return () => {
       b.destroy();
@@ -85,6 +84,8 @@ export function BeamlingMascot({
       blink: () => engine.current?.blink(),
       pulse: (s) => engine.current?.pulse(s),
       lookAt: (x, y, h) => engine.current?.lookAt(x, y, h),
+      greet: () => engine.current?.greet(),
+      squash: (amount) => engine.current?.squash(amount),
     }),
     [],
   );

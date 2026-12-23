@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <clipPath id="r"><rect width="64" height="64" rx="14"/></clipPath>
-    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFD98A" stop-opacity="0.75"/>
-      <stop offset="1" stop-color="#FFD98A" stop-opacity="0.12"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0C0C0D"/>
-  <g clip-path="url(#r)" fill="url(#b)">
-    <path d="M15 22h14l2.5 42H4Z"/>
-    <path d="M35 22h14L60 64H32.5Z"/>
-  </g>
-  <g fill="#FFD98A">
-    <ellipse cx="22" cy="20" rx="7" ry="6"/>
-    <ellipse cx="42" cy="20" rx="7" ry="6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#5ee6a0"/><g transform="translate(2.00 1.70) scale(0.3)"><defs><clipPath id="b-glass"><path d="M100 184C58 184 36 154 36 119 36 91 56 78 71 60H129C144 78 164 91 164 119 164 154 142 184 100 184Z"/></clipPath></defs><g><g clip-path="url(#b-glass)"><path d="M100 184C58 184 36 154 36 119 36 91 56 78 71 60H129C144 78 164 91 164 119 164 154 142 184 100 184Z" fill="rgb(150,224,187)"/><circle cx="90" cy="108" r="68" fill="rgb(226,252,238)"/><ellipse cx="82" cy="88" rx="34" ry="21" fill="rgb(255,255,255)"/></g><g transform="rotate(7 100 56)"><path d="M74 32V58C74 76 126 76 126 58V32Z" fill="#17804f"/><path d="M100 32V71.5C116 71 126 66 126 58V32Z" fill="#0f5632"/><path d="M74 44C74 61 126 61 126 44M74 56C74 73 126 73 126 56" fill="none" stroke="#6aa68a" stroke-width="4.5"/><ellipse cx="100" cy="32" rx="26" ry="11" fill="#2a9a62"/><path d="M90 24V31C90 36 110 36 110 31V24Z" fill="#0f5632"/><ellipse cx="100" cy="24" rx="10" ry="4.5" fill="#6aa68a"/></g><path d="M76.00 104.00H76.00A9.00 9.00 0 0 1 85.00 113.00V129.00A9.00 9.00 0 0 1 76.00 138.00H76.00A9.00 9.00 0 0 1 67.00 129.00V113.00A9.00 9.00 0 0 1 76.00 104.00Z" fill="#07150e" stroke="none" stroke-width="7.5" stroke-linecap="round"/><path d="M124.00 104.00H124.00A9.00 9.00 0 0 1 133.00 113.00V129.00A9.00 9.00 0 0 1 124.00 138.00H124.00A9.00 9.00 0 0 1 115.00 129.00V113.00A9.00 9.00 0 0 1 124.00 104.00Z" fill="#07150e" stroke="none" stroke-width="7.5" stroke-linecap="round"/></g></g></svg>
