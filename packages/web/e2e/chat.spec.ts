@@ -57,7 +57,19 @@ test("a different search provider can be selected for an answer", async ({ page 
   await page.goto("/");
   const panel = await openOptions(page);
   await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await expect(panel.getByRole("radio", { name: "News" })).toHaveCount(0);
   await page.getByRole("option", { name: /Tavily/ }).click();
+  // Only some providers filter news: going back to Brave drops the choice.
+  const button = page.locator(".scope-picker > button");
+  await panel.getByText("News", { exact: true }).click();
+  await expect(button).toHaveText("News");
+  await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await page.getByRole("option", { name: /Brave/ }).click();
+  await expect(button).toHaveText("Options");
+  await expect(panel.getByRole("radio", { name: "Web" })).toBeChecked();
+  await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await page.getByRole("option", { name: /Tavily/ }).click();
+  await panel.getByText("Web", { exact: true }).click();
   // Escape closes the open list first, then the panel.
   await panel.getByRole("button", { name: /^Model:/ }).click();
   await expect(page.getByRole("listbox", { name: "Model" })).toBeVisible();

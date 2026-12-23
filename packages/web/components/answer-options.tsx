@@ -3,13 +3,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ComposerPicker, modelPickerGroups, useOutsidePointer } from "./composer-picker";
 import { Icon } from "./ui/icon";
-import { SCOPE_FRESHNESS_DAYS, SEARCH_FOCUS } from "@/lib/contracts";
+import { SCOPE_FRESHNESS_DAYS } from "@/lib/contracts";
 import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import {
   DEFAULT_SCOPE,
   FOCUS_LABELS,
   FRESHNESS_LABELS,
   MAX_SCOPE_SITES,
+  focusChoices,
   isDefaultScope,
   normalizeSite,
   scopeLabel,
@@ -73,7 +74,6 @@ function ChipGroup<T extends string | number>({
   );
 }
 
-const FOCUS_OPTIONS = SEARCH_FOCUS.map((focus) => ({ value: focus, label: FOCUS_LABELS[focus] }));
 const TIME_OPTIONS = [
   { value: 0, label: "Any time" },
   ...SCOPE_FRESHNESS_DAYS.map((days) => ({ value: days as number, label: FRESHNESS_LABELS[days] })),
@@ -144,7 +144,13 @@ function OptionsPanel({
           ]}
         />
       </div>
-      <ChipGroup legend="Sources" name={`${id}-focus`} options={FOCUS_OPTIONS} value={scope.focus} onChange={(focus) => onChange({ ...scope, focus })} />
+      <ChipGroup
+        legend="Sources"
+        name={`${id}-focus`}
+        options={focusChoices(searchProvider).map((focus) => ({ value: focus, label: FOCUS_LABELS[focus] }))}
+        value={scope.focus}
+        onChange={(focus) => onChange({ ...scope, focus })}
+      />
       <ChipGroup
         legend="Time"
         name={`${id}-time`}

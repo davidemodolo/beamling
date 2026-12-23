@@ -5,7 +5,7 @@
 `POST /api/chat` validates:
 
 - `mode`: `quick`, `deep` or `deeper`. Optional `searchProvider`: `brave`, `tavily`, `exa` or `deepseek` (default: workspace default).
-- Optional `scope`: `focus` (`web`, `academic`, `discussions`, `video`, `news`), `sites` (at most 5 lower-case hostnames) and `freshnessDays` (1, 7, 31 or 365). See [Search scope](#search-scope).
+- Optional `scope`: `focus` (`web`, `academic`, `discussions`, `news`), `sites` (at most 5 lower-case hostnames) and `freshnessDays` (1, 7, 31 or 365). See [Search scope](#search-scope).
 - `question`, `retryOf`, or both. `retryOf` names the latest answer, which is replaced, and needs `conversationId`:
     - alone, it reuses the stored question (retry of a failed or stopped answer, or **Regenerate** of a complete one);
     - with `question`, it first rewrites that question (**Edit**). The attachments stay those of the stored question.
@@ -152,12 +152,13 @@ Freshness detection is lexical and multilingual: today/tonight/oggi/stasera/hoy/
 Chosen per question in the composer and not saved as a default. `site:` and `domain:` tokens in the question add their hostnames to the scope's sites (at most 5 in total). The token stays in the stored question.
 
 - Every search of the answer gets the focus, the sites and the time window. When sites are set, `site:`/`domain:` operators the model writes are removed from its queries: the filter applies them.
-- Sites, when set, are the only sites searched. Otherwise Academic, Discussions and Video use a fixed site list (`lib/server/providers/scope.ts`), except where the provider has its own category.
+- Sites, when set, are the only sites searched. Otherwise Academic and Discussions use a fixed site list (`lib/server/providers/scope.ts`), except where the provider has its own category.
+- The composer offers News only with Tavily and Exa; with another provider the focus goes back to Web (`fitScope`).
 - Planner, research agent, gap review and writer read one line stating the scope; nothing is added when the scope is the default.
 - No sources within a scope: the fixed answer says the scope may be too narrow, and the latest answer offers **Search the whole web**, which clears the scope and regenerates.
 - Stored: only the focus (`messages.search_focus`). Sites and time window are not stored; the answer log records the focus and the number of sites.
 
-| Provider | Sites | Academic | Discussions, Video | News |
+| Provider | Sites | Academic | Discussions | News |
 |---|---|---|---|---|
 | Brave | `site:a OR site:b` appended to `q` (600 characters, 75 words) | site list | site list | no filter |
 | Tavily | `include_domains` | site list | site list | `topic: "news"` |

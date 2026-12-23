@@ -24,7 +24,7 @@ import { useIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/lib/hooks/use-toast";
 import { isSearchProvider } from "@/lib/contracts";
 import { llmModelName, modelReadsImages, searchProviderName, setupState, usableProviders } from "@/lib/provider-catalog";
-import { DEFAULT_SCOPE, isDefaultScope, type SearchScope } from "@/lib/search-scope";
+import { DEFAULT_SCOPE, fitScope, isDefaultScope, type SearchScope } from "@/lib/search-scope";
 import { useAccount, useConversations, type ThreadMessage } from "@/lib/store";
 import { MODE_LABELS } from "@/lib/modes";
 import { takeSearchRequest, type SearchRequest } from "@/lib/search-request";
@@ -104,7 +104,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const mode = summary?.mode ?? draftMode ?? settings.defaultMode;
   const [draftSearchProvider, setDraftSearchProvider] = useState<SearchProvider | null>(null);
   const searchProvider = draftSearchProvider ?? settings.defaultSearchProvider;
-  const [scope, setScope] = useState<SearchScope>(DEFAULT_SCOPE);
+  const [chosenScope, setScope] = useState<SearchScope>(DEFAULT_SCOPE);
+  const scope = useMemo(() => fitScope(chosenScope, searchProvider), [chosenScope, searchProvider]);
   // Marks keyless providers in the picker only: the store can be stale, and the server answers a
   // missing key with a "Key needed" card. Only having no usable pair of keys at all stops a question here.
   const keyedProviders = useMemo(
@@ -260,9 +261,9 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       }
       const failedProvider = failed.searchProvider && isSearchProvider(failed.searchProvider) ? failed.searchProvider : searchProvider;
       setDraftSearchProvider(failedProvider);
-      if (streams.start({ conversationId: activeId, mode: failed.mode ?? mode, searchProvider: failedProvider, scope, retryOf: failed.id })) beforeStart();
+      if (streams.start({ conversationId: activeId, mode: failed.mode ?? mode, searchProvider: failedProvider, scope: fitScope(chosenScope, failedProvider), retryOf: failed.id })) beforeStart();
     },
-    [activeId, live, thread, streams, mode, searchProvider, scope, removeMessages, beforeStart],
+    [activeId, live, thread, streams, mode, searchProvider, scope, chosenScope, removeMessages, beforeStart],
   );
 
   const exchange = live || followStored ? undefined : latestExchange(messages);

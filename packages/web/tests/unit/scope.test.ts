@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_SCOPE, normalizeSite, questionSites, scopeLabel } from "../../lib/search-scope";
+import { DEFAULT_SCOPE, fitScope, focusChoices, normalizeSite, questionSites, scopeLabel } from "../../lib/search-scope";
 import { braveQuery } from "../../lib/server/providers/brave";
 import { searchQuery as deepSeekQuery } from "../../lib/server/providers/deepseek";
 import { searchExa } from "../../lib/server/providers/exa";
@@ -32,6 +32,14 @@ test("the scope pill names sites first, then time, then focus", () => {
   assert.equal(scopeLabel({ focus: "web", sites: [], freshnessDays: 7 }), "Past week");
   assert.equal(scopeLabel({ focus: "news", sites: [], freshnessDays: 1 }), "News · Past day");
   assert.equal(scopeLabel({ focus: "web", sites: ["reddit.com", "hn.com"] }), "reddit.com +1");
+});
+
+test("news is offered only by the providers that can filter it", () => {
+  for (const provider of ["tavily", "exa"] as const) assert.ok(focusChoices(provider).includes("news"), provider);
+  for (const provider of ["brave", "deepseek"] as const) assert.ok(!focusChoices(provider).includes("news"), provider);
+  const news = { focus: "news" as const, sites: ["bbc.com"], freshnessDays: 7 as const };
+  assert.equal(fitScope(news, "exa"), news);
+  assert.deepEqual(fitScope(news, "brave"), { ...news, focus: "web" });
 });
 
 test("prompts state the scope only when one is chosen", () => {
@@ -71,7 +79,7 @@ test("Tavily and Exa use their own domain and category fields", async (t) => {
   await searchTavily("tvly", "q", { count: 2, sites: ["reddit.com"] });
   await searchTavily("tvly", "q", { count: 2, focus: "news" });
   await searchExa("exa", "q", { count: 2, focus: "academic" });
-  await searchExa("exa", "q", { count: 2, focus: "video" });
+  await searchExa("exa", "q", { count: 2, focus: "discussions" });
   await searchExa("exa", "q", { count: 2, focus: "academic", sites: ["arxiv.org"] });
   assert.deepEqual(bodies[0].include_domains, ["reddit.com"]);
   assert.equal(bodies[0].topic, "general");
@@ -80,6 +88,6 @@ test("Tavily and Exa use their own domain and category fields", async (t) => {
   assert.equal(bodies[2].category, "publication");
   assert.equal(bodies[2].includeDomains, undefined);
   assert.equal(bodies[3].category, undefined);
-  assert.deepEqual(bodies[3].includeDomains, ["youtube.com", "vimeo.com"]);
+  assert.ok((bodies[3].includeDomains as string[]).includes("reddit.com"));
   assert.deepEqual(bodies[4].includeDomains, ["arxiv.org"]);
 });

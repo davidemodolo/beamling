@@ -67,7 +67,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 - **FR-46 (P0):** Progress shows only real, user-safe status (planned/executed/completed searches), never hidden reasoning.
 - **FR-68 (P0):** Deeper is an agentic loop that stops on model-judged sufficiency or budget exhaustion; no searches past budget, no tools besides `search` and `read_page`.
   - Acceptance: a visible trace per search, ≤ 60 searches, sources with stable numbers, final report uses the citation contract.
-- **FR-77 (P0):** Search scope per question: focus (Web, Academic, Discussions, Video, News), time window and up to 5 sites; not saved as a default. Implemented.
+- **FR-77 (P0):** Search scope per question: focus (Web, Academic, Discussions, News where the provider filters it), time window and up to 5 sites; not saved as a default. Implemented.
   - Acceptance: every search of the answer applies it; no sources within a scope offers **Search the whole web**.
 - **FR-78 (P0):** Regenerate or edit the latest question; the new answer replaces the old one. Any latest answer not being written qualifies. Implemented.
 - **FR-79 (P0):** Retry the latest answer with another catalog model, without changing settings; the answer stores the model it ran with. Implemented.
