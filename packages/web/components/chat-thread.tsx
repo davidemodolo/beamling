@@ -6,14 +6,15 @@ import type { BeamlingHandle } from "@beamling/mascot/react";
 import { STAGE_LABEL, type LiveAnswer } from "@/lib/answer-streams";
 import { MAX_QUESTION_CHARS } from "@/lib/legal";
 import type { Attachment } from "@/lib/attachments";
-import { useAccount, type ThreadMessage } from "@/lib/store";
 import type { ChatStage, Source } from "@/lib/types";
 import { AnswerCard, ReasoningDetails, SearchTraceDetails } from "./answer-card";
 import type { PickerGroup } from "./composer-picker";
 import { Markdown } from "./markdown";
 import { MessageImages } from "./message-images";
-import { BeamLamp } from "./chat/beam-lamp";
+import type { ThreadMessage } from "@/lib/store";
 import { Mascot } from "./mascot";
+import { APP_GROUND } from "./site/iso";
+import { Sea } from "./site/sea";
 import { SourcesButton } from "./sources";
 import { Icon } from "./ui/icon";
 
@@ -174,9 +175,6 @@ export function WorkingAnswer({
   onToggleSources: () => void;
 }) {
   const mascotRef = useRef<BeamlingHandle>(null);
-  const { beamLight } = useAccount().settings;
-  const eyesRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const hasSources = live.sources.length > 0;
   const links = useMemo(() => live.sources.map((source) => source.url), [live.sources]);
   // Deeper research can be cut short once there is something to write from.
@@ -185,7 +183,7 @@ export function WorkingAnswer({
     live.stage === "searching" &&
     !live.stopping &&
     live.searches.some((trace) => trace.status === "done" && (trace.read || (trace.results ?? 0) > 0));
-  // The search running now: the mascot turns its beam to it.
+  // The search running now: the mascot lights up once for it.
   const query = live.stage === "searching" ? live.searches.findLast((trace) => trace.status === "searching")?.query : undefined;
 
   useEffect(() => {
@@ -202,9 +200,9 @@ export function WorkingAnswer({
 
   return (
     <article className="message message-assistant">
-      <div className={`working${beamLight ? " with-light" : ""}`}>
-        <div className="working-mascot" aria-hidden="true" ref={eyesRef}>
-          <Mascot ref={mascotRef} state={live.stage} activity={live.stage === "writing" ? "writing" : "idle"} beams={false} label="" style={{ width: 56 }} />
+      <div className="working">
+        <div className="working-mascot" aria-hidden="true">
+          <Mascot ref={mascotRef} state={live.stage} label="" style={{ width: "100%" }} />
         </div>
         <div className="working-text">
           <strong>
@@ -244,10 +242,8 @@ export function WorkingAnswer({
         <SearchTraceDetails traces={live.searches} />
         <ReasoningDetails reasoning={live.reasoning} streaming links={live.sources.map((source) => source.url)} />
       </div>
-      {/* No light while the model only reasons: it lands on written words. */}
-      {live.content && beamLight ? <BeamLamp eyes={eyesRef} target={bodyRef} mascot={mascotRef} flash={live.citations} /> : null}
       {live.content ? (
-        <div className="assistant-body" ref={bodyRef}>
+        <div className="assistant-body">
           <Markdown text={live.content} citations={live.sources.length} onCitation={onCitation} streaming allowedLinks={links} sources={live.sources} documentKey={live.messageId ?? "live"} />
         </div>
       ) : (
@@ -274,7 +270,7 @@ export function NotFoundState() {
     <div style={{ paddingTop: 60, textAlign: "center" }}>
       <div className="sources-empty" style={{ padding: 0 }}>
         <div className="mark" style={{ width: 90 }}>
-          <Mascot expression="confused" beams={false} label="" style={{ width: 90 }} />
+          <Mascot expression="confused" label="" style={{ width: 90 }} />
         </div>
         <h1 style={{ color: "var(--text)", fontSize: 22, marginBottom: 6 }}>Conversation not found</h1>
         <p style={{ marginBottom: 18 }}>It may have been deleted, or it belongs to another account.</p>
@@ -305,8 +301,8 @@ export function LoadErrorState({ message, onRetry }: { message: string; onRetry:
   );
 }
 
-/** The new-question screen. `onFinishSetup` is set when a model or search key is missing. */
-export function EmptyState({ onFinishSetup, attentive = false }: { onFinishSetup?: () => void; attentive?: boolean }) {
+/** The new-question screen. `setupMissing`: there is no model key or no search key yet. */
+export function EmptyState({ setupMissing = false, attentive = false }: { setupMissing?: boolean; attentive?: boolean }) {
   const mascotRef = useRef<BeamlingHandle>(null);
   // While a question is being typed, the mascot looks down at the composer.
   useEffect(() => {
@@ -314,25 +310,23 @@ export function EmptyState({ onFinishSetup, attentive = false }: { onFinishSetup
   }, [attentive]);
   return (
     <div className="thread-empty">
+      <Sea className="thread-sea" sky={APP_GROUND} />
       <div className="empty-hero">
-        <div className="empty-mascot">
-          <Mascot ref={mascotRef} state="empty" expression={attentive ? "curious" : undefined} beams={false} followPointer label="Beamling" style={{ width: "100%" }} />
-        </div>
         <h1>
           Ask anything. <em>See the sources.</em>
         </h1>
-        <p>Every answer shows its sources.</p>
-        {onFinishSetup ? (
-          <div className="notice notice-warn" role="status">
-            <Icon name="key" size={16} />
-            <div>
-              <strong>A key is missing.</strong>{" "}
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onFinishSetup}>
-                Add a key
-              </button>
-            </div>
-          </div>
+        <p>Every claim links to the page it came from.</p>
+        {setupMissing ? (
+          <p className="empty-setup" role="status">
+            <Icon name="key" size={16} /> Asking needs your own keys.{" "}
+            <Link href="/onboarding" className="btn btn-primary btn-sm">
+              Finish setup
+            </Link>
+          </p>
         ) : null}
+        <div className="empty-mascot">
+          <Mascot ref={mascotRef} state="empty" expression={attentive ? "curious" : undefined} label="Beamling" style={{ width: "100%" }} />
+        </div>
       </div>
     </div>
   );

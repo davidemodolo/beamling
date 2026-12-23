@@ -6,7 +6,7 @@ import { getCurrentUser } from "./session";
 
 /**
  * The session user of the current request, read once per render. Null when signed out or when the
- * database is down, so `/` can still show the landing page.
+ * database is down, so `/` can still show the public home.
  */
 export const pageUser = cache(async (): Promise<SessionUser | null> => getCurrentUser({ renew: false }).catch(() => null));
 

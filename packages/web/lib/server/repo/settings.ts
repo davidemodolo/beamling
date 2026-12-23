@@ -92,7 +92,6 @@ export async function updateSettings(
         llmModel: next.llmModel,
         defaultSearchProvider: next.defaultSearchProvider,
         defaultMode: next.defaultMode,
-        beamLight: next.beamLight,
         ...(patch.instructions !== undefined
           ? { instructions: next.instructions ? await encryptText(userId, "settings", userId, "instructions", next.instructions) : null }
           : {}),

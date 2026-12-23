@@ -23,7 +23,8 @@ export function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    // Safari's engine applies it to http://localhost too, where there is no TLS to upgrade to.
+    ...(isDev || process.env.APP_URL?.startsWith("http://localhost") ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);

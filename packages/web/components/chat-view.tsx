@@ -8,6 +8,7 @@ import { useFollowStoredAnswer } from "./chat/use-follow-stored-answer";
 import { useSourcesPanel } from "./chat/use-sources-panel";
 import { useImageDraft } from "./chat/use-image-draft";
 import { useLitAnswer } from "./chat/use-lit-answer";
+import { usePresence } from "@/lib/hooks/use-presence";
 import { useThreadScroll } from "./chat/use-thread-scroll";
 import { EmptyState, LoadErrorState, NotFoundState, Thread, ThreadSkeleton, UserBubble, WorkingAnswer } from "./chat-thread";
 import { Composer } from "./composer";
@@ -82,7 +83,7 @@ function latestExchange(messages: ThreadMessage[]): { questionId: string; answer
 
 function ChatPane({ conversationId, search }: ChatViewProps) {
   const { openSidebar, openSettings } = useSidebar();
-  const { ready, error, user, settings, credentials, updateSettings } = useAccount();
+  const { ready, error, user, settings, credentials, updateSettings, refresh } = useAccount();
   const { conversations, threads, loadThread, loadEarlierMessages, createConversation, setConversationMode, removeMessages } = useConversations();
   const streams = useAnswerStreams();
   const isMobile = useIsMobile();
@@ -104,8 +105,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const [draftSearchProvider, setDraftSearchProvider] = useState<SearchProvider | null>(null);
   const searchProvider = draftSearchProvider ?? settings.defaultSearchProvider;
   const [scope, setScope] = useState<SearchScope>(DEFAULT_SCOPE);
-  // Marks keyless providers in the picker only. Sending is not blocked here: the store can be stale
-  // (a key added in another tab), and the server answers a missing key with a "Key needed" card.
+  // Marks keyless providers in the picker only: the store can be stale, and the server answers a
+  // missing key with a "Key needed" card. Only having no usable pair of keys at all stops a question here.
   const keyedProviders = useMemo(
     () => new Set(credentials.map((credential) => credential.provider)),
     [credentials],
@@ -145,6 +146,8 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const followStored = !!storedStreaming;
 
   const litId = useLitAnswer(live);
+  // The panel keeps its content while it slides shut.
+  const panelMounted = usePresence(sources.panelOpen, 260);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const creatingRef = useRef(false);
@@ -177,11 +180,24 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
     stick();
   }, [resetSources, stick]);
 
+  const setup = setupState(usableProviders(credentials));
+  const setupMissing = ready && !!user && !setup.complete;
+  /** Opens Settings on the missing key; the question stays in the composer. */
+  const askForKey = useCallback(() => {
+    openSettings(setup.hasModelKey ? "search" : "models");
+    // A key added in another tab shows up here.
+    void refresh();
+  }, [openSettings, refresh, setup.hasModelKey]);
+
   const submit = useCallback(async (asked?: SearchRequest) => {
     const question = collapseWhitespace(asked?.question ?? input);
     const askedMode = asked?.mode ?? mode;
     const { images, files } = imageDraft;
     if ((!question && !images.length && !files.length) || imageDraft.adding || live || followStored || creatingRef.current) return;
+    if (setupMissing) {
+      askForKey();
+      return;
+    }
     let id = activeId;
     if (!id) {
       creatingRef.current = true;
@@ -204,7 +220,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       imageDraft.clear();
       beforeStart();
     }
-  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, scope, showToast, streams, beforeStart]);
+  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, scope, showToast, streams, beforeStart, setupMissing, askForKey]);
 
   // A question from the address bar: fill the composer, and send it when the navigation allows.
   const searchHandled = useRef(false);
@@ -213,7 +229,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
     searchHandled.current = true;
     const pending = takeSearchRequest();
     if (!pending) return;
-    if (search.auto && pending.fresh) {
+    if (search.auto && pending.fresh && !setupMissing) {
       void submit(pending);
       return;
     }
@@ -222,7 +238,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       setInput(pending.question);
       if (pending.mode) setDraftMode(pending.mode);
     });
-  }, [search, ready, user, submit]);
+  }, [search, ready, user, submit, setupMissing]);
 
   const onRetry = useCallback(
     (messageId: string) => {
@@ -328,8 +344,6 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const notFound = !!conversationId && !loadFailed && thread?.status === "missing";
   const threadError = !!conversationId && thread?.status === "error";
   const retryId = live ? undefined : retryableId(messages);
-  // Keys deleted in Settings during this visit; opening / again goes back to setup.
-  const setupMissing = ready && !!user && !setupState(usableProviders(credentials)).complete;
 
   return (
     <main className="main-pane" id="main">
@@ -344,6 +358,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
 
       <DocumentPanelProvider value={documentPanel}>
       <div className={`chat-layout ${sources.panelOpen ? "with-sources" : ""}${doc && !isMobile ? " with-document" : ""}`}>
+        <div className="chat-column">
         <div className="thread-scroll" ref={threadRef} onScroll={onThreadScroll}>
           <p className="sr-only" aria-live="polite">
             {activeId ? streams.announcements[activeId] ?? "" : ""}
@@ -359,7 +374,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                 onRetry={() => activeId && void loadThread(activeId).catch(() => {})}
               />
             ) : messages.length === 0 && !live ? (
-              <EmptyState attentive={!!input.trim()} onFinishSetup={setupMissing ? () => openSettings(setupState(usableProviders(credentials)).hasModelKey ? "search" : "models") : undefined} />
+              <EmptyState attentive={!!input.trim()} setupMissing={setupMissing} />
             ) : (
               <>
                 {thread?.hasMore ? (
@@ -387,7 +402,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                   onRetry={onRetry}
                 />
                 {live ? (
-                  <>
+                  <div className="live-exchange">
                     {live.ask ? <UserBubble content={live.ask.text} attachments={live.ask.attachments} /> : null}
                     <WorkingAnswer
                       live={live}
@@ -399,16 +414,47 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
                       sourcesShown={sources.liveShown}
                       onToggleSources={toggleLiveSources}
                     />
-                  </>
+                  </div>
                 ) : null}
               </>
             )}
           </div>
         </div>
 
+          <Composer
+            value={input}
+            onChange={setInput}
+            onSubmit={() => void submit()}
+            onStop={stop}
+            busy={!!live || followStored}
+            stopping={!!live?.stopping}
+            disabled={!ready || loadFailed || notFound}
+            mode={mode}
+            onModeChange={(next) => {
+              if (summary) setConversationMode(summary.id, next);
+              else setDraftMode(next);
+            }}
+            searchProvider={searchProvider}
+            keyedProviders={keyedProviders}
+            onSearchProviderChange={setDraftSearchProvider}
+            scope={scope}
+            onScopeChange={setScope}
+            model={settings.llmModel}
+            modelLabel={modelName}
+            onModelChange={(next) => void updateSettings({ llmModel: next }).catch((cause) => showToast(errorMessage(cause, "Could not change model")))}
+            inputRef={inputRef}
+            attach={{
+              ...imageDraft,
+              modelReadsImages: modelReadsImages(settings.llmModel),
+              onChangeModel: () => openSettings("models"),
+            }}
+          />
+        </div>
+
         {doc && !isMobile ? <DocumentPane doc={doc} onClose={() => setOpenDoc(null)} sheet={false} /> : null}
-        {sources.panelOpen ? (
+        {panelMounted && !doc ? (
           <SourcesPanel
+            open={sources.panelOpen}
             sources={sources.sources}
             active={sources.activeSource}
             loading={sources.loading}
@@ -421,35 +467,6 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       </div>
       {doc && isMobile ? <DocumentPane doc={doc} onClose={() => setOpenDoc(null)} sheet /> : null}
       </DocumentPanelProvider>
-
-      <Composer
-        value={input}
-        onChange={setInput}
-        onSubmit={() => void submit()}
-        onStop={stop}
-        busy={!!live || followStored}
-        stopping={!!live?.stopping}
-        disabled={!ready || loadFailed || notFound}
-        mode={mode}
-        onModeChange={(next) => {
-          if (summary) setConversationMode(summary.id, next);
-          else setDraftMode(next);
-        }}
-        searchProvider={searchProvider}
-        keyedProviders={keyedProviders}
-        onSearchProviderChange={setDraftSearchProvider}
-        scope={scope}
-        onScopeChange={setScope}
-        model={settings.llmModel}
-        modelLabel={modelName}
-        onModelChange={(next) => void updateSettings({ llmModel: next }).catch((cause) => showToast(errorMessage(cause, "Could not change model")))}
-        inputRef={inputRef}
-        attach={{
-          ...imageDraft,
-          modelReadsImages: modelReadsImages(settings.llmModel),
-          onChangeModel: () => openSettings("models"),
-        }}
-      />
 
       <SourcesSheet
         open={sources.sheetOpen}

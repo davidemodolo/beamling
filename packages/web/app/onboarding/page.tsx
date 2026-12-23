@@ -6,7 +6,7 @@ import { SecretKeyInput } from "@/components/secret-key-input";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { KeyLimitFields, ValidateNowField } from "@/components/settings/key-fields";
 import { Icon } from "@/components/ui/icon";
-import { Wordmark } from "@/components/wordmark";
+import { OnboardShell } from "@/components/onboard-shell";
 import { WorkspaceError } from "@/components/workspace-error";
 import { errorMessage } from "@/lib/api";
 import { useToast } from "@/lib/hooks/use-toast";
@@ -22,6 +22,7 @@ import {
   usableProviders,
   type ProviderInfo,
 } from "@/lib/provider-catalog";
+import { hasStashedSearch } from "@/lib/search-request";
 import { useAccount } from "@/lib/store";
 import type { SearchProvider } from "@/lib/types";
 
@@ -153,9 +154,12 @@ export default function OnboardingPage() {
     }
   };
 
+  /** Into the app, with the question asked before signing in, if any. */
+  const leave = () => router.push(hasStashedSearch() ? "/search" : "/");
+
   const finish = async () => {
     await updateSettings({ llmModel, defaultSearchProvider: searchProvider });
-    router.push("/");
+    leave();
   };
 
   const submitModel = async (event: FormEvent) => {
@@ -193,32 +197,30 @@ export default function OnboardingPage() {
 
   if (error && !user) {
     return (
-      <div className="onboard-shell">
-        <header className="onboard-top">
-          <Wordmark href="/" />
-        </header>
-        <main className="onboard-main">
-          <WorkspaceError message={error} />
-        </main>
-      </div>
+      <OnboardShell>
+        <WorkspaceError message={error} />
+      </OnboardShell>
     );
   }
 
+  const skip = (
+    <button type="button" className="btn btn-secondary" onClick={leave} disabled={pending}>
+      Skip for now
+    </button>
+  );
   const busyLabel = (checking: boolean) => (checking ? "Checking the key…" : "Saving…");
 
   return (
-    <div className="onboard-shell">
-      <header className="onboard-top">
-        <Wordmark href="/" />
+    <OnboardShell
+      action={
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => void signOut()}>
           Sign out
         </button>
-      </header>
-
-      <main className="onboard-main">
+      }
+    >
         {step === "path" ? (
           <section className="onboard-step" aria-labelledby="setup-title">
-            <span className="badge badge-beam" style={{ width: "fit-content" }}>Setup</span>
+            <span className="badge badge-brand" style={{ width: "fit-content" }}>Setup</span>
             <h1 id="setup-title">How do you want to start?</h1>
             <p className="lead">Beamling runs on your own keys. They are encrypted and never shown again.</p>
             <div className="onboard-paths">
@@ -252,6 +254,8 @@ export default function OnboardingPage() {
                 </span>
               </button>
             </div>
+            <p className="hint">Just looking? Add the keys later, from Settings.</p>
+            <div>{skip}</div>
           </section>
         ) : step === "model" ? (
           <form className="onboard-step" onSubmit={(event) => void submitModel(event)} noValidate>
@@ -321,6 +325,7 @@ export default function OnboardingPage() {
               <button type="button" className="btn btn-ghost" onClick={() => go("path")} disabled={pending}>
                 Back
               </button>
+              {skip}
             </div>
           </form>
         ) : (
@@ -398,6 +403,7 @@ export default function OnboardingPage() {
               <button type="button" className="btn btn-ghost" onClick={() => go("model")} disabled={pending}>
                 Back
               </button>
+              {skip}
             </div>
           </form>
         )}
@@ -407,8 +413,7 @@ export default function OnboardingPage() {
             <DeleteAccount onError={showToast} />
           </details>
         ) : null}
-      </main>
       {toast}
-    </div>
+    </OnboardShell>
   );
 }

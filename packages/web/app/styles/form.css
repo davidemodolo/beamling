@@ -10,14 +10,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--text);
 }
 
 .hint {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.5;
 }
@@ -26,7 +26,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -42,11 +42,11 @@
 .select,
 .textarea {
   width: 100%;
-  background: var(--ink);
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--text);
   transition: border-color 0.15s ease;
 }
@@ -61,7 +61,7 @@
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: color-mix(in oklab, var(--beam) 55%, var(--line));
+  border-color: color-mix(in oklab, var(--brand-text) 55%, var(--line));
   box-shadow: none;
 }
 .input[aria-invalid="true"] {
@@ -96,7 +96,7 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  background: var(--ink);
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 9px;
 }
@@ -107,7 +107,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;

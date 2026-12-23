@@ -5,18 +5,20 @@
   flex-direction: column;
   gap: 8px;
   margin-bottom: 30px;
+}
+/* Only the exchange being written fades in: stored messages are already part of the page. */
+.live-exchange .message {
   animation: rise 0.32s ease both;
 }
 .message-user {
   align-items: flex-end;
 }
 .message-user .bubble {
-  max-width: 82%;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 16px 16px 4px 16px;
+  background: var(--brand);
+  color: var(--ink);
+  border-radius: 18px 18px 5px 18px;
   padding: 11px 15px;
-  font-size: 14.5px;
+  font-size: 16.5px;
   line-height: 1.55;
 }
 .message-assistant {
@@ -27,12 +29,12 @@
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
   min-height: 24px;
 }
 .assistant-head .mark {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
 }
@@ -45,7 +47,7 @@
   padding-left: 31px;
 }
 .answer-prose {
-  font-size: 15.2px;
+  font-size: 17px;
   line-height: 1.72;
   color: var(--text);
   max-width: 72ch;
@@ -61,14 +63,14 @@
   color: var(--text);
 }
 .answer-prose h2 {
-  font-size: 15.5px;
+  font-size: 17.5px;
   font-weight: 650;
   letter-spacing: -0.01em;
   margin-top: 26px;
   color: var(--text);
 }
 .answer-prose h3 {
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 600;
   margin-top: 20px;
 }
@@ -80,7 +82,7 @@
   font-weight: 650;
 }
 .answer-prose em {
-  color: var(--beam-soft);
+  color: inherit;
 }
 .answer-prose ul,
 .answer-prose ol {
@@ -105,7 +107,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--beam);
+  background: var(--brand);
   opacity: 0.8;
 }
 .answer-prose ol > li::before {
@@ -118,16 +120,16 @@
   height: 17px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in oklab, var(--beam) 34%, transparent);
+  border: 1px solid color-mix(in oklab, var(--brand-text) 34%, transparent);
   border-radius: 50%;
-  color: var(--beam-soft);
+  color: var(--brand-text);
   font-family: var(--font-code);
-  font-size: 9.5px;
+  font-size: 12.5px;
 }
 .answer-prose h4,
 .answer-prose h5,
 .answer-prose h6 {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 600;
   margin-top: 18px;
 }
@@ -149,7 +151,7 @@
   left: 2px;
   top: 0.5em;
   margin: 0;
-  accent-color: var(--beam);
+  accent-color: var(--brand-text);
 }
 .answer-prose del {
   color: var(--muted);
@@ -160,8 +162,8 @@
 .answer-prose blockquote {
   margin: 16px 0 0;
   padding: 10px 14px;
-  border-left: 2px solid var(--beam);
-  background: color-mix(in oklab, var(--beam) 5%, transparent);
+  border-left: 2px solid var(--brand-text);
+  background: color-mix(in oklab, var(--brand) 5%, transparent);
   color: var(--muted);
   border-radius: 0 8px 8px 0;
 }
@@ -176,11 +178,11 @@
 .answer-prose pre {
   overflow-x: auto;
   padding: 14px;
-  background: var(--ink);
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 10px;
   font-family: var(--font-code);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .answer-prose pre code {
@@ -198,25 +200,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 17px;
-  height: 17px;
+  min-width: 20px;
+  height: 20px;
   margin: 0 1px;
   padding: 0 4px;
-  border: 1px solid color-mix(in oklab, var(--beam) 36%, transparent);
-  border-radius: 5px;
-  background: color-mix(in oklab, var(--beam) 10%, transparent);
-  color: var(--beam-soft);
-  font-family: var(--font-code);
-  font-size: 9.5px;
-  font-weight: 600;
+  border: 0;
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1;
   vertical-align: 1px;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 .citation:hover,
 .citation:focus-visible {
-  background: color-mix(in oklab, var(--beam) 24%, transparent);
-  border-color: var(--beam);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .cursor {
@@ -225,7 +226,7 @@
   height: 1.05em;
   margin-left: 2px;
   vertical-align: -0.16em;
-  background: var(--beam-soft);
+  background: var(--brand-text);
   border-radius: 1px;
   animation: blink 1.05s step-end infinite;
 }
@@ -246,7 +247,7 @@
   flex-wrap: wrap;
   margin-right: auto;
   color: var(--muted);
-  font-size: 10.8px;
+  font-size: 12.5px;
 }
 .answer-footer .meta .dot {
   width: 3px;
@@ -268,13 +269,13 @@
 .sources-button {
   gap: 6px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 .answer-footer .actions .sources-button[aria-expanded="true"],
 .working-actions .sources-button[aria-expanded="true"],
 .answer-footer .actions button[aria-pressed="true"] {
-  color: var(--beam);
-  background: color-mix(in oklab, var(--beam) 10%, transparent);
+  color: var(--brand-text);
+  background: color-mix(in oklab, var(--brand) 10%, transparent);
 }
 
 .notice {
@@ -286,7 +287,7 @@
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 .notice strong {
   display: block;
@@ -310,7 +311,7 @@
   display: block;
   color: var(--text);
   margin-bottom: 2px;
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
 .working {
@@ -323,17 +324,10 @@
   border-radius: 12px;
   background: color-mix(in oklab, var(--surface) 55%, transparent);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
   min-height: 58px;
   position: relative;
   overflow: hidden;
-}
-/* With the light on, the card stays in view while the answer grows, so its light reaches the newest line. */
-.working.with-light {
-  position: sticky;
-  top: 8px;
-  z-index: 3;
-  background: color-mix(in oklab, var(--surface) 88%, var(--bg));
 }
 .working-actions {
   display: flex;
@@ -343,7 +337,7 @@
   gap: 6px;
 }
 .working-mascot {
-  width: 56px;
+  width: 52px;
   flex: none;
   position: relative;
 }
@@ -355,12 +349,12 @@
 .working-text strong {
   display: block;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 .working-text span {
   display: block;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .working .dots {
@@ -372,7 +366,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--beam);
+  background: var(--brand);
   animation: dot 1.1s ease-in-out infinite;
 }
 .working .dots i:nth-child(2) {
@@ -418,7 +412,7 @@
   gap: 8px;
   padding: 8px 11px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 550;
   cursor: pointer;
   list-style: none;
@@ -429,8 +423,8 @@
 .trace > summary::before {
   content: "›";
   display: inline-block;
-  color: var(--beam-soft);
-  font-size: 14px;
+  color: var(--brand-text);
+  font-size: 15.5px;
   line-height: 1;
   transition: transform 0.16s ease;
 }
@@ -441,7 +435,7 @@
   margin-left: auto;
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 400;
 }
 .trace-list {
@@ -455,7 +449,7 @@
   display: flex;
   gap: 10px;
   align-items: baseline;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .trace-list li::before {
@@ -474,16 +468,16 @@
   margin-left: auto;
   color: var(--muted-2);
   font-family: var(--font-code);
-  font-size: 10px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .reasoning-body {
   padding: 0 12px 12px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 .reasoning-body .answer-prose {
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.62;
 }
 .reasoning-body .answer-prose > * + * {
@@ -500,7 +494,7 @@
 .answer-prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.5;
 }
 .answer-prose th,

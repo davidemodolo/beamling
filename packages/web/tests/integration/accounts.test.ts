@@ -300,7 +300,7 @@ test("personal instructions are stored encrypted, reach the prompts and are expo
   const prepared = await prepareChat({ userId, question: "Hi", mode: "quick" });
   assert.equal(prepared.instructions, text);
 
-  await updateSettings(userId, { beamLight: true });
+  await updateSettings(userId, { defaultMode: "deep" });
   assert.equal((await ensureSettings(userId)).instructions, text, "other changes keep them");
   await updateSettings(userId, { instructions: "" });
   assert.equal(await stored(), null);

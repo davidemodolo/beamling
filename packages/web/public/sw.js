@@ -1,6 +1,6 @@
 // Beamling service worker. It caches one static offline page and nothing else: pages, API
 // responses and chat data always come from the network.
-const CACHE = "beamling-offline-v1";
+const CACHE = "beamling-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

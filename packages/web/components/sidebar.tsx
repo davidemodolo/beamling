@@ -83,7 +83,7 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
   return (
     <>
       <div className="sidebar-top">
-        <Wordmark href="/" onClick={close} />
+        <Wordmark onClick={close} />
         {mobile ? (
           <button type="button" className="btn btn-ghost btn-icon" onClick={close} aria-label="Close menu">
             <Icon name="x" size={17} />
