@@ -31,11 +31,12 @@ let greeted = false;
 export function Hero() {
   const hero = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const answer = useRef<HTMLElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const bulb = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const mascot = useRef<BeamlingHandle>(null);
   const field = useRef<Field | null>(null);
   const run = useRef(0);
@@ -95,7 +96,7 @@ export function Hero() {
   }, []);
 
   useEffect(() => {
-    const el = { hero: hero.current!, canvas: canvas.current!, answer: answer.current!, bulb: bulb.current!, labels: labels.current!, tip: tip.current! };
+    const el = { hero: hero.current!, canvas: canvas.current!, answer: answer.current!, card: card.current!, bulb: bulb.current!, labels: labels.current!, tip: tip.current! };
     field.current = createField(el, { squash: (amount) => mascot.current?.squash(amount), hover: highlight });
     const waving = document.documentElement.classList.contains("site-waving");
     if (!greeted) mascot.current?.greet();
@@ -142,23 +143,38 @@ export function Hero() {
         <h1>
           Ask. Check. Trust. <span>Beamling.</span>
         </h1>
-        <p>Beamling searches, reads the pages and writes the answer, with a source behind every sentence.</p>
+        <p>Beamling searches the web and writes the answer, with numbered sources you can check.</p>
         <form onSubmit={submit}>
           <Icon name="search" size={24} />
-          <input
-            ref={input}
-            aria-label="Your question"
-            autoComplete="off"
-            maxLength={MAX_QUESTION_CHARS}
-            placeholder="Ask anything"
-            value={question}
-            onFocus={(event) => scene.done && event.currentTarget.select()}
-            onChange={(event) => {
-              run.current++;
-              setQuestion(event.target.value);
-              mascot.current?.lookAt(0, 1, 2);
-            }}
-          />
+          <div className="ask-text">
+            {/* Unseen: the box keeps room for the longest example, and grows with the visitor's own question. */}
+            {DEMOS.map((item) => (
+              <span key={item.chip} aria-hidden="true">{item.question}</span>
+            ))}
+            <div>
+              <span aria-hidden="true">{`${question} `}</span>
+              <textarea
+                ref={input}
+                rows={1}
+                aria-label="Your question"
+                autoComplete="off"
+                maxLength={MAX_QUESTION_CHARS}
+                placeholder="Ask anything"
+                value={question}
+                onFocus={(event) => scene.done && event.currentTarget.select()}
+                onChange={(event) => {
+                  run.current++;
+                  setQuestion(event.target.value);
+                  mascot.current?.lookAt(0, 1, 2);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }}
+              />
+            </div>
+          </div>
           <button className="s-btn s-btn-sm" type="submit">
             Ask
           </button>
@@ -171,55 +187,62 @@ export function Hero() {
             </button>
           ))}
         </div>
-        <article className={`answer${scene.open ? " on" : ""}`} ref={answer} aria-label="Example answer">
-          {own ? (
-            <>
-              <p>Good question. Sign in and Beamling will search the web for it.</p>
-              {/* The question travels in the fragment, which is never sent to the server. */}
-              <a className="s-btn s-btn-sm" href={`/search#q=${encodeURIComponent(own)}`}>
-                Sign in to ask
-              </a>
-            </>
-          ) : (
-            DEMOS.map((item) => <Example key={item.chip} demo={item} />)
-          )}
-          {!own && scene.open ? (
-            <div className="answer-now">
-              <div className="steps">
-                {demo.searches.map((search, i) => (
-                  <span key={search} className={i === scene.search ? "go" : undefined}>
-                    Search: {search}
-                  </span>
-                ))}
-              </div>
-              <p onPointerLeave={() => highlight(0)}>
-                <Cited text={demo.answer.split(" ").slice(0, scene.words).join(" ")} hot={hot} onHighlight={highlight} />
-              </p>
-              {scene.done ? (
-                <small>
-                  Example · {demo.searches.length} searches · {demo.sources.length} pages read
-                </small>
-              ) : null}
-            </div>
-          ) : null}
-        </article>
+        <div className="answer" ref={answer}>
+          {DEMOS.map((item) => (
+            <Example key={item.chip} demo={item} />
+          ))}
+          <article className={`answer-now${scene.open ? " on" : ""}`} ref={card} aria-label="Example answer">
+            {own ? (
+              <>
+                <p>Good question. Sign in and Beamling will search the web for it.</p>
+                {/* The question travels in the fragment, which is never sent to the server. */}
+                <a className="s-btn s-btn-sm" href={`/search#q=${encodeURIComponent(own)}`}>
+                  Sign in to ask
+                </a>
+              </>
+            ) : scene.open ? (
+              <>
+                <Steps demo={demo} running={scene.search} />
+                {scene.words ? (
+                  <p onPointerLeave={(event) => event.pointerType !== "touch" && highlight(0)}>
+                    <Cited text={demo.answer.split(" ").slice(0, scene.words).join(" ")} hot={hot} onHighlight={highlight} />
+                  </p>
+                ) : null}
+                {scene.done ? (
+                  <small>
+                    Example · {demo.searches.length} searches · {demo.sources.length} sources
+                  </small>
+                ) : null}
+              </>
+            ) : null}
+          </article>
+        </div>
       </div>
       <p className="legend">Every block is a page on the web.</p>
     </section>
   );
 }
 
-/** Unseen: every example is laid out, so the card always has the height of the tallest one. */
+/** Unseen: every example is laid out, so the sea below always starts under the longest answer. */
 function Example({ demo }: { demo: Demo }) {
   return (
     <div className="answer-size" aria-hidden="true">
-      <div className="steps">
-        {demo.searches.map((search) => (
-          <span key={search}>Search: {search}</span>
-        ))}
-      </div>
+      <Steps demo={demo} />
       <p>{demo.answer.split(/(\[\d\])/).map((part, i) => (i % 2 ? <span key={i} className="c">{part[1]}</span> : part))}</p>
       <small>Example</small>
+    </div>
+  );
+}
+
+function Steps({ demo, running }: { demo: Demo; running?: number }) {
+  return (
+    <div className="steps">
+      {demo.searches.map((search, i) => (
+        <span key={search} className={i === running ? "go" : undefined}>
+          <i>Search: </i>
+          {search}
+        </span>
+      ))}
     </div>
   );
 }

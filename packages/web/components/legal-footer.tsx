@@ -10,7 +10,6 @@ export function LegalFooter() {
         <Link href="/cookies">Cookies</Link>
         <Link href="/subprocessors">Data processors</Link>
         <Link href="/security">Security</Link>
-        <Link href="/status">Status</Link>
         <Link href="/contact">Contact</Link>
         <Link href="/licenses">Licenses</Link>
       </nav>

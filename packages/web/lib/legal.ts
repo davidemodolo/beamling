@@ -3,7 +3,10 @@ export interface LegalDetails {
   address: string | undefined;
   /** VAT number or other company registration, when the operator is a business. */
   vatId: string | undefined;
+  /** Privacy, security and abuse. */
   contactEmail: string;
+  /** Everything else; the same address when not set. */
+  infoEmail: string;
   governingLaw: string;
   /** Name and location of the SMTP provider that delivers service notices, e.g. "Brevo (France)". */
   mailProvider: string | undefined;
@@ -25,6 +28,7 @@ export function legalDetails(): LegalDetails {
     address: process.env.LEGAL_ADDRESS?.trim() || undefined,
     vatId: process.env.LEGAL_VAT_ID?.trim() || undefined,
     contactEmail: process.env.LEGAL_CONTACT_EMAIL?.trim() || "",
+    infoEmail: process.env.LEGAL_INFO_EMAIL?.trim() || process.env.LEGAL_CONTACT_EMAIL?.trim() || "",
     governingLaw: process.env.LEGAL_GOVERNING_LAW?.trim() || "Italian law",
     mailProvider: process.env.LEGAL_MAIL_PROVIDER?.trim() || undefined,
     logRetentionDays: days("LEGAL_LOG_RETENTION_DAYS", 30),
@@ -36,8 +40,8 @@ export function legalDetails(): LegalDetails {
  * Version of the terms and privacy notice an account must accept. Change it (and the date) whenever
  * either document changes materially; every account is asked to accept again on its next visit.
  */
-export const LEGAL_VERSION = "2026-11-14";
-export const LEGAL_LAST_UPDATED = "5 December 2026";
+export const LEGAL_VERSION = "2026-12-23";
+export const LEGAL_LAST_UPDATED = "23 December 2026";
 
 /** Minimum age to hold an account. */
 export const MINIMUM_AGE = 18;

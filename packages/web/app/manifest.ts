@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Beamling",
     short_name: "Beamling",
-    description: "An answer engine on your own keys. Every claim links to its source.",
+    description: "An answer engine on your own keys. Answers come with numbered sources.",
     lang: "en",
     start_url: "/",
     scope: "/",

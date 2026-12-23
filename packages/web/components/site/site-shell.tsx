@@ -21,7 +21,6 @@ const LEGAL = [
   ["/cookies", "Cookies"],
   ["/subprocessors", "Data processors"],
   ["/security", "Security"],
-  ["/status", "Status"],
   ["/contact", "Contact"],
   ["/licenses", "Licenses"],
 ] as const;
@@ -34,15 +33,20 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="site">
       <header id="site-top">
-        <a className="star" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+        <div className="star">
           <span className="star-t">Beamling is free and open source</span>
-          <span className="star-b">
+          <a className="star-b" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z" />
             </svg>
             Star us on GitHub
-          </span>
-        </a>
+          </a>
+          <a className="star-in" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
+            <span>or reach me on</span>
+            <Icon name="linkedin" size={20} />
+            <span>LinkedIn</span>
+          </a>
+        </div>
         <nav aria-label="Main">
           {signedIn ? (
             <Link href="/" className="logo" aria-label="Beamling home">

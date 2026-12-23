@@ -21,8 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <span className="badge badge-brand" style={{ width: "fit-content" }}>Sign in</span>
           <h1 id="login-title">Sign in to ask.</h1>
           <p className="lead">
-            Beamling keeps your keys and conversations behind a Google account. No passwords, no newsletters,
-            no guest workspaces.
+            Your keys and chats stay behind your Google account. No password to remember.
           </p>
           {shutdown ? (
             <p className="service-notice" role="status" style={{ borderRadius: 8, border: 0 }}>
@@ -40,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                   : params.error === "login_rate_limited"
                     ? "Too many sign-in attempts. Wait a few minutes and try again."
                     : params.error === "auth_unavailable"
-                      ? "Google sign-in is temporarily unavailable. Try again shortly or check the status page."
+                      ? "Google sign-in is temporarily unavailable. Try again shortly."
                       : params.error === "service_closing"
                         ? "Beamling is shutting down and no longer accepts new accounts."
                         : params.error === "service_closed"

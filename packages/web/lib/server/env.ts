@@ -433,6 +433,8 @@ export function productionConfigErrors(): string[] {
     if (!contact || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
       errors.push("LEGAL_CONTACT_EMAIL must be a monitored email address outside localhost.");
     }
+    const info = process.env.LEGAL_INFO_EMAIL?.trim();
+    if (info && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info)) errors.push("LEGAL_INFO_EMAIL must be an email address.");
     // A private, non-commercial operator may publish only a name and email; a business must give
     // its registered address alongside its VAT number.
     if (process.env.LEGAL_VAT_ID?.trim() && !process.env.LEGAL_ADDRESS?.trim()) {

@@ -99,16 +99,12 @@ export function onFace(ctx: CanvasRenderingContext2D, c: Cell, h: number, { U, o
 }
 
 /** What kind of page a block is. The index matches PAGE_KINDS. */
-export const PAGE_KINDS = ["An article", "A research paper", "A video", "A discussion", "A news story"];
+const PAGE_KINDS = ["An article", "A research paper", "A discussion", "A news story"];
+export const kindOf = (c: Cell) => c.r % PAGE_KINDS.length;
+export const kindName = (c: Cell) => PAGE_KINDS[kindOf(c)];
 export function pageGlyph(ctx: CanvasRenderingContext2D, kind: number, ink: string) {
   ctx.fillStyle = ink;
   if (kind === 2) {
-    ctx.beginPath();
-    ctx.moveTo(18, 14);
-    ctx.lineTo(37, 25);
-    ctx.lineTo(18, 36);
-    ctx.fill();
-  } else if (kind === 3) {
     ctx.beginPath();
     ctx.roundRect(12, 13, 27, 18, 6);
     ctx.fill();
@@ -120,7 +116,7 @@ export function pageGlyph(ctx: CanvasRenderingContext2D, kind: number, ink: stri
   } else if (kind === 1) {
     for (const [x, y, h] of [[13, 27, 10], [22, 20, 17], [31, 13, 24]]) ctx.fillRect(x, y, 6, h);
   } else {
-    const news = kind === 4;
+    const news = kind === 3;
     if (news) ctx.fillRect(12, 12, 12, 12);
     const x = news ? 28 : 12;
     const w = news ? 11 : 27;
@@ -133,7 +129,7 @@ export function water(ctx: CanvasRenderingContext2D, c: Cell, h: number, t: numb
   const day = tone(c, t);
   const top = o.top ?? (o.night ? NIGHT[WATER.indexOf(day)] : day);
   cube(ctx, c, h, { ...o, top, body: o.night ? top : blend(day, MINT, 0.5) });
-  if (c.r % 3 === 0 && (o.size ?? 1) > 0.8) onFace(ctx, c, h, o, () => pageGlyph(ctx, c.r % 5, o.night ? blend(top, MINT, 0.3) : blend(top, DEEP, 0.32)));
+  if (c.r % 3 === 0 && (o.size ?? 1) > 0.8) onFace(ctx, c, h, o, () => pageGlyph(ctx, kindOf(c), o.night ? blend(top, MINT, 0.3) : blend(top, DEEP, 0.32)));
 }
 
 /** Sizes the canvas for the screen's density (at most 2x) and clears it. */
@@ -173,7 +169,7 @@ export function slab(x: number, y: number, z: number, w: number, d: number, h: n
     if (l < 1e-6) return;
     const nx = (b[1] - a[1]) / l;
     const ny = -(b[0] - a[0]) / l;
-    if (nx + ny <= 0) return;
+    if (nx + ny < 1e-9) return;
     const f = 0.42 * Math.max(0, nx) ** 2 + 0.68 * Math.max(0, ny) ** 2 + 0.55 * (Math.min(0, nx) ** 2 + Math.min(0, ny) ** 2);
     const c = shade(o.side ?? color, f);
     sides += `<path d="${poly([P(...a, z), P(...b, z), P(...b, z + h), P(...a, z + h)])}" fill="${c}" stroke="${c}" stroke-width=".7"/>`;
