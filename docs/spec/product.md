@@ -141,15 +141,10 @@ Checks on 2026-10-19:
 
 | Token | Value | Use |
 |---|---|---|
-| Ink | `#0A0C10` | Page background |
-| Surface | `#121620` | Cards, sidebar |
-| Surface raised | `#1A1F2B` | Menus, popovers |
-| Beam | `#FFC86B` | Primary accent |
-| Beam soft | `#FFE3B0` | Highlights, citation glow |
-| Accent | `#6EE7F9` | Links, focus rings |
-| Text | `#F4F1EA` | Primary text |
-| Muted | `#9AA3B2` | Secondary text |
-| Success | `#4ADE80` | Valid key, completed |
-| Error | `#F87171` | Failures, invalid key |
+| Ink | `#04210F` | Text, primary buttons, sidebar, footer |
+| Brand | `#5EE6A0` | Site background, bubbles, citations, focus |
+| Brand text | `#0B6B3F` on light, `#8FF2BF` on dark | Links and accents |
+| Ground | `#06180F` | App background; the app is dark, the site light |
+| Sea | five greens, `--sea-1` to `--sea-5` | The field of blocks |
 
-Typography: **Inter** (UI, body), **JetBrains Mono** (code, token counts). Logo: Inter SemiBold wordmark; mark to be defined.
+Typography: **Gabarito** (UI, body), **JetBrains Mono** (code, token counts). Mark: an upside-down white light bulb with a green cap. Motif: isometric blocks, one per page on the web; the mascot stays flat.

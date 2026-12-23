@@ -4,14 +4,15 @@
 
 | Route | Current behavior |
 |---|---|
-| `/` | Signed out: landing page ([below](#landing-page)), CTAs to `/login`. Signed in: the app (new question). Signing out is the only way back to the landing page. `/` and `/chat/:id` share `app/(app)/layout.tsx`, which checks terms and setup and mounts the shell |
+| `/` | Signed out: the [public site](#public-site) home. Signed in: the app (new question). Signing out is the only way back to the home. `/` and `/chat/:id` share `app/(app)/layout.tsx`, which checks terms and mounts the shell |
+| `/features`, `/how-it-works`, `/faq` | Public site pages, also open when signed in |
 | `/login` | Google-only sign-in; returns to the requested page (default `/`). Start failures redirect back with `auth_unavailable` or `login_rate_limited` instead of JSON. Says terms are accepted after sign-in and Beamling is 18+. During a scheduled shutdown it shows the closing date and that new accounts are closed; after it, that Beamling has shut down, with no sign-in button. `service_closing` and `service_closed` have their own copy |
 | `/welcome` | Terms acceptance ([Terms acceptance](accounts.md#terms-acceptance)), not indexed. Signed out → `/login`; already current → `next`. Badge "Before you start" (new) or "Updated terms" (version change), three points (AI answers can be wrong, user owns provider keys and costs, data encrypted and exportable), checkboxes "I am at least 18 years old." and "I accept the Terms and have read the Privacy notice", Accept and Sign out, and a note that unaccepted accounts are deleted after seven days |
-| `/onboarding` | Two steps (model key, search key) after picking a path; redirects to `/` once setup is complete |
+| `/onboarding` | Two steps (model key, search key) after picking a path. Optional: every step has "Skip for now". Redirects to `/` once setup is complete |
 | `/chat/:id` | A conversation; signed-out visitors go to `/login`. The app loads workspace state, conversation list and threads (newest 60 messages, then earlier pages). During a scheduled shutdown a banner shows the closing date and a "Download my data" button (Settings → Account) |
 | `/search` | Address-bar entry point, not indexed ([Address-bar search](#address-bar-search)) |
 | `/limits` | Signed in only, not indexed, rendered per request. Storage, chats and hourly/daily question meters and the rules (including images per question and their browser retention). **Free up space** under Storage lists every chat with size, last use and questions, sorted by size and age (size × (1 + idle days / 30), pinned last) or by size; checked chats are deleted with one confirmation, then the page reloads its figures. Linked from the sidebar and from `STORAGE_FULL`/`CONVERSATION_FULL` answer errors. While usage is measured the page shows at once with its real layout and text, the meter values and bars pending |
-| `/privacy` | GDPR Art. 13/14 notice: controller, data and legal bases, retention (below), providers on the user's accounts (some in China), transfers (hosting in Belgium, database in Frankfurt), Art. 15–21 rights, Garante complaints |
+| `/privacy` | A short version, then (`#notice`) the GDPR Art. 13/14 notice: controller, data and legal bases, retention (below), providers on the user's accounts (some in China), transfers (hosting in Belgium, database in Frankfurt), Art. 15–21 rights, Garante complaints |
 | `/terms` | Alpha terms: 18+, user owns keys, costs and provider choice, storage limits, acceptable use, MIT source (name and logo not licensed), liability limits, 24-month inactive deletion, closure with 14 days' notice, DSA contact, `LEGAL_GOVERNING_LAW` with consumer forum |
 | `/cookies` | Essential cookies only (session: 30 days idle, 90 days max); no analytics or ad cookies |
 | `/subprocessors` | "Data processors": DPA processors (Google Cloud, Neon, optional PostHog Cloud, email via `LEGAL_MAIL_PROVIDER`) and user-chosen providers (Google sign-in, OpenRouter, DeepSeek, Brave, Tavily, Exa) |
@@ -26,7 +27,7 @@
 
 Privacy-page retention: conversations 60 days after the last question, max 100 per account (least recently used unpinned go first), 20 MB per account; inactive accounts 24 months; unaccepted accounts 7 days; sessions 30 days idle / 90 max; hashed IPs and counters one hour; logs `LEGAL_LOG_RETENTION_DAYS`; backups `LEGAL_BACKUP_RETENTION_DAYS`; analytics until opt-out; everything on a closing date.
 
-- Metadata base and landing demo host come from `APP_URL`.
+- The metadata base comes from `APP_URL`.
 - Legal pages read operator details from `legalDetails()` and dates from `LEGAL_LAST_UPDATED`. The source URL is `SOURCE_URL` in `lib/legal.ts`.
 
 ## Client state
@@ -61,7 +62,7 @@ Behavior:
 
 Setup is complete with a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek) not marked `invalid`. One DeepSeek key counts for both (`setupState` in `lib/provider-catalog.ts`).
 
-- Signed in, `/` redirects to `/onboarding` until setup is complete, and back once it is. Later changes happen in Settings → Models and Search.
+- Setup is optional. A new account sees `/onboarding` once, after accepting the terms, and can skip it (a waiting question then goes to `/search`). Without keys the empty chat shows "Asking needs your own keys." with **Finish setup**; sending a question opens Settings on the tab of the missing key and keeps the question in the composer. Later changes happen in Settings → Models and Search.
 - Opening `/`, saving a key and deleting one run `alignDefaults`: a default model or search provider without a key moves to the first keyed option. `POST /api/credentials` and `DELETE /api/credentials/{id}` return the resulting `settings`.
 - Two paths: **Quick setup** ("An OpenRouter free model and Brave Search.") uses `FREE_LLM_MODEL` and Brave, and notes that limits and data use follow OpenRouter's terms. **Use my own providers** offers every allowlisted model and search provider.
 - Step 1 saves the model key and model; step 2 saves the search key, writes the defaults and routes to `/`. If one provider serves both, step 1 finishes setup.
@@ -69,7 +70,6 @@ Setup is complete with a model key (OpenRouter or DeepSeek) and a search key (Br
 - Brave's plan (default `Free · 1 request/second`), expiry and budget sit under "Plan, expiry and budget", all user-declared. Brave and Exa show "Validate the key now".
 - "Get a key" opens the provider dashboard in a new tab. Key inputs are masked with a show/hide toggle. A rejected key keeps the step open.
 - The header has **Sign out**, and "Not continuing? Delete your account" opens the same deletion form as Settings, so an account without keys can leave.
-- If keys are deleted mid-visit, the empty chat shows "A key is missing." with an "Add a key" button.
 
 ## Chat view
 
@@ -78,11 +78,11 @@ Setup is complete with a model key (OpenRouter or DeepSeek) and a search key (Br
 - **Header**: title, mode, model, search provider, **Export chat** menu, avatar. Sources are opened from each answer, not from the header.
 - **Sidebar**: title search over loaded pages, Pinned section, Today/Yesterday/Previous (UTC), pin/unpin, delete confirmation, **Select chats** (checkboxes, select all, one confirmed delete for the selected chats on screen; a search hides and excludes the others), "Show older conversations", Limits, Settings, sign-out, GitHub (source repository, new tab), email. Retention note: "Chats are deleted 60 days after their last question." From 90 conversations it adds "N of 100 chats. New chats replace the oldest unpinned ones." as a highlighted status.
 - **Thread**: user bubbles, answer cards, working card, earlier-messages button, empty, not-found and load-error states. The latest question has a pencil: it edits the text inline (Enter or Send, Escape or Cancel) and replaces the answer. Only the latest, so a chat never branches.
-- **Composer**: attach button (paperclip), paste or drop for up to 4 images ([Images](#images)) and 3 text files ([Text files](#text-files)), textarea growing to 190 px, Enter sends, Shift+Enter adds a newline, Quick/Deep/Deeper control, model picker (brain icon, grouped by provider; a change is saved as the default model) search-provider picker (magnifier icon, this question only), pills with a chevron that open a styled listbox above the composer (arrow keys, Enter, Escape) with unkeyed options marked "no key", and **Search filters** (sliders icon, this question only). Without a filter it is an icon; with one it shows a short summary (the sites, else the time window, else the focus) in the accent colour. It opens a panel over the composer with two radio chip groups, **Sources** (Web, Academic, Discussions, Video, News) and **Time** (Any time, Past day, week, month, year), the "Only these sites" field (up to 5 domains, applied with Enter or **Apply**) and **Reset filters**; chips apply at once, Escape or a click outside closes it. Stop while busy. Hint: "Answers are AI-generated with your keys and can be wrong. Check the sources." Sending is not blocked client-side; the server's `CREDENTIAL_MISSING` shows the "Key needed" card.
+- **Composer**: attach button (paperclip), paste or drop for up to 4 images ([Images](#images)) and 3 text files ([Text files](#text-files)), textarea growing to 190 px, Enter sends, Shift+Enter adds a newline, Quick/Deep/Deeper control, model picker (brain icon, grouped by provider; a change is saved as the default model) search-provider picker (magnifier icon, this question only), pills with a chevron that open a styled listbox above the composer (arrow keys, Enter, Escape) with unkeyed options marked "no key", and **Search filters** (sliders icon, this question only). Without a filter it is an icon; with one it shows a short summary (the sites, else the time window, else the focus) in the accent colour. It opens a panel over the composer with two radio chip groups, **Sources** (Web, Academic, Discussions, Video, News) and **Time** (Any time, Past day, week, month, year), the "Only these sites" field (up to 5 domains, applied with Enter or **Apply**) and **Reset filters**; chips apply at once, Escape or a click outside closes it. Stop while busy. Hint: "Answers are AI-generated with your keys and can be wrong. Check the sources." If a key turns out to be missing on the server, `CREDENTIAL_MISSING` shows the "Key needed" card.
 - **Answer card**: streamed markdown, citation buttons, **Searches** and **Model reasoning** panels (collapsed, also live), an "Uncited" badge when no valid citation survives, stopped/error/truncated/degraded/partial-search notices, retry on the latest failed or stopped answer, and **Regenerate** on the latest complete one (it replaces the answer, with the mode and search provider picked in the composer). Next to it, **Retry with another model** opens the model list: the chosen model writes the replacement, and the default model stays as it was. The no-sources answer is its fixed text; with a search scope chosen, the latest one offers **Search the whole web**. Footer: model, search provider, the focus when it is not Web, total cost and time; buttons: **N sources** (shows or hides this answer's sources, `aria-expanded`; absent with no sources), regenerate, retry with another model, copy, download; tooltips show the actual model and host, tokens and cost split (generation from OpenRouter or DeepSeek token estimate, search from list price).
-- **Export**: the answer's download button saves a Markdown file built in the browser: the question as title, a line with date, model, search provider and focus, the answer with `[n]` kept (pictures become links) and the numbered sources. The topbar's **Export chat** menu offers **Download as Markdown** (every answered question of the chat, oldest first; earlier pages are fetched for the file and not added to the thread) and **Print or save as PDF** (`window.print()`). The print stylesheet (`app/styles/print.css`) hides the sidebar, topbar, composer, panels and buttons, switches to a light palette and shows each answer's sources as a numbered list. Nothing is sent or stored for an export.
-- **Source panel**: right pane on desktop, focus-trapped bottom sheet on mobile; count, provider badge (from the stored answer), title, domain, date, snippet, link. A new answer opens it on desktop; its close button hides it, and an answer's **N sources** button shows that answer's sources again (or hides them when they are already shown).
-- **Working card**: mascot, stage label, detail string, skeleton or streaming body, **N sources** once sources arrive (shows or hides the live sources), Stop. In Deeper, once a search has returned results (or a page was read), **Answer now** ends research and writes the answer from the sources found so far; it shows `Answering…` until research ends, and comes back if the request is refused or fails. Sticky while the answer streams when the mascot's light is on.
+- **Export**: the answer's download button saves a Markdown file built in the browser: the question as title, a line with date, model, search provider and focus, the answer with `[n]` kept (pictures become links) and the numbered sources. The topbar's **Export chat** menu offers **Download as Markdown** (every answered question of the chat, oldest first; earlier pages are fetched for the file and not added to the thread) and **Print or save as PDF** (`window.print()`). The print stylesheet (`app/styles/print.css`) hides the sidebar, topbar, composer, panels and buttons, and shows each answer's sources as a numbered list. Nothing is sent or stored for an export.
+- **Source panel**: right pane on desktop, from the top bar to the window's bottom, beside the thread and the composer (which stay centred on each other); its cards keep one width while it opens and closes; a focus-trapped bottom sheet on mobile; count, provider badge (from the stored answer), title, domain, date, snippet, link. A new answer opens it on desktop; its close button hides it, and an answer's **N sources** button shows that answer's sources again (or hides them when they are already shown).
+- **Working card**: mascot, stage label, detail string, skeleton or streaming body, **N sources** once sources arrive (shows or hides the live sources), Stop. In Deeper, once a search has returned results (or a page was read), **Answer now** ends research and writes the answer from the sources found so far; it shows `Answering…` until research ends, and comes back if the request is refused or fails.
 - **Stop**: the client asks the server to stop, waits for confirmation and keeps the partial answer.
 - **Searches**: the collapsed trace lists each search with its result count and each page read (`read` or `couldn't read`); its title becomes "Searches and pages" when pages were read.
 
@@ -128,14 +128,19 @@ Dialogs render into `document.body`, so the sidebar's backdrop filter and the dr
 - The composer and the question show the file name as a chip; once the content is gone from this browser the chip is dimmed ("No longer available").
 - They work with any model, including one that cannot read images.
 
+## Look
+
+- The app is dark, the public site is light green; print is light. Gabarito for text and JetBrains Mono for code and numbers, both self-hosted by `next/font`. Tokens are in `app/globals.css`; the dark set applies to every page without the site's frame (`.site`).
+- There is no theme switch.
+
 ## Mascot
 
-The mascot reacts to the content, briefly and without blocking anything (all of it is off with reduced motion):
+An upside-down light bulb, drawn as flat SVG by `packages/mascot`. It reacts briefly and blocks nothing; with reduced motion it only changes expression.
 
-- **Writing** (only with **Beamling lights the answer** on in Settings, off by default): the working card stays at the top of the view and a cone of light runs from the mascot's eyes to the line being written; the eyes follow it and the light brightens when a citation arrives.
-- **Searching**: the working card shows the query being searched and the mascot brightens briefly when a new one starts.
+- **Working**: the pose follows the stage (thinking, searching, reading, writing) and its coil lights up for a moment when a new search starts or a citation arrives.
 - **Answer finished**: for about 2.5 seconds the answer's citation buttons and the source cards glow once, and the answer's mark looks at them.
-- **New question**: while a question is being typed, the empty-state mascot opens its eyes and looks towards the composer.
+- **New question**: while a question is being typed, the empty-state mascot looks towards the composer.
+- Its eyes stay on the mouse, in every size and state. Under 40 px wide it is otherwise a still mark.
 
 ## Images
 
@@ -154,24 +159,22 @@ Settings is a modal with three keyboard-navigable tabs:
 |---|---|
 | Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider (OpenRouter, DeepSeek): its key, then its models as radio buttons that set the default model, disabled until the key is saved (a rejected key counts as none), and its notice. Keys of removed providers are listed as unsupported, delete only |
 | Search | One card per search provider; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
-| Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); **Beamling lights the answer** (`PATCH /api/settings { beamLight }`, off by default); delete account by typing `DELETE`; links to terms and privacy |
+| Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); delete account by typing `DELETE`; links to terms and privacy |
 
 Each key block shows "No key yet" with a link to get one and **Add key**, or the masked last four, status, plan, declared expiry/budget, estimated spend and warnings with **Replace**, **Validate**, **Delete** and, for Brave, **Limits**. Brave and Exa keys can be saved without validation. Credential errors on an answer open Models, or Search for search-plan errors.
 
 Deleting the account hard-deletes server data and the wrapped workspace key, clears the store and cookie, and routes to `/`.
 
-## Landing page
+## Public site
 
-Rendered per request, so the CSP nonce is injected and CTAs follow the session (a failed lookup renders signed out).
+`components/site/`. Rendered per request, so the CSP nonce is injected and the button follows the session ("Get started" → `/login`, or "Open Beamling").
 
-- Dark theme, Inter and JetBrains Mono.
-- Hero: a large headline (no slogan), **Get started** and **Source code**, then a scripted, replayable demo laid out like the app (answer left, sources right; queued → searching → reading → writing → done); no live provider call.
-- **Answers you can check**: three static panels, each with a small static copy of the interface (an open citation, the search filters panel, the mode switch with the details line), then a grid of the other features (links and files, model choice and retry, personal instructions, export). No hover effects.
-- **Three steps to start**: sign in, a model key and a search key with the provider names (one DeepSeek key covers both), ask. No claims about provider plans, limits or privacy.
-- **Your data stays yours**: encrypted keys, EU storage, 60-day chat retention from `CONVERSATION_RETENTION_DAYS`, export and delete, no analytics or advertising cookies, MIT source; links to the privacy notice and data processors.
-- **Questions** (cost, own keys, limits and billing, other models, data location), then a final CTA panel with the mascot.
-- Nav: Features, How it works, Privacy, FAQ, "Get in touch" (the author's LinkedIn, `AUTHOR_URL` in `lib/legal.ts`; hidden on phones); "Sign in" and "Get started". Footer: "Made by" the author with the same link, product links, source repository, Privacy, Terms, Cookies, Data processors, Security, Status, Contact, Licenses.
-- `prefers-reduced-motion` skips the demo animation.
+- `SiteShell` frames every public page: a "Star us on GitHub" bar, the nav (Features, How it works, Privacy, FAQ), the page, and a dark footer with every public page, the source and the author.
+- **Home** (`hero.tsx`, `field.ts`): the hero and the footer, nothing else. Each block of the canvas is a page on the web. Three scripted examples (`demos.ts`) play when chosen: the bulb jumps to three raised blocks (the sources), then back, and the answer appears with numbered citations. No live provider call. Every claim in `demos.ts` must be on the page its number points to.
+- A question typed on the home is never sent: "Sign in to ask" carries it to `/search` in the URL fragment, and it waits in the composer ([Address-bar search](#address-bar-search)).
+- **Page change** (`wave.tsx`): one wave of blocks crosses the screen and uncovers the next page. Not with Back or Forward, nor with reduced motion.
+- On the inner pages (`reveal.tsx`) the first point is lit and the next ones wait in sight, each fainter than the one before, and light up on the way down.
+- `Sea` (`sea.tsx`) is the still version of the field: page headers, sign-in, terms, setup, 404 and the empty chat. Screens where answers are read stay plain.
 
 ## Installable app
 
@@ -187,6 +190,6 @@ Beamling can be installed to a phone or desktop home screen and opens without br
 - Settings uses tab roles, arrow-key navigation and `aria-selected`.
 - A polite live region announces stages, not tokens.
 - The mascot is hidden from assistive tech; stage text carries the state.
-- Global focus-visible outlines; reduced motion respected in the mascot and demo.
+- Global focus-visible outlines; reduced motion respected in the mascot, the demo and the page change.
 - Touch targets and 360 px layout via responsive CSS.
-- E2E runs axe-core on `/` (signed out and signed in), `/limits`, `/onboarding`, `/welcome`, `/privacy`, `/terms`, `/licenses`, `/cookies`, `/subprocessors`, `/security`, `/status` and `/contact`, failing on serious or critical violations.
+- E2E runs axe-core on `/` (signed out and signed in), `/limits`, `/onboarding`, `/welcome`, `/login`, `/features`, `/how-it-works`, `/faq`, `/privacy`, `/terms`, `/licenses`, `/cookies`, `/subprocessors`, `/security`, `/status` and `/contact`, failing on serious or critical violations.

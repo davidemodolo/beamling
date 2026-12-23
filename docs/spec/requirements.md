@@ -5,7 +5,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 ## Authentication and account
 
 - **FR-01 (P0):** First visit requires Google sign-in; no guest workspace.
-  - Acceptance: unauthenticated API calls return `UNAUTHENTICATED`; `/chat/:id` and `/onboarding` redirect to `/login`, `/` shows the landing page; one account per Google subject.
+  - Acceptance: unauthenticated API calls return `UNAUTHENTICATED`; `/chat/:id` and `/onboarding` redirect to `/login`, `/` shows the public home; one account per Google subject.
 - **FR-02 (P0):** Google is the only identity provider: no password, magic link, OTP, passkey or other OAuth.
   - Acceptance: `/login` shows only Google; other issuers are rejected; no email needed to sign in. The only email sent is the shutdown notice (FR-75), via optional SMTP.
 - **FR-03 (P0):** OIDC uses code + PKCE, `state` and `nonce`; ID tokens are checked for signature, issuer, audience, expiry and verified email.

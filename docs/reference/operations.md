@@ -55,7 +55,7 @@ Alpine security updates are applied; `HEALTHCHECK` hits `/api/health`.
 - `0002_message_attachments.sql` adds `messages.attachments` (encrypted image and text-file ids and names).
 - `0003_source_image.sql` adds `sources.image_url` (encrypted).
 - `0004_app_role_rls.sql` adds `user_id` to `sources` and `credential_usage`, creates the `beamling_app` role (no login), and enables [row-level security](security.md#database-access).
-- `0005_beam_light.sql` adds `settings.beam_light` (default `false`).
+- `0005_beam_light.sql` adds `settings.beam_light` (default `false`; unused since 0.19.0).
 - `0006_answer_now.sql` adds `messages.answer_now_requested` (default `false`) and the owner function `beamling_answer_signal`, which running answers poll instead of `beamling_answer_should_stop` (kept for the previous revision during a deploy).
 - `0007_search_focus.sql` adds `messages.search_focus`.
 - `0008_personal_instructions.sql` adds `settings.instructions` (encrypted).
@@ -91,7 +91,7 @@ One-time switch of production from the owner to `beamling_app`, after the releas
 
 - The root `package.json` version is the source of truth; web and mascot packages are kept in sync.
 - `pnpm version` prints it, `pnpm version:set <x.y.z>` updates all three, `pnpm version:check v<x.y.z>` rejects a mismatched tag.
-- `next.config.ts` injects `NEXT_PUBLIC_APP_VERSION`, `NEXT_PUBLIC_GIT_COMMIT` and `NEXT_PUBLIC_BUILD_TIME`, shown by `/api/health`, the landing footer and the sidebar.
+- `next.config.ts` injects `NEXT_PUBLIC_APP_VERSION`, `NEXT_PUBLIC_GIT_COMMIT` and `NEXT_PUBLIC_BUILD_TIME`, shown by `/api/health`, the site footer and the sidebar.
 - On a green push to `main`, CI creates tag `v<version>` if missing, builds and pushes `ghcr.io/<repo>:v<version>` and `:latest`, records the digest and creates a GitHub release.
 - The deploy job deploys that digest ([Google Cloud Run deployment](#google-cloud-run-deployment)) and smoke-checks `/api/health`.
 - No version bump, no release: the existing tag and image stay.

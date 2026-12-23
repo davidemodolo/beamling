@@ -2,7 +2,7 @@
 
 | Suite | Count | Coverage |
 |---|---|---|
-| `packages/mascot/test/geometry.test.mjs` | 6 | Eye/beam geometry, expressions, state mapping |
+| `packages/mascot/test/mascot.test.mjs` | 5 | Poses, expressions, drawing, state mapping |
 | `packages/web/tests/unit/crypto.test.ts` | 7 | Encryption, rotation, re-wrap, integrity vs KMS-outage errors, fail-closed reads |
 | `packages/web/tests/unit/providers.test.ts` | 26 | Model allowlist, setup defaults, key validation, search and error mapping, 429 retry, unsafe URLs, malformed bodies, DeepSeek query limit, cost, thinking switch, result pictures |
 | `packages/web/tests/unit/answer.test.ts` | 11 | Citations, ranking, freshness, language, prompt injection, history, stream events, picture rule and history, personal instructions block |
@@ -20,7 +20,8 @@
 | `packages/web/tests/unit/scope.test.ts` | 7 | Site validation, `site:`/`domain:` tokens, scope label, scope line in prompts, per-provider site, focus and length rules |
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
-| `packages/web/e2e/*.spec.ts` | 69 | 15 API checks, 42 UI flows, 12 route CSP/axe variants (below) |
+| `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
+| `packages/web/e2e/*.spec.ts` | 93 | 15 API checks, 42 UI flows, 20 layout checks, 16 route CSP/axe variants (below) |
 
 ## Running
 
@@ -35,6 +36,7 @@ E2E_DATABASE_URL=postgres://... pnpm --filter @beamling/web test:e2e
 - `pnpm test` runs unit files in parallel, then integration files one at a time (`--test-concurrency=1`): some change database-wide state (global stream cap, sign-up cap, new-stream flag). Integration runs with `--throw-deprecation`, so concurrent queries on one account scope's connection fail.
 - Helpers: `tests/helpers.ts` (`withEnv`, `mockFetch`, `jsonResponse`), plus `helpers.ts` in `unit/` and `integration/`.
 - Playwright starts a production server on `E2E_PORT` (default 3210) with fixture providers and a random master key. It needs a migrated, disposable database.
+- CI also runs `layout.spec.ts` in WebKit, Safari's engine. Locally set `E2E_WEBKIT=1` after `playwright install --with-deps webkit`.
 
 ## Playwright checks
 
@@ -54,7 +56,7 @@ UI:
 
 - New accounts accept terms on `/welcome`; export and analytics opt-out work.
 - The license page lists production packages and its footer links resolve.
-- Onboarding: free setup (OpenRouter, Brave, free model), DeepSeek with one key, resuming at the search step, defaults following saved keys; landing CTAs follow the session.
+- Onboarding: free setup (OpenRouter, Brave, free model), DeepSeek with one key, resuming at the search step, defaults following saved keys; the public home follows the session. Setup can be skipped; without keys a question opens the missing key's settings and stays in the composer.
 - Quick answers show citations, costs, sources, search details, reasoning and tables; Deeper works; Answer now ends Deeper research; a link in the question is read and shown as a page in the trace.
 - Per-question Tavily selection keeps its badge after reload; providers without a key are marked; an Exa key is saved unvalidated and checked later.
 - Settings: a model is picked under its keyed provider, an unkeyed provider's models stay disabled until its key is added, a search provider is picked by card, and the dialog has no serious axe violations.
@@ -72,7 +74,14 @@ UI:
 - Visuals (`[fixture:visuals]`): a `ts` block is highlighted and copies its code; two charts (one stacked and horizontal) and a diagram are drawn, a broken chart is collapsed behind a rendering error; the document opens in a panel right of the chat with its title once, heading levels, nested and task lists, citations linking to the source and the cited sources listed; after a reload the card reopens it and downloads `fixture-plan.md` with reference links.
 - Setup offers sign-out and account deletion without any key.
 - Streams stay isolated per conversation and survive client-side navigation.
-- The mascot's light on the answer is off by default; once turned on in Settings, the working card is sticky and the light shows while the answer is written.
+- Layout (`layout.spec.ts`, by geometry, not screenshots):
+    - no page scrolls sideways at 375, 768, 1024 and 1440 px;
+    - short questions stay on one line, long URLs wrap inside the thread;
+    - the sources panel reaches the window's bottom, scrolls with thirty sources and keeps its card width while closing; on a phone it is a sheet;
+    - settings and composer menus fit a phone; the empty chat's bulb touches neither the title nor the composer;
+    - the home's labels stay clear of the answer; a page change plays one wave and leaves nothing behind;
+    - on the inner pages the next points are in sight, dimmed, and light up on the way down;
+    - every bulb keeps its eyes on the mouse.
 - Stop keeps partial text; “Ask again” replaces the answer; reload mid-answer shows a stopped answer.
 - Failures before storage retry as a new question; deleting the active conversation returns to a new question.
 - A scheduled shutdown shows in the app, on `/login` (date, sign-up closed) and on `/status`.

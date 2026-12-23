@@ -36,7 +36,7 @@
 | POST | `/api/credentials/:id/validate` | Re-validate | Session |
 | PATCH | `/api/credentials/:id` | Update plan, expiry or budget | Session |
 | DELETE | `/api/credentials/:id` | Delete credential and usage | Session |
-| PATCH | `/api/settings` | Default model, search provider and mode, analytics opt-out, beam light, personal instructions | Session |
+| PATCH | `/api/settings` | Default model, search provider and mode, analytics opt-out, personal instructions | Session |
 | GET | `/api/sources/:id/image` | A source's picture, fetched through Beamling for its owner | Session |
 | POST | `/api/account/terms` | Accept current terms and confirm age | Session (terms not required) |
 | GET | `/api/account/export` | Export all account data as JSON | Session (terms not required) |

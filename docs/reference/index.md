@@ -16,7 +16,7 @@ One Next.js service plus a mascot package. No separate backend, queue or worker.
 Browser (session cookie, JSON + SSE, UI state)
   ▼
 Next.js 16 application (Node.js runtime)
-  ├─ Pages: landing, login, welcome (terms), onboarding, chat, limits, search, status, legal
+  ├─ Pages: public site, login, welcome (terms), onboarding, chat, limits, search, status, legal
   ├─ Google OIDC sign-in, database sessions
   ├─ Route handlers under /api
   ├─ Answer pipeline (Quick / Deep / Deeper)
@@ -76,7 +76,7 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Legal | Privacy, terms, cookies, processors, security policy, DSA contact, `security.txt`, MIT license |
 | Rate limits | Per account and per IP on login, chat, conversations, credentials, validation, exports, reads, writes |
 | Concurrency | Global cap, one streaming answer per conversation, DB-enforced |
-| UI | Landing, login, onboarding, chat, source and document panels, settings, `/limits`, address-bar search, installable app |
+| UI | Public site, login, onboarding, chat, source and document panels, settings, `/limits`, address-bar search, installable app |
 | Accessibility | Focus traps, keyboard tabs, live regions, reduced motion, axe-checked routes |
 | Security | CSP nonce, strict headers, `APP_URL` origin checks, body caps, prompt-injection boundaries, redacted logs, safe markdown and URLs |
 | Persistence | PostgreSQL 18, Drizzle, forward-only migrations |
@@ -85,4 +85,4 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Killswitch | DB flag, chat gate, internal kill/metrics/shutdown endpoints, Actions watchdog |
 | Observability | JSON logs, audit events, versioned health endpoint, build identity in the UI |
 | Analytics | Opt-in server-side PostHog, allowlisted metadata, HMAC ids, opt-out, kill switch, deletion cleanup |
-| Testing | Unit, integration, E2E and mascot geometry suites ([Tests](tests.md)) |
+| Testing | Unit, integration, E2E and mascot suites ([Tests](tests.md)) |

@@ -61,7 +61,7 @@ Errors and stops end with `error` or `stage stopped`, with no `done`.
 - Posts JSON to `/api/chat` with the session cookie; parses SSE with `eventsource-parser`.
 - `meta` ids drive stop and the provisional UI.
 - `search` and `reasoning` fill their own collapsed panels; `delta` builds the answer.
-- `citation` pulses the mascot.
+- `citation` lights the mascot's coil for a moment.
 - `done`, `error` or `stage stopped` settles the stream. A close without one shows `STREAM_ENDED`, unless a stop was requested.
 - `onStopped` tells a server-confirmed stop from a dropped connection.
 - Stop calls `/api/chat/stop` when the message id is known, waits up to 6 seconds for confirmation, then aborts.

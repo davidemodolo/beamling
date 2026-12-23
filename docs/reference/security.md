@@ -19,7 +19,7 @@ form-action 'self'
 frame-ancestors 'none'
 ```
 
-- Development adds `'unsafe-eval'` and `ws: wss:` for hot reload; production adds `upgrade-insecure-requests`.
+- Development adds `'unsafe-eval'` and `ws: wss:` for hot reload; production adds `upgrade-insecure-requests`, except on an `http://localhost` `APP_URL`.
 - Pages render dynamically so Next.js can attach the nonce.
 - The proxy skips `/api`, `/_next/static`, `/_next/image`, the static icons in `public/`, the manifest, `sw.js` and `offline.html`.
 - The service worker caches only `offline.html`, shown when a page fails to load. Pages, API responses and chat data are never cached.
