@@ -147,9 +147,3 @@
 .onboard-more[open] summary {
   margin-bottom: 14px;
 }
-
-.onboard-leave {
-  margin-top: 40px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}

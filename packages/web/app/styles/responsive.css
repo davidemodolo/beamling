@@ -44,14 +44,10 @@
 }
 
 @media (max-width: 640px) {
-  .composer {
-    position: relative;
-  }
   .onboard-main {
     padding: 26px 20px 24px;
   }
   /* Menus span the composer: a wrapped pill near either edge would push its menu off screen. */
-  .composer-tools,
   .composer-picker {
     position: static;
   }
