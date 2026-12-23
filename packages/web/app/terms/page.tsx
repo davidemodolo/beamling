@@ -43,8 +43,8 @@ export default function TermsPage() {
       <p>
         Your model and search keys belong to your own accounts with those providers. You are responsible for keeping
         those accounts in good standing, for complying with each provider&apos;s terms of service and acceptable-use policy,
-        and for every cost they charge. Beamling only sends requests you start, and never switches providers silently on
-        your behalf. Use only keys you are entitled to use. Some providers, such as DeepSeek, process data outside the
+        and for every cost they charge. Beamling only sends requests you start, and never switches provider during
+        an answer. Use only keys you are entitled to use. Some providers, such as DeepSeek, process data outside the
         European Union, including in China. Beamling does not control any provider and is not responsible for how a
         provider you choose handles your data.
       </p>
@@ -147,7 +147,7 @@ export default function TermsPage() {
       <p>
         The operator may change these terms to reflect changes to the service, the law or providers. Material changes are
         shown in the interface before they apply, and you are asked to accept them before you continue using Beamling. If
-        you do not accept them, you can delete your account and download your data at any time.
+        you do not accept them, you can download your data and write to us to delete your account.
       </p>
     </LegalPage>
   );
