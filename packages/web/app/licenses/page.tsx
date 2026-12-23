@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import licenseData from "@/lib/generated/licenses.json";
-import { LegalFooter } from "@/components/legal-footer";
-import { Wordmark } from "@/components/wordmark";
+import { PageHead, SiteShell } from "@/components/site/site-shell";
 import { SOURCE_URL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Open-source licenses" };
@@ -10,16 +8,9 @@ export const metadata: Metadata = { title: "Open-source licenses" };
 const groups = [...new Set(licenseData.packages.map((entry) => entry.license))].sort();
 export default function LicensesPage() {
   return (
-    <div className="legal-shell">
-      <header className="legal-top">
-        <Wordmark />
-        <span style={{ flex: 1 }} />
-        <Link href="/" className="btn btn-secondary btn-sm">
-          Back to Beamling
-        </Link>
-      </header>
-      <main className="legal">
-        <h1>Open-source licenses</h1>
+    <SiteShell>
+      <PageHead title="Open-source licenses" />
+      <div className="legal">
         <p className="updated">Generated from the production dependency graph</p>
         <p>
           Beamling is open source under the <a href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT License</a>: you may use,
@@ -75,8 +66,7 @@ export default function LicensesPage() {
             <pre>{entry.text}</pre>
           </details>
         ))}
-      </main>
-      <LegalFooter />
-    </div>
+      </div>
+    </SiteShell>
   );
 }
