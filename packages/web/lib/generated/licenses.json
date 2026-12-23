@@ -1757,12 +1757,11 @@
     {
       "name": "dom-serializer",
       "versions": [
-        "2.0.0",
         "3.2.0"
       ],
       "license": "MIT",
       "homepage": "https://github.com/cheeriojs/dom-serializer#readme",
-      "notice": "Copyright (c) 2014 The cheeriojs contributors\nCopyright © 2022 The Cheerio contributors"
+      "notice": "Copyright © 2022 The Cheerio contributors"
     },
     {
       "name": "domelementtype",
@@ -1796,7 +1795,6 @@
     {
       "name": "domutils",
       "versions": [
-        "3.2.2",
         "4.1.2"
       ],
       "license": "BSD-2-Clause",
@@ -1869,7 +1867,6 @@
     {
       "name": "entities",
       "versions": [
-        "4.5.0",
         "7.0.1",
         "9.0.0"
       ],

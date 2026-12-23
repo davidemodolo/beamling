@@ -9,6 +9,9 @@ allowBuilds:
 # loader), forced past its parent's range. Drop it once drizzle-kit no longer depends on @esbuild-kit.
 overrides:
   "@esbuild-kit/core-utils>esbuild": 0.28.2
+  # Patched domutils (GHSA-42h4-gpjh-8xhf and five more). linkedom still pins htmlparser2 10, which
+  # asks for domutils 3 and uses it only for feeds. Drop it once linkedom moves to htmlparser2 12.
+  "htmlparser2>domutils": ^4.1.2
   # Image optimization is off (images.unoptimized), so Next.js' optional sharp is never installed.
   "*>sharp:optional": "-"
   # eslint-config-next's plugins (react, jsx-a11y, import) have not yet declared ESLint 10 in their
