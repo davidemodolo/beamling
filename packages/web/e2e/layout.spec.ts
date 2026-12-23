@@ -196,6 +196,7 @@ for (const size of [{ width: 375, height: 667 }, { width: 1280, height: 640 }, {
 }
 
 test("the home's sources and labels stay clear of the answer", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [1200, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
