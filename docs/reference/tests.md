@@ -21,7 +21,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 93 | 15 API checks, 42 UI flows, 20 layout checks, 16 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 104 | 15 API checks, 42 UI flows, 32 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 
@@ -80,9 +80,11 @@ UI:
     - the sources panel reaches the window's bottom, scrolls with thirty sources and keeps its card width while closing; on a phone it is a sheet;
     - settings and composer menus fit a phone; the empty chat's bulb touches neither the title nor the composer;
     - the home's labels stay clear of the answer; a page change plays one wave and leaves nothing behind;
-    - on the inner pages the next points are in sight, dimmed, and light up on the way down;
+    - on phones and tablets the home's sources stand below the answer, no label touches another or the bulb, the answer grows from a small card and fills its lines, and the browser bar coming and going moves nothing;
+    - pointing at any part of a raised source lights its number;
+    - on the inner pages every point is visible and moves from the start; choosing a search filter redraws only the pages;
     - every bulb keeps its eyes on the mouse.
 - Stop keeps partial text; “Ask again” replaces the answer; reload mid-answer shows a stopped answer.
 - Failures before storage retry as a new question; deleting the active conversation returns to a new question.
-- A scheduled shutdown shows in the app, on `/login` (date, sign-up closed) and on `/status`.
+- A scheduled shutdown shows in the app, on `/login` (date, sign-up closed).
 - Public routes and `/welcome` have no CSP violations or serious/critical axe violations.

@@ -7,6 +7,7 @@ import {
   composer,
   connectKeys,
   createConversation,
+  openOptions,
   removeKeys,
   sidebarItem,
   signIn,
@@ -54,8 +55,29 @@ test("a different search provider can be selected for an answer", async ({ page 
   expect(tavily.status()).toBe(201);
 
   await page.goto("/");
-  await page.getByRole("button", { name: /^Search provider:/ }).click();
+  const panel = await openOptions(page);
+  await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await expect(panel.getByRole("radio", { name: "News" })).toHaveCount(0);
   await page.getByRole("option", { name: /Tavily/ }).click();
+  // Only some providers filter news: going back to Brave drops the choice.
+  const button = page.locator(".scope-picker > button");
+  await panel.getByText("News", { exact: true }).click();
+  await expect(button).toHaveText("News");
+  await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await page.getByRole("option", { name: /Brave/ }).click();
+  await expect(button).toHaveText("Options");
+  await expect(panel.getByRole("radio", { name: "Web" })).toBeChecked();
+  await panel.getByRole("button", { name: /^Search provider:/ }).click();
+  await page.getByRole("option", { name: /Tavily/ }).click();
+  await panel.getByText("Web", { exact: true }).click();
+  // Escape closes the open list first, then the panel.
+  await panel.getByRole("button", { name: /^Model:/ }).click();
+  await expect(page.getByRole("listbox", { name: "Model" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
   await ask(page, "Use Tavily for this answer");
   const answer = answers(page).last();
   await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
@@ -73,10 +95,9 @@ test("a search scope filters the next answer, and a scope with no sources offers
   expect(bad.status()).toBe(400);
 
   await page.goto("/");
-  const filters = page.getByRole("button", { name: /^Search filters/ });
-  await expect(filters).toHaveAccessibleName("Search filters");
-  await filters.click();
-  const panel = page.getByRole("dialog", { name: "Search filters" });
+  const filters = page.getByRole("button", { name: /^Options/ });
+  await expect(filters).toHaveAccessibleName("Options");
+  const panel = await openOptions(page);
   await panel.getByText("Academic", { exact: true }).click();
   await expect(panel.getByRole("radio", { name: "Academic" })).toBeChecked();
   await expect(filters).toHaveText(/Academic/);
@@ -103,7 +124,7 @@ test("a search scope filters the next answer, and a scope with no sources offers
   const empty = answers(page).last();
   await expect(empty).toContainText("search scope you chose", { timeout: 20_000 });
   await empty.getByRole("button", { name: "Search the whole web" }).click();
-  await expect(filters).toHaveAccessibleName("Search filters");
+  await expect(filters).toHaveAccessibleName("Options");
   await expect(answers(page).last()).toContainText("Try rephrasing it", { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Search the whole web" })).toHaveCount(0);
 });
@@ -111,7 +132,7 @@ test("a search scope filters the next answer, and a scope with no sources offers
 test("a search provider without a key is marked and asks for a key", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");
-  await page.getByRole("button", { name: /^Search provider:/ }).click();
+  await (await openOptions(page)).getByRole("button", { name: /^Search provider:/ }).click();
   const exa = page.getByRole("option", { name: /Exa/ });
   await expect(exa).toContainText("no key");
   await exa.click();
@@ -325,7 +346,7 @@ test("an answer can be retried with another model without changing the default",
   await page.getByRole("option", { name: /Gemma 4 31B/ }).click();
   await expect(answers(page).last().locator(".answer-footer .meta")).toContainText("Gemma 4 31B", { timeout: 20_000 });
   await expect(answers(page)).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /^Model:/ })).toContainText("Nemotron 3.5 Super");
+  await expect((await openOptions(page)).getByRole("button", { name: /^Model:/ })).toContainText("Nemotron 3.5 Super");
   const settings = (await (await page.request.get("/api/state")).json()).settings;
   expect(settings.llmModel).not.toContain("gemma");
 });

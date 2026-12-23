@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <PageHead title="Your data stays yours" intro="The short version. The full notice is below." />
       <div className="w">
         <Row art="safe" title="Encrypted, in the EU">
-          <p>Chats, settings and provider keys are stored encrypted. Keys are never shown again.</p>
+          <p>Chats, personal instructions and provider keys are stored encrypted. Saved keys are never shown again.</p>
         </Row>
         <Row art="expire" title={`Deleted after ${CONVERSATION_RETENTION_DAYS} days`}>
           <p>{RETENTION}</p>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Account data from Google:</strong> stable account identifier, verified email address, and any name or
-            profile picture Google returns. Used to create and secure your account, and to email you essential service
+            profile picture Google returns; your browser loads the picture from Google. Used to create and secure your account, and to email you essential service
             notices such as a notice that the service is closing. Legal basis: performance of the contract (Art. 6(1)(b)
             GDPR). Beamling sends no newsletters or marketing email.
           </li>
@@ -86,8 +86,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Logs:</strong> structured request, error and security logs containing the request path, status, timing
-            and a keyed hash of your account identifier; for answers, also the mode, models, providers, counts and outcome. They exclude keys, session tokens, request bodies, questions and
-            answers. Legal basis: legitimate interests in operating and securing the service.
+            and keyed hashes of your account identifier and, for security events, of your IP address; for answers, also the mode, models, providers, counts and outcome. They exclude keys, session tokens, request bodies, questions and
+            answers. When a request fails on the server, our hosting provider also logs that request with its IP address. Legal basis: legitimate interests in operating and securing the service.
           </li>
           <li>
             <strong>Product analytics, when enabled:</strong> metadata such as mode, search provider, model, token counts,
@@ -105,9 +105,11 @@ export default function PrivacyPage() {
 
         <h3>Your keys and provider traffic</h3>
         <p>
-          When you ask a question, Beamling sends it, with your personal instructions and any images and text files you attach, the search query, retrieved snippets and your key, to the providers
-          you chose: OpenRouter or DeepSeek for the model (OpenRouter may route the request to an upstream model provider),
-          and Brave, Tavily, Exa or DeepSeek for search. These requests run under your own account with those providers, at
+          When you ask a question, the model provider you chose, OpenRouter or DeepSeek, receives your key, the question, the
+          latest messages of the chat, your personal instructions, any images and text files you attach, and the text found on
+          the web. OpenRouter may route the request to an upstream model provider. The search provider, Brave, Tavily, Exa or
+          DeepSeek, receives your key and the search queries, which are written from your question and the chat. Checking a key
+          also contacts its provider. These requests run under your own account with those providers, at
           your instruction, and those providers process the data under their own terms and privacy policies, linked on the{" "}
           <Link href="/subprocessors">data processors page</Link>. Some of them process data outside the European Union:
           DeepSeek, and some hosts OpenRouter can route to, are in China. Choosing such a provider is your decision; check its
@@ -141,8 +143,8 @@ export default function PrivacyPage() {
             Sessions: expire after {SESSION_TTL_DAYS} days without use and at most {SESSION_MAX_AGE_DAYS} days after
             sign-in, then are deleted.
           </li>
-          <li>Hashed IP addresses and rate-limit counters: up to one hour.</li>
-          <li>Logs: up to {legal.logRetentionDays} days.</li>
+          <li>Rate-limit counters: up to one day.</li>
+          <li>Logs, including the IP address data in them: up to {legal.logRetentionDays} days.</li>
           <li>
             Database backups and recovery history: up to {legal.backupRetentionDays} days. Content and keys in backups are
             encrypted.

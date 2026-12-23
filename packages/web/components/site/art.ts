@@ -1,4 +1,4 @@
-import { bars, INK, MINT, onLeft, P, shade, slab, type Point } from "./iso";
+import { bars, blend, INK, MINT, onLeft, P, shade, slab, type Point } from "./iso";
 
 // Pictures for the inner pages, as static SVG. Same language as the sea: blocks are pages.
 const WHITE = "#ffffff";
@@ -17,13 +17,14 @@ function wrap(body: string, viewBox = "-230 -150 460 330"): string {
   return `<svg viewBox="${viewBox}" aria-hidden="true">${numbered}</svg>`;
 }
 
-export const SEARCH_KINDS = ["Papers", "News", "Video", "Discussions"] as const;
+export const SEARCH_KINDS = ["Papers", "Discussions", "Sites you trust"] as const;
+/** The kind of each page of the filter's picture; the last one is any other page, never picked. */
 const FIELD = [0, 2, 1, 3, 1, 3, 1, 0, 2, 0, 2, 0, 3, 1, 3, 1, 3, 2, 0, 2, 0, 1, 3, 2, 1];
 const GLYPHS = [
   (c: string) => `<g fill="${c}"><rect x="11" y="22" width="6" height="12"/><rect x="20" y="15" width="6" height="19"/><rect x="29" y="9" width="6" height="25"/></g>`,
-  (c: string) => `<g fill="${c}"><rect x="9" y="10" width="12" height="12"/><rect x="25" y="10" width="11" height="4"/><rect x="25" y="18" width="11" height="4"/><rect x="9" y="27" width="27" height="4"/><rect x="9" y="34" width="18" height="4"/></g>`,
-  (c: string) => `<path d="M14 10L36 23L14 36Z" fill="${c}"/>`,
   (c: string) => `<path d="M14 9H32Q37 9 37 14V23Q37 28 32 28H25L16 37V28H14Q9 28 9 23V14Q9 9 14 9Z" fill="${c}"/>`,
+  (c: string) => `<path d="M23 7l5 10 11 1.6-8 7.8 1.9 11L23 32.2l-9.9 5.2 1.9-11-8-7.8L18 17z" fill="${c}"/>`,
+  (c: string) => `<g fill="${c}"><rect x="9" y="11" width="27" height="4"/><rect x="9" y="19" width="27" height="4"/><rect x="9" y="27" width="18" height="4"/></g>`,
 ];
 
 export const ART = {
@@ -110,20 +111,20 @@ export const ART = {
     ),
 };
 
-/** A dark field where only the pages of the chosen kind are lit. */
-export function filterArt(kind: number): string {
+/** A dark field where pages rise and light up. `lit` says how much each kind is, from 0 to 1. */
+export function filterArt(lit: readonly number[]): string {
   let out = slab(-3.75, -3.75, -0.5, 7.5, 7.5, 0.5, 0.8, INK, { side: "#0b3a22" });
-  FIELD.forEach((k, i) => {
+  FIELD.forEach((kind, i) => {
     const x = (i % 5) * 1.42 - 3.5;
     const y = Math.floor(i / 5) * 1.42 - 3.5;
-    const on = k === kind;
-    const h = on ? 0.9 : 0.15;
-    out += slab(x, y, 0, 1.32, 1.32, h, 0.2, on ? WHITE : "#0c3521", { side: on ? MINT : "#0c3521", top: GLYPHS[k](on ? INK : "#1d5a3a") });
+    const on = lit[kind] ?? 0;
+    const h = 0.15 + 0.75 * on;
+    out += slab(x, y, 0, 1.32, 1.32, h, 0.2, blend("#0c3521", WHITE, on), { side: blend("#0c3521", MINT, on), top: GLYPHS[kind](blend("#1d5a3a", INK, on)) });
     if (!on) return;
     const edge = [P(x + 0.1, y + 1.22, h), P(x + 1.22, y + 1.22, h), P(x + 1.22, y + 0.1, h)];
     const ray = [...edge, [edge[2][0], edge[2][1] - 74], [edge[0][0], edge[0][1] - 74]];
-    out += `<path d="M${ray.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}Z" fill="url(#ray)"/>`;
+    out += `<path d="M${ray.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}Z" fill="url(#ray)" opacity="${on.toFixed(2)}"/>`;
   });
   const defs = `<defs><linearGradient id="ray" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8ff5c0" stop-opacity=".5"/><stop offset="1" stop-color="#8ff5c0" stop-opacity="0"/></linearGradient></defs>`;
-  return wrap(defs + out, "-230 -190 460 350");
+  return `<svg viewBox="-230 -190 460 350" aria-hidden="true">${defs}${out}</svg>`;
 }

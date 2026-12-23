@@ -6,10 +6,12 @@ const MODELS = orList(MODEL_GROUPS.map((group) => group.provider.shortName));
 const SEARCHES = orList(SEARCH_PROVIDERS.map((provider) => provider.shortName));
 
 export const MORE_FEATURES = [
-  { title: "Links and files", body: "Links in a question are read and cited. Attach images and text files." },
-  { title: "Any model", body: "Switch any time, or retry an answer with another one." },
+  { title: "Links and files", body: "Beamling reads up to three links in your question. You can attach images and text files." },
+  { title: "Your choice of model", body: "Switch at any time, or retry the latest answer with another one." },
+  { title: "Charts and documents", body: "Answers can include charts, diagrams and documents to copy or download." },
   { title: "Personal instructions", body: "Set language, tone and format once." },
   { title: "Export", body: "Download a chat as Markdown with its sources, or print it." },
+  { title: "Close at hand", body: "Install it as an app, or search from the browser's address bar." },
 ];
 
 export const NEEDS = [
@@ -21,19 +23,18 @@ export const NEEDS = [
 
 export const WHO_SEES = [
   { title: "Your search provider", body: "Gets the searches made for your question." },
-  { title: "Your model provider", body: "Gets the question, what you attach and the sources it needs to answer." },
-  { title: "Beamling", body: "Stores your chats, encrypted. No advertising or analytics cookies." },
-  { title: "Anyone", body: "Can read the code that handles your data." },
+  { title: "Your model provider", body: "Gets the question, recent messages, your instructions, what you attach and the sources." },
+  { title: "Beamling", body: "Stores your chats, encrypted. Attachments stay in your browser." },
+  { title: "No one else", body: "No advertising, no analytics cookies. The code is open: check for yourself." },
 ];
 
 export const RETENTION = `A chat goes ${CONVERSATION_RETENTION_DAYS} days after its last question. You can export or delete everything at any time.`;
 
 export const FAQ = [
   { q: "Is it free?", a: "Beamling charges nothing. Providers bill you under their own plans." },
-  { q: "How is it different from a search engine?", a: "A search engine gives you links to read. Beamling reads them and writes the answer, with the links next to each sentence." },
+  { q: "How is it different from a search engine?", a: "A search engine gives you links to read. Beamling works through them and writes the answer, with numbered sources next to what they support." },
   { q: "Why my own keys?", a: "You choose the providers and deal with them directly. Beamling adds no markup." },
   { q: "Can I use Claude, GPT or Gemini?", a: `Yes, through OpenRouter. Search runs on ${SEARCHES}.` },
   { q: "Can answers be wrong?", a: "Yes. They are written by an AI model, so check the sources: that is why they are there." },
-  { q: "Who handles limits and billing?", a: "Your provider accounts. Limits, costs and data use follow each provider's terms." },
-  { q: "Where is my data?", a: "Beamling stores it in the EU, encrypted. What reaches a provider follows its terms." },
+  { q: "Where is my data?", a: "In the EU. Chats, instructions and keys are encrypted. What reaches a provider follows its terms." },
 ];

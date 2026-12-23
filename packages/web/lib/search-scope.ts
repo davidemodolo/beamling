@@ -1,4 +1,4 @@
-import type { ScopeFreshness, SearchFocus } from "./contracts";
+import { SEARCH_FOCUS, type ScopeFreshness, type SearchFocus, type SearchProvider } from "./contracts";
 
 /** Where one question searches. Sites, when set, are the only sites searched. */
 export interface SearchScope {
@@ -15,9 +15,16 @@ export const FOCUS_LABELS: Record<SearchFocus, string> = {
   web: "Web",
   academic: "Academic",
   discussions: "Discussions",
-  video: "Video",
   news: "News",
 };
+
+/** What a provider can focus on: Brave and DeepSeek have no filter for news. */
+export const focusChoices = (provider: SearchProvider): SearchFocus[] =>
+  SEARCH_FOCUS.filter((focus) => focus !== "news" || provider === "tavily" || provider === "exa");
+
+/** The scope as this provider can apply it: a focus it does not have becomes the whole web. */
+export const fitScope = (scope: SearchScope, provider: SearchProvider): SearchScope =>
+  focusChoices(provider).includes(scope.focus) ? scope : { ...scope, focus: "web" };
 
 export const FRESHNESS_LABELS: Record<ScopeFreshness, string> = {
   1: "Past day",

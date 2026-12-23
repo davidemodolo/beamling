@@ -8,6 +8,7 @@ import {
   KILL_SWITCH_SECRET,
   signIn,
   watchConsole,
+  openOptions,
 } from "./helpers";
 
 test("the free setup connects OpenRouter and Brave, then setup is over", async ({ page }) => {
@@ -89,7 +90,7 @@ test("keys saved for other providers are used without asking for Brave", async (
   }
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("button", { name: /^Search provider:/ })).toHaveText(/Tavily/);
+  await expect((await openOptions(page)).getByRole("button", { name: /^Search provider:/ })).toHaveText(/Tavily/);
 });
 
 test("/ is the public home signed out and the app signed in", async ({ page }) => {
@@ -100,7 +101,7 @@ test("/ is the public home signed out and the app signed in", async ({ page }) =
   await expect(page.locator("footer").getByRole("link", { name: AUTHOR_NAME })).toHaveAttribute("href", AUTHOR_URL);
   await connectKeys(page.request);
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /^Search provider:/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Options" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 });
 
@@ -122,17 +123,10 @@ test("the app is installable and shows an offline page without a connection", as
   await context.setOffline(false);
 });
 
-test("setup offers sign-out and account deletion without any key", async ({ page }) => {
+test("setup offers sign-out, and account deletion stays in Settings", async ({ page }) => {
   await signIn(page.request);
   await page.goto("/onboarding");
-  await page.getByText("Not continuing? Delete your account").click();
-  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-  await page.getByRole("button", { name: "Delete my account" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  expect((await page.request.get("/api/state")).status()).toBe(401);
-
-  await signIn(page.request);
-  await page.goto("/onboarding");
+  await expect(page.getByText(/delete/i)).toHaveCount(0);
   await page.getByRole("banner").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect((await page.request.get("/api/state")).status()).toBe(401);
@@ -150,7 +144,7 @@ test("the generated license page and public legal footer resolve", async ({ page
   const hrefs = await page.locator(".legal-foot nav a").evaluateAll((links) =>
     links.map((link) => (link as HTMLAnchorElement).getAttribute("href")).filter(Boolean),
   );
-  expect([...new Set(hrefs)].sort()).toEqual(["/contact", "/cookies", "/licenses", "/privacy", "/security", "/status", "/subprocessors", "/terms"]);
+  expect([...new Set(hrefs)].sort()).toEqual(["/contact", "/cookies", "/licenses", "/privacy", "/security", "/subprocessors", "/terms"]);
   for (const href of hrefs) {
     const response = await page.request.get(href!);
     expect(response.ok(), href!).toBe(true);
@@ -266,7 +260,7 @@ test("/welcome has no CSP violations or serious accessibility issues", async ({ 
   expect(serious.map((violation) => violation.id)).toEqual([]);
 });
 
-for (const path of ["/", "/app", "/limits", "/onboarding", "/features", "/how-it-works", "/faq", "/login", "/privacy", "/terms", "/licenses", "/cookies", "/subprocessors", "/security", "/status", "/contact"]) {
+for (const path of ["/", "/app", "/limits", "/onboarding", "/features", "/how-it-works", "/faq", "/login", "/privacy", "/terms", "/licenses", "/cookies", "/subprocessors", "/security", "/contact"]) {
   test(`${path} has no CSP violations or serious accessibility issues`, async ({ page }) => {
     const problems = watchConsole(page);
     if (path === "/app" || path === "/limits") await connectKeys(page.request);
@@ -274,9 +268,6 @@ for (const path of ["/", "/app", "/limits", "/onboarding", "/features", "/how-it
     // "/app" is `/` signed in.
     await page.goto(path === "/app" ? "/" : path);
     await page.waitForLoadState("networkidle");
-    // Sections further down wait dimmed: light them all before checking contrast.
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    await expect(page.locator(":is(.row, .small):not(.in)")).toHaveCount(0);
     await page.waitForTimeout(800);
     expect(problems).toEqual([]);
     const results = await new AxeBuilder({ page }).analyze();
@@ -287,7 +278,7 @@ for (const path of ["/", "/app", "/limits", "/onboarding", "/features", "/how-it
   });
 }
 
-test("a scheduled shutdown is announced in the app, at sign-in and on the status page", async ({ page }) => {
+test("a scheduled shutdown is announced in the app and at sign-in", async ({ page }) => {
   const operator = { Authorization: `Bearer ${KILL_SWITCH_SECRET}` };
   const shutdown = (data: object) => page.request.post("/api/internal/shutdown", { headers: operator, data });
   try {
@@ -302,8 +293,6 @@ test("a scheduled shutdown is announced in the app, at sign-in and on the status
 
     await page.goto("/login");
     await expect(page.getByRole("status").filter({ hasText: "Beamling shuts down on" })).toBeVisible();
-    await page.goto("/status");
-    await expect(page.getByText(/Scheduled shutdown:/)).toBeVisible();
 
     await connectKeys(page.request);
     await page.goto("/");

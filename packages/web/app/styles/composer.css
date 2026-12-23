@@ -7,6 +7,7 @@
   z-index: 15;
 }
 .composer {
+  position: relative;
   width: min(780px, 100%);
   margin: 0 auto;
   background: var(--surface);
@@ -41,7 +42,6 @@
   outline: none;
 }
 .composer-tools {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -186,18 +186,38 @@
   border-color: color-mix(in oklab, var(--brand-text) 40%, var(--line));
   background: color-mix(in oklab, var(--brand) 8%, var(--surface));
 }
-/* The panel anchors to the tools row, so it stays over the composer wherever the pill wraps. */
+/* The panel anchors to the composer and opens above it: the question and the send button stay in reach. */
 .scope-picker {
   position: static;
 }
 .scope-picker .composer-picker-menu.scope-panel {
-  right: 8px;
-  left: auto;
+  right: auto;
+  left: min(250px, calc(100% - 380px));
 }
 .scope-panel {
   gap: 12px;
-  width: 300px;
+  width: 380px;
   padding: 12px;
+}
+/* Lists inside the panel open downwards, over the rest of it. */
+.scope-panel .composer-picker {
+  position: relative;
+}
+.scope-panel .composer-picker-button {
+  width: 100%;
+  max-width: none;
+  height: 32px;
+  border-radius: 9px;
+}
+.scope-panel .composer-picker-button > svg:last-child {
+  margin-left: auto;
+}
+.scope-panel .composer-picker .composer-picker-menu {
+  top: calc(100% + 4px);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  max-height: 260px;
 }
 .scope-group {
   margin: 0;
@@ -206,6 +226,7 @@
   min-width: 0;
 }
 .scope-group legend,
+.scope-legend,
 .scope-sites label {
   margin-bottom: 6px;
   padding: 0;

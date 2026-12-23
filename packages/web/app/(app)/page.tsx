@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (await pageUser()) return { title: "New question", robots: { index: false, follow: false } };
   return {
     title: { absolute: "Ask. Check. Trust. Beamling." },
-    description: "An open-source answer engine on your own keys. Every claim links to its source.",
+    description: "An open-source answer engine on your own keys. Answers come with numbered sources.",
     alternates: { canonical: "/" },
     openGraph: { url: "/" },
   };

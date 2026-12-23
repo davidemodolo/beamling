@@ -1,20 +1,36 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useOutsidePointer } from "./composer-picker";
+import { ComposerPicker, modelPickerGroups, useOutsidePointer } from "./composer-picker";
 import { Icon } from "./ui/icon";
-import { SCOPE_FRESHNESS_DAYS, SEARCH_FOCUS } from "@/lib/contracts";
+import { SCOPE_FRESHNESS_DAYS } from "@/lib/contracts";
+import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import {
   DEFAULT_SCOPE,
   FOCUS_LABELS,
   FRESHNESS_LABELS,
   MAX_SCOPE_SITES,
+  focusChoices,
   isDefaultScope,
   normalizeSite,
   scopeLabel,
   uniqueSites,
   type SearchScope,
 } from "@/lib/search-scope";
+import type { SearchProvider } from "@/lib/types";
+
+interface AnswerOptionsProps {
+  /** Providers with a saved key; the others are listed but marked. */
+  keyedProviders: ReadonlySet<string>;
+  model: string;
+  /** Saves the model as the account default: the server reads it from settings. */
+  onModelChange: (model: string) => void;
+  searchProvider: SearchProvider;
+  onSearchProviderChange: (provider: SearchProvider) => void;
+  /** Where the next answer searches; per question, like the search provider. */
+  scope: SearchScope;
+  onScopeChange: (scope: SearchScope) => void;
+}
 
 /** Sites as typed ("a.com, https://b.org/x") as hostnames, or an error to show. */
 function parseSites(text: string): { sites: string[] } | { error: string } {
@@ -58,13 +74,22 @@ function ChipGroup<T extends string | number>({
   );
 }
 
-const FOCUS_OPTIONS = SEARCH_FOCUS.map((focus) => ({ value: focus, label: FOCUS_LABELS[focus] }));
 const TIME_OPTIONS = [
   { value: 0, label: "Any time" },
   ...SCOPE_FRESHNESS_DAYS.map((days) => ({ value: days as number, label: FRESHNESS_LABELS[days] })),
 ];
 
-function ScopePanel({ id, scope, onChange, onClose }: { id: string; scope: SearchScope; onChange: (scope: SearchScope) => void; onClose: () => void }) {
+function OptionsPanel({
+  id,
+  onClose,
+  keyedProviders,
+  model,
+  onModelChange,
+  searchProvider,
+  onSearchProviderChange,
+  scope,
+  onScopeChange: onChange,
+}: AnswerOptionsProps & { id: string; onClose: () => void }) {
   const [text, setText] = useState(scope.sites.join(", "));
   const [error, setError] = useState("");
   const applySites = () => {
@@ -77,15 +102,55 @@ function ScopePanel({ id, scope, onChange, onClose }: { id: string; scope: Searc
       id={id}
       className="composer-picker-menu scope-panel"
       role="dialog"
-      aria-label="Search filters"
+      aria-label="Answer options"
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        // An open list inside takes the first Escape.
+        if (event.key === "Escape" && !event.defaultPrevented) {
           event.preventDefault();
           onClose();
         }
       }}
     >
-      <ChipGroup legend="Sources" name={`${id}-focus`} options={FOCUS_OPTIONS} value={scope.focus} onChange={(focus) => onChange({ ...scope, focus })} />
+      <div className="scope-group">
+        <div className="scope-legend">Model</div>
+        <ComposerPicker
+          label="Model"
+          title="Model, saved as your default"
+          icon="brain"
+          value={model}
+          onChange={onModelChange}
+          groups={modelPickerGroups(keyedProviders)}
+        />
+      </div>
+      <div className="scope-group">
+        <div className="scope-legend">Search provider</div>
+        <ComposerPicker
+          label="Search provider"
+          title="Search provider for the next answer"
+          icon="search"
+          value={searchProvider}
+          onChange={(next) => {
+            const provider = SEARCH_PROVIDERS.find((option) => option.id === next);
+            if (provider) onSearchProviderChange(provider.id);
+          }}
+          groups={[
+            {
+              options: SEARCH_PROVIDERS.map((provider) => ({
+                value: provider.id,
+                label: provider.name,
+                note: keyedProviders.has(provider.id) ? undefined : "no key",
+              })),
+            },
+          ]}
+        />
+      </div>
+      <ChipGroup
+        legend="Sources"
+        name={`${id}-focus`}
+        options={focusChoices(searchProvider).map((focus) => ({ value: focus, label: FOCUS_LABELS[focus] }))}
+        value={scope.focus}
+        onChange={(focus) => onChange({ ...scope, focus })}
+      />
       <ChipGroup
         legend="Time"
         name={`${id}-time`}
@@ -141,17 +206,18 @@ function ScopePanel({ id, scope, onChange, onClose }: { id: string; scope: Searc
   );
 }
 
-/** Search filters for the next answer: an icon until a filter is set, then a short summary of it. */
-export function ScopePicker({ scope, onChange }: { scope: SearchScope; onChange: (scope: SearchScope) => void }) {
+/** Model, search provider and search filters in one panel. The button sums up the filters, when there are any. */
+export function AnswerOptions(props: AnswerOptionsProps) {
+  const { scope } = props;
   const id = useId();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const filtered = !isDefaultScope(scope);
-  const summary = filtered ? scopeLabel(scope) : "";
+  const summary = filtered ? scopeLabel(scope) : "Options";
   useOutsidePointer(open, rootRef, () => setOpen(false));
   useEffect(() => {
-    if (open) rootRef.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    if (open) rootRef.current?.querySelector<HTMLButtonElement>(".scope-panel button")?.focus();
   }, [open]);
   const close = () => {
     setOpen(false);
@@ -163,17 +229,17 @@ export function ScopePicker({ scope, onChange }: { scope: SearchScope; onChange:
       <button
         ref={buttonRef}
         type="button"
-        className={`composer-picker-button${filtered ? " is-set" : " is-compact"}`}
-        title="Search filters for the next answer"
-        aria-label={filtered ? `Search filters: ${summary}` : "Search filters"}
+        className={`composer-picker-button${filtered ? " is-set" : ""}`}
+        title="Model, search provider and filters"
+        aria-label={filtered ? `Options: ${summary}` : undefined}
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <Icon name="filter" size={14} />
-        {filtered ? <span className="composer-picker-value">{summary}</span> : null}
+        <span className="composer-picker-value">{summary}</span>
       </button>
-      {open ? <ScopePanel id={`${id}-panel`} scope={scope} onChange={onChange} onClose={close} /> : null}
+      {open ? <OptionsPanel {...props} id={`${id}-panel`} onClose={close} /> : null}
     </div>
   );
 }

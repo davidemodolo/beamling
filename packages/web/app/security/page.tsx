@@ -12,7 +12,7 @@ export default function SecurityPage() {
         Sign-in uses Google OIDC with state, nonce and PKCE. The transaction is encrypted and expires after ten minutes.
         Session tokens are random, stored only as SHA-256 hashes, and delivered in HttpOnly, Secure, SameSite=Lax cookies
         in production. A session expires after 30 days without use and 90 days after sign-in at the latest; signing in
-        again replaces the previous session. You can revoke one session or all sessions from Settings.
+        again replaces the previous session. From Settings you can sign out here or everywhere.
       </p>
 
       <h2>Encryption</h2>

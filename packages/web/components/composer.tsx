@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { AnswerOptions } from "./answer-options";
 import { ComposerImages } from "./composer-images";
-import { ComposerPicker, modelPickerGroups } from "./composer-picker";
-import { ScopePicker } from "./scope-picker";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
 import type { PreparedFile, PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import type { SearchScope } from "@/lib/search-scope";
 import type { Mode, SearchProvider } from "@/lib/types";
 
@@ -194,34 +192,15 @@ export function Composer({
               </button>
             ))}
           </div>
-          <ComposerPicker
-            label="Model"
-            title="Model, saved as your default"
-            icon="brain"
-            value={model}
-            onChange={onModelChange}
-            groups={modelPickerGroups(keyedProviders)}
+          <AnswerOptions
+            keyedProviders={keyedProviders}
+            model={model}
+            onModelChange={onModelChange}
+            searchProvider={searchProvider}
+            onSearchProviderChange={onSearchProviderChange}
+            scope={scope}
+            onScopeChange={onScopeChange}
           />
-          <ComposerPicker
-            label="Search provider"
-            title="Search provider for the next answer"
-            icon="search"
-            value={searchProvider}
-            onChange={(next) => {
-              const provider = SEARCH_PROVIDERS.find((option) => option.id === next);
-              if (provider) onSearchProviderChange(provider.id);
-            }}
-            groups={[
-              {
-                options: SEARCH_PROVIDERS.map((provider) => ({
-                  value: provider.id,
-                  label: provider.name,
-                  note: keyedProviders.has(provider.id) ? undefined : "no key",
-                })),
-              },
-            ]}
-          />
-          <ScopePicker scope={scope} onChange={onScopeChange} />
         </div>
       </form>
       <div className="composer-hint">

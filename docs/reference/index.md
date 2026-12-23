@@ -53,7 +53,7 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Deep | Planner, 3–5 sub-queries, bounded concurrency, optional gap pass |
 | Deeper | AI SDK `ToolLoopAgent`, 60-search/360-source cap |
 | Retrieval | Per-answer provider, freshness filter, Brave per-key spacing, 429 retry |
-| Search scope | Per question: focus (Web, Academic, Discussions, Video, News), time window, up to 5 sites; only the focus is stored |
+| Search scope | Per question: focus (Web, Academic, Discussions, News with Tavily or Exa), time window, up to 5 sites; only the focus is stored |
 | Page reading | Links in the question and, in Deeper, source pages, under SSRF rules; text never stored |
 | Attachments | Up to 4 images and 3 `.md`/`.txt` files per question, kept in the browser for 7 days, never stored on the server |
 | Answer pictures | Source pictures served through `/api/sources/:id/image`, at most 2 per answer |

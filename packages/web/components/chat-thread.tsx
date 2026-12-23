@@ -315,7 +315,7 @@ export function EmptyState({ setupMissing = false, attentive = false }: { setupM
         <h1>
           Ask anything. <em>See the sources.</em>
         </h1>
-        <p>Every claim links to the page it came from.</p>
+        <p>Numbers in the answer lead to where it comes from.</p>
         {setupMissing ? (
           <p className="empty-setup" role="status">
             <Icon name="key" size={16} /> Asking needs your own keys.{" "}

@@ -16,7 +16,6 @@ export const FOCUS_SITES: Partial<Record<SearchFocus, readonly string[]>> = {
     "researchgate.net",
   ],
   discussions: ["reddit.com", "news.ycombinator.com", "stackexchange.com", "stackoverflow.com", "lobste.rs"],
-  video: ["youtube.com", "vimeo.com"],
 };
 
 /** The sites a search is limited to: the user's, else the focus's own list, else none. */

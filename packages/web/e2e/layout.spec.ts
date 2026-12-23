@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { DEMOS } from "../components/site/demos";
-import { answers, ask, composer, connectKeys, signIn, watchConsole } from "./helpers";
+import { answers, ask, composer, connectKeys, openOptions, signIn, watchConsole } from "./helpers";
 
 // Geometry, not screenshots: what must stay aligned, inside the window and on one line.
 const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -34,7 +34,7 @@ const WIDTHS = [375, 768, 1024, 1440];
 for (const width of WIDTHS) {
   test(`no page scrolls sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/features", "/how-it-works", "/privacy", "/faq", "/terms", "/subprocessors", "/licenses", "/status", "/login", "/nowhere"]) {
+    for (const path of ["/", "/features", "/how-it-works", "/privacy", "/faq", "/terms", "/subprocessors", "/licenses", "/contact", "/login", "/nowhere"]) {
       await page.goto(path);
       expect(await overflow(page), path).toBeLessThanOrEqual(0);
     }
@@ -169,14 +169,19 @@ test("on a phone sources open as a sheet and settings fit the window", async ({ 
   expect(d.y + d.height).toBeLessThanOrEqual(740);
   await page.keyboard.press("Escape");
 
-  // Every composer menu stays on screen.
-  const pickers = page.locator(".composer-picker-button");
-  for (let i = 0; i < (await pickers.count()); i++) {
-    await pickers.nth(i).click();
-    const m = await box(page.locator(".composer-picker-menu"));
+  // The options panel and the lists inside it stay on screen.
+  const inside = async (locator: Locator) => {
+    const m = await box(locator);
     expect(m.x).toBeGreaterThanOrEqual(0);
     expect(m.x + m.width).toBeLessThanOrEqual(375);
     expect(m.y).toBeGreaterThanOrEqual(0);
+    expect(m.y + m.height).toBeLessThanOrEqual(740);
+  };
+  const panel = await openOptions(page);
+  await inside(panel);
+  for (const name of [/^Model:/, /^Search provider:/]) {
+    await panel.getByRole("button", { name }).click();
+    await inside(page.getByRole("listbox"));
     await page.keyboard.press("Escape");
   }
 });
@@ -201,7 +206,7 @@ test("the home's sources and labels stay clear of the answer", async ({ page }) 
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(page.locator(".answer-now small")).toBeVisible({ timeout: 25_000 });
-    const answer = await box(page.locator(".answer"));
+    const answer = await box(page.locator(".answer-now"));
     for (const label of await page.locator(".hero-labels .on").all()) {
       const l = await box(label);
       const apart = l.x + l.width <= answer.x || l.x >= answer.x + answer.width || l.y >= answer.y + answer.height;
@@ -212,25 +217,168 @@ test("the home's sources and labels stay clear of the answer", async ({ page }) 
   }
 });
 
-test("on a phone every example fits: same card height, sources below it, no label over another", async ({ page }) => {
+for (const width of [360, 390, 430, 820, 1024]) {
+  test(`every example fits at ${width}px: sources below the answer, labels clear of each other and of the bulb`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 1200 });
+    await page.goto("/");
+    await expect(page.locator(".answer-now small")).toBeVisible({ timeout: 25_000 });
+    // Drawn at the size it is shown: Safari once kept the old height and stretched the sea away from its labels.
+    expect(await page.locator(".hero > canvas").evaluate((el: HTMLCanvasElement) => Math.abs(el.height / Math.min(2, devicePixelRatio) - el.clientHeight))).toBeLessThan(2);
+    const rooms = new Set<number>();
+    for (const example of await page.getByRole("group", { name: "Examples" }).getByRole("button").all()) {
+      await example.click();
+      await expect(page.locator(".hero-labels .on")).toHaveCount(3);
+      await page.waitForTimeout(600);
+      const answer = await box(page.locator(".answer-now"));
+      rooms.add(Math.round((await box(page.locator(".answer"))).height));
+      const labels = await Promise.all((await page.locator(".hero-labels .on").all()).map(box));
+      const all = [...labels, await box(page.locator(".hero-bulb"))];
+      expect(labels[2].y - Math.max(labels[0].y, labels[1].y), "the third source stays close to the others").toBeLessThan(110);
+      labels.forEach((a, i) => {
+        expect(a.y, `label ${i + 1}`).toBeGreaterThan(answer.y + answer.height);
+        for (const b of all.slice(i + 1)) expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `label ${i + 1}`).toBe(true);
+      });
+    }
+    expect(rooms.size).toBe(1);
+  });
+}
+
+for (const size of [{ width: 360, height: 740 }, { width: 390, height: 664 }, { width: 419, height: 880 }]) {
+  test(`on a ${size.width}x${size.height} phone the whole question is readable and the bulb searches in view`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    for (const example of await page.getByRole("group", { name: "Examples" }).getByRole("button").all()) {
+      await example.click();
+      await expect(page.locator(".answer-now .go")).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(300);
+      const [bulb, card] = [await box(page.locator(".hero-bulb")), await box(page.locator(".answer-now"))];
+      expect(bulb.y).toBeGreaterThanOrEqual(card.y + card.height);
+      expect(bulb.y + bulb.height).toBeLessThanOrEqual(size.height);
+      const hidden = await page.getByRole("textbox", { name: "Your question" }).evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
+      expect(Math.max(...hidden)).toBeLessThanOrEqual(1);
+      if (size.height < 880) continue;
+      // Tall phones show the end too: the bulb rests under the answer.
+      await expect(page.locator(".answer-now small")).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(900);
+      const [end, done] = [await box(page.locator(".hero-bulb")), await box(page.locator(".answer-now"))];
+      expect(end.y).toBeGreaterThanOrEqual(done.y + done.height);
+      expect(end.y + end.height).toBeLessThanOrEqual(size.height);
+    }
+  });
+}
+
+test("the answer starts small, fills its lines and never leaves its room", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const card = page.locator(".answer-now");
+  await expect(card).toHaveClass(/on/, { timeout: 10_000 });
+  expect((await box(card)).height).toBeLessThan(100);
+  await expect(card.locator("small")).toBeVisible({ timeout: 25_000 });
+  const [c, room] = [await box(card), await box(page.locator(".answer"))];
+  expect(c.height).toBeGreaterThan(140);
+  expect(c.height).toBeLessThanOrEqual(room.height + 1);
+  // No line ends early: the first word of each line would not have fitted on the one before.
+  const early = await card.locator("p").evaluate((p) => {
+    const words: DOMRect[] = [];
+    const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      if (node.parentElement !== p) continue;
+      for (const m of node.textContent!.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        words.push(range.getBoundingClientRect());
+      }
+    }
+    const right = p.getBoundingClientRect().right;
+    // Lines that start or end with a citation are left out: only words are measured.
+    return words.filter((word, i) => i && word.top - words[i - 1].top > 12 && right - words[i - 1].right > word.width + 70).length;
+  });
+  expect(early).toBe(0);
+});
+
+test("a phone's browser bar coming and going leaves the sea alone", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 375, height: 1200 });
+  await page.setViewportSize({ width: 390, height: 664 });
   await page.goto("/");
   await expect(page.locator(".answer-now small")).toBeVisible({ timeout: 25_000 });
-  const heights = new Set<number>();
+  await page.waitForTimeout(400);
+  const origin = () => page.locator(".hero > canvas").getAttribute("data-sea-origin");
+  const before = [await origin(), (await box(page.locator(".hero"))).height];
+  await page.setViewportSize({ width: 390, height: 1400 });
+  await page.waitForTimeout(400);
+  expect([await origin(), (await box(page.locator(".hero"))).height]).toEqual(before);
+});
+
+test("pointing at a raised source lights its number in the answer, wherever the block stands", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
   for (const example of await page.getByRole("group", { name: "Examples" }).getByRole("button").all()) {
     await example.click();
-    await expect(page.locator(".hero-labels .on")).toHaveCount(3);
-    await page.waitForTimeout(600);
-    const answer = await box(page.locator(".answer"));
-    heights.add(Math.round(answer.height));
-    const labels = await Promise.all((await page.locator(".hero-labels .on").all()).map(box));
-    labels.forEach((a, i) => {
-      expect(a.y, `label ${i + 1}`).toBeGreaterThan(answer.y + answer.height);
-      for (const b of labels.slice(i + 1)) expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y, `label ${i + 1}`).toBe(true);
-    });
+    await expect(page.locator(".answer-now small")).toBeVisible();
+    await page.waitForTimeout(300);
+    for (const [i, label] of (await page.locator(".hero-labels .on").all()).entries()) {
+      // The label hangs under the block: 90px above it is the block's top face or just below.
+      const l = await box(label);
+      const x = await label.evaluate((el) => Number((el as HTMLElement).dataset.block));
+      for (const up of [40, 80, 115]) {
+        await page.mouse.move(x, l.y - up);
+        await expect(page.getByRole("button", { name: `Source ${i + 1}`, exact: true }).first(), `source ${i + 1}, ${up}px up`).toHaveClass(/hot/);
+      }
+    }
+    await page.mouse.move(720, 5);
   }
-  expect(heights.size).toBe(1);
+});
+
+test("every page of the sea says what it is, inside the screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 1200 });
+  await page.goto("/");
+  await expect(page.locator(".answer-now small")).toBeVisible();
+  await page.waitForTimeout(400);
+  const [answer, legend, tip] = [await box(page.locator(".answer")), await box(page.locator(".legend")), page.locator(".hero-tip")];
+  const seen = new Set<string>();
+  for (let y = answer.y + answer.height + 20; y < legend.y - 40; y += 45) {
+    for (let x = 8; x < 390; x += 34) {
+      await page.mouse.click(x, y);
+      if ((await tip.evaluate((el) => (el as HTMLElement).style.opacity)) !== "1") continue;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const text = await tip.textContent();
+      expect(text, `${x},${y}`).toMatch(/^An? \w/);
+      seen.add(text!);
+      const t = await box(tip);
+      expect(t.x).toBeGreaterThanOrEqual(0);
+      expect(t.x + t.width).toBeLessThanOrEqual(390);
+    }
+  }
+  expect(seen.size).toBe(4);
+});
+
+test("choosing where to search moves only the pages, and a quick second choice ends right", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/features");
+  const art = page.locator(".art.morph");
+  const pick = page.getByRole("group", { name: "Where to search" }).getByRole("button");
+  const still = () => art.evaluate((el) => el.querySelector(".slab")!.outerHTML);
+  const drawn = () => art.evaluate((el) => el.innerHTML);
+  // The server drew the first picture: take the browser's own as the reference.
+  await pick.nth(1).click();
+  await page.waitForTimeout(700);
+  await pick.nth(0).click();
+  await page.waitForTimeout(700);
+  const [base, first] = [await still(), await drawn()];
+  await pick.nth(1).click();
+  await page.waitForTimeout(150);
+  expect(await still()).toBe(base);
+  expect(await art.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await pick.nth(2).click();
+  await page.waitForTimeout(700);
+  expect(await still()).toBe(base);
+  expect(await drawn()).not.toBe(first);
+  await pick.nth(0).click();
+  await expect.poll(drawn).toBe(first);
 });
 
 test("each example shows only its own three sources, also when started over another one", async ({ page }) => {
@@ -247,22 +395,12 @@ test("each example shows only its own three sources, also when started over anot
   }
 });
 
-test("the next points of a page are in sight, dimmed, and light up on the way down", async ({ page }) => {
+test("every point of a page is fully visible and moves from the start", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const opacity = (locator: Locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity));
   for (const path of ["/features", "/how-it-works", "/privacy"]) {
     await page.goto(path);
-    const rows = page.locator(".row, .small");
-    await expect.poll(() => opacity(rows.first())).toBe(1);
-    expect((await box(rows.nth(1))).y, path).toBeLessThan(860);
-    // Each one fainter than the one before.
-    expect(await opacity(rows.nth(1)), path).toBeCloseTo(0.5, 1);
-    expect(await opacity(rows.nth(2)), path).toBeCloseTo(0.25, 1);
-    for (let y = 0; y < 4000; y += 300) {
-      await page.mouse.wheel(0, 300);
-      await page.waitForTimeout(60);
-    }
-    for (const item of await rows.all()) await expect.poll(() => opacity(item), path).toBe(1);
+    for (const item of await page.locator(".row, .small").all()) expect(await item.evaluate((el) => getComputedStyle(el).opacity), path).toBe("1");
+    for (const art of await page.locator(".art:not(.morph)").all()) expect(await art.evaluate((el) => el.getAnimations({ subtree: true }).length), path).toBeGreaterThan(0);
   }
 });
 

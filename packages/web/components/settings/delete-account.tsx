@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { errorMessage } from "@/lib/api";
 import { useAccount } from "@/lib/store";
 
-/** Permanent account deletion, confirmed by typing DELETE. Used in Settings and during setup. */
+/** Permanent account deletion, confirmed by typing DELETE. */
 export function DeleteAccount({ onError }: { onError: (message: string) => void }) {
   const { deleteAccount } = useAccount();
   const [confirm, setConfirm] = useState("");

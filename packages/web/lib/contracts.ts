@@ -42,7 +42,7 @@ export const MESSAGE_STATUSES = ["pending", "streaming", "complete", "stopped", 
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
 /** What a question searches: the whole web, or a kind of source. Set per question in the composer. */
-export const SEARCH_FOCUS = ["web", "academic", "discussions", "video", "news"] as const;
+export const SEARCH_FOCUS = ["web", "academic", "discussions", "news"] as const;
 export type SearchFocus = (typeof SEARCH_FOCUS)[number];
 export const isSearchFocus = (value: unknown): value is SearchFocus => (SEARCH_FOCUS as readonly unknown[]).includes(value);
 

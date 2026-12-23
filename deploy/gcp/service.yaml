@@ -74,6 +74,8 @@ spec:
               value: Davide Modolo
             - name: LEGAL_CONTACT_EMAIL
               value: privacy@beamling.app
+            - name: LEGAL_INFO_EMAIL
+              value: info@beamling.app
             # Cloud Logging keeps logs 30 days (the default). Neon Free keeps 6 hours of restore history.
             - name: LEGAL_LOG_RETENTION_DAYS
               value: "30"

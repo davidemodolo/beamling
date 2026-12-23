@@ -43,6 +43,12 @@ export async function createConversation(request: APIRequestContext): Promise<st
   return (await response.json()).conversation.id;
 }
 
+/** Opens the composer's panel with the model, the search provider and the filters. */
+export async function openOptions(page: Page) {
+  await page.getByRole("button", { name: /^Options/ }).click();
+  return page.getByRole("dialog", { name: "Answer options" });
+}
+
 export function composer(page: Page) {
   return page.getByRole("textbox", { name: "Your question" });
 }

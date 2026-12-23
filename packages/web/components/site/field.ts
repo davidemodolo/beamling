@@ -1,4 +1,4 @@
-import { blend, bob, CREST, cube, DEEP, FLAT, grid, INK, MINT, onFace, PAGE_KINDS, pageGlyph, prepare, seaUnit, tone, WATER, water, type Cell } from "./iso";
+import { blend, bob, CREST, cube, DEEP, FLAT, grid, INK, MINT, onFace, kindName, kindOf, pageGlyph, prepare, seaUnit, tone, WATER, water, type Cell } from "./iso";
 
 /** The home's sea: pages rise with a number when they help the answer, and the bulb jumps to each one. */
 const EDGE = 58; // Dark strip under the last row, where the footer starts.
@@ -36,7 +36,10 @@ export function linkTo(a: number, y: number, card: Card, U: number): { from: Spo
 export interface FieldElements {
   hero: HTMLElement;
   canvas: HTMLCanvasElement;
+  /** The room kept for the longest answer. */
   answer: HTMLElement;
+  /** The answer itself, which grows with its text. */
+  card: HTMLElement;
   bulb: HTMLElement;
   labels: HTMLElement;
   tip: HTMLElement;
@@ -46,9 +49,11 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let [W, H, U, OX, OY, small] = [0, 0, 50, 0, 0, false] as [number, number, number, number, number, boolean];
   let blocks: Block[] = [];
-  /** For each example: its three sources and the bulb's own place. */
+  /** For each example: its three sources, the bulb's place next to them and the one where it searches. */
   let places: Block[][] = [];
   let [demo, picked, linked, hot, raf] = [0, 0, false, 0, 0] as [number, number, boolean, number, number];
+  /** The bulb is done searching: its place is by the sources. */
+  let below = false;
   let visible = true;
   let mouse = { x: -1e4, y: -1e4 };
   let hovered: Block | null = null;
@@ -77,40 +82,51 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
     const start = answer.top - head.top;
     const foot = start + el.answer.offsetHeight;
     small = window.innerWidth < 1140;
-    el.hero.style.height = `${Math.max(window.innerHeight - head.top - window.scrollY, foot + (small ? 350 : 205) + EDGE)}px`;
-    [W, H, U] = [el.canvas.clientWidth, el.canvas.clientHeight, seaUnit()];
+    // Safari still reports the canvas's old height right after this: never read it back.
+    H = Math.round(Math.max(window.innerHeight - head.top - window.scrollY, foot + (small ? 310 : 205) + EDGE));
+    el.hero.style.height = `${H}px`;
+    [W, U] = [el.canvas.clientWidth, seaUnit()];
     [OX, OY] = [W / 2, H * 0.62];
+    // On small screens the bulb rests right under the answer: the middle row that leaves it just enough room.
+    const rest = foot + el.bulb.offsetWidth * 1.057 + U * 0.4 + 20;
+    if (small) OY = rest + Math.round((OY - rest) / U) * U;
     el.canvas.dataset.seaOrigin = `${OX},${OY}`;
     blocks = grid({ U, ox: OX, oy: OY }, W + H, (x, y) => Math.abs(x - OX) < W / 2 + U && y > H * 0.3 && y < H - EDGE - U * 0.3).map((c) => ({ ...c, h: 0, v: 0, lit: 0 }));
     const spots: Spot[][] = small
       ? [
-          [[0.18, foot + 118], [0.78, foot + 118], [0.76, foot + 262], [0.3, foot + 268]],
-          [[0.75, foot + 136], [0.25, foot + 136], [0.24, foot + 270], [0.72, foot + 306]],
-          [[0.24, foot + 118], [0.8, foot + 154], [0.7, foot + 284], [0.25, foot + 292]],
+          // The bulb rests between the first two, and the third stands right in front of it.
+          [[0.18, foot + 104], [0.82, foot + 104], [0.5, rest + U * 2], [0.5, rest]],
+          [[0.82, foot + 104], [0.18, foot + 104], [0.5, rest + U * 2], [0.5, rest]],
+          [[0.18, foot + 104], [0.82, foot + 104], [0.5, rest + U * 2], [0.5, rest]],
         ]
       : [
           [[0.12, start + 130], [0.88, start + 90], [0.7, foot + 122], [0.42, foot + 156]],
           [[0.87, start + 180], [0.14, start + 60], [0.3, foot + 122], [0.57, foot + 162]],
           [[0.17, start + 200], [0.93, start + 60], [0.61, foot + 122], [0.33, foot + 156]],
         ];
-    const used = new Set<Block>();
     const left = answer.left - box.left;
-    places = spots.map((list) =>
-      list.flatMap(([x, y]) => {
+    places = spots.map((list, demo) => {
+      const own: Block[] = [];
+      list.forEach(([x, y]) => {
         // Beside the answer, never under it.
         const beside = !small && y < foot + 40;
         const px = !beside ? W * x : x < 0.5 ? Math.min(W * x, left - U * 1.9) : Math.max(W * x, left + answer.width + U * 1.9);
-        const block = near(px, y, (b) => !used.has(b));
-        if (block) used.add(block);
-        return block ?? [];
-      }),
-    );
+        const free = (b: Block) => !own.includes(b);
+        const block = near(px, y, free);
+        if (block) own.push(block);
+      });
+      // On small screens the bulb searches right under the still short answer, where it is seen without scrolling.
+      const steps = el.answer.children[demo]?.querySelector<HTMLElement>(".steps");
+      const feet = start + (steps ? steps.offsetTop - el.answer.offsetTop + steps.offsetHeight : 0) + el.bulb.offsetWidth * 1.057 + U * 0.4 + 15;
+      own[4] = (small && near(W / 2, feet, (b) => b.sy >= feet && b.sy <= feet + U / 2)) || own[3];
+      return own;
+    });
     hop = null;
     hovered = null;
     run();
   }
 
-  const bulbAt = () => hop?.to ?? places[demo]?.[3];
+  const bulbAt = () => hop?.to ?? places[demo]?.[below ? 3 : 4];
   function jump(to: Block | undefined | null) {
     const from = bulbAt();
     if (!to || !from || to === from) return;
@@ -179,7 +195,7 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
       if (n) drawSource(ctx, b, n);
       else if (b === hovered) {
         cube(ctx, b, b.h, { ...view, body: blend(tone(b, t), MINT, 0.5), top: "#ffffff" });
-        onFace(ctx, b, b.h, view, () => pageGlyph(ctx, b.r % 5, INK));
+        onFace(ctx, b, b.h, view, () => pageGlyph(ctx, kindOf(b), INK));
       } else {
         const base = ring > 0.25 ? CREST : tone(b, t);
         // No white pages right behind the white glass, or its edge gets lost.
@@ -198,13 +214,14 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
     });
 
     const box = el.canvas.getBoundingClientRect();
-    const answer = el.answer.getBoundingClientRect();
+    const answer = el.card.getBoundingClientRect();
     const card = { left: answer.left - box.left, right: answer.right - box.left, top: answer.top - box.top, bottom: answer.bottom - box.top };
     if (linked) raised.forEach((b, i) => drawLink(ctx, b, hot === i + 1, t, card));
     placeLabels(raised, card);
     if (hovered && !raised.includes(hovered)) {
       const [a, y] = top(hovered);
-      el.tip.style.transform = `translate(${a - el.tip.offsetWidth / 2}px,${y - U * 1.25}px)`;
+      const x = Math.max(8, Math.min(a - el.tip.offsetWidth / 2, W - el.tip.offsetWidth - 8));
+      el.tip.style.transform = `translate(${x}px,${y - U * 1.25}px)`;
     }
     const high = moving ? Math.sin(k * Math.PI) * (40 + Math.min(60, Math.hypot(bx - ax, by - ay) * 0.12)) : 0;
     el.bulb.style.transform = `translate(${lx - bw / 2}px,${ly - bw * 1.057 - high}px)`;
@@ -213,8 +230,10 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
   /** What a page says travels to the answer. */
   function drawLink(ctx: CanvasRenderingContext2D, b: Block, active: boolean, t: number, card: Card) {
     const [a, y] = top(b);
-    if (small && y - card.bottom > 110) return;
-    const { from, bend, to } = linkTo(a, y, card, U);
+    const line = linkTo(a, y, card, U);
+    // On small screens the bulb stands behind the third source: its line goes round it.
+    const wide = el.bulb.offsetWidth / 2 + 24;
+    const { from, bend, to } = small && b === places[demo][2] ? { from: [a + U * 0.8, y - U * 0.2] as Spot, bend: [a + wide + 14, y - U] as Spot, to: [a + wide, card.bottom] as Spot } : line;
     ctx.beginPath();
     ctx.moveTo(...from);
     ctx.quadraticCurveTo(...bend, ...to);
@@ -234,11 +253,13 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
       if (!label) return;
       // Low enough on wide screens for the bulb to land beside its source without covering it.
       const y = b.sy + U * (small ? 0.62 : 0.85);
-      const [min, max] = y > bottom ? [10, W - 10] : b.sx < left ? [10, left - 8] : [right + 8, W - 10];
+      const edge = small ? 6 : 10;
+      const [min, max] = y > bottom ? [edge, W - edge] : b.sx < left ? [10, left - 8] : [right + 8, W - 10];
+      label.dataset.block = String(Math.round(b.sx));
       label.style.maxWidth = `${max - min}px`;
       const width = label.offsetWidth;
       const x = Math.max(min, Math.min(b.sx - width / 2, max - width));
-      label.style.transform = `translate(${Math.max(10, Math.min(x, W - width - 10))}px,${y}px)`;
+      label.style.transform = `translate(${Math.max(edge, Math.min(x, W - width - edge))}px,${y}px)`;
     });
   }
 
@@ -251,16 +272,26 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
     if (visible && W) raf = requestAnimationFrame(loop);
   }
 
-  const move = (e: PointerEvent) => {
+  /** The raised source drawn at this point: its body stands far above its place on the ground. */
+  const sourceAt = (x: number, y: number) => sources().findLast((b) => Math.abs(x - b.sx) < U * 0.87 && y > b.sy - (b.h + 0.5) * U && y < b.sy + U * 0.5);
+
+  const point = (e: MouseEvent) => {
     const r = el.canvas.getBoundingClientRect();
     if (e.target !== el.canvas) return leave();
     mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
-    hovered = mouse.y > H * 0.42 ? near(mouse.x, mouse.y + 8) : null;
+    hovered = sourceAt(mouse.x, mouse.y) ?? (mouse.y > H * 0.42 ? near(mouse.x, mouse.y + 8) : null);
     if (hovered === bulbAt()) hovered = null;
     const n = hovered ? sources().indexOf(hovered) + 1 : 0;
     on.hover(n);
     el.tip.style.opacity = hovered && !n ? "1" : "0";
-    if (hovered) el.tip.textContent = PAGE_KINDS[hovered.r % 5];
+    if (hovered) el.tip.textContent = kindName(hovered);
+  };
+  // A finger points with a tap: while it scrolls, nothing moves under it.
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") point(e);
+  };
+  const out = (e: PointerEvent) => {
+    if (e.pointerType !== "touch") leave();
   };
   const leave = () => {
     mouse = { x: -1e4, y: -1e4 };
@@ -270,9 +301,13 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
   };
 
   let resizing = 0;
-  const resize = () => {
+  const refit = () => {
     window.clearTimeout(resizing);
     resizing = window.setTimeout(layout, 80);
+  };
+  // Phones change height at every scroll, when the browser's bar comes and goes.
+  const resize = () => {
+    if (!small || el.canvas.clientWidth !== W) refit();
   };
   const seen = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -281,16 +316,19 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
   seen.observe(el.hero);
   window.addEventListener("resize", resize);
   el.hero.addEventListener("pointermove", move, { passive: true });
-  el.hero.addEventListener("pointerleave", leave);
+  el.hero.addEventListener("pointerleave", out);
+  el.hero.addEventListener("click", point);
   layout();
-  void document.fonts.ready.then(resize);
+  // The answer moves or changes size with the width, the font and the length of the question.
+  const room = new ResizeObserver(refit);
+  room.observe(el.answer.parentElement!);
 
   return {
     /** Starts an example: its sources go down and the bulb goes to its place. */
     start(index: number) {
       const from = bulbAt();
-      [demo, picked, linked, hot] = [index, 0, false, 0];
-      const to = places[index]?.[3];
+      [demo, picked, linked, hot, below] = [index, 0, false, 0, false];
+      const to = places[index]?.[4];
       hop = from && to && from !== to ? { from, to, at: performance.now(), landed: false } : null;
     },
     /** A search spreads from the bulb. */
@@ -303,16 +341,20 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
       picked = n;
       const b = places[demo]?.[n - 1];
       if (!b) return;
+      // Small screens have no room under a source, where its name is: land beside it, on the inner side.
+      if (small && n === 3) return jump(places[demo][3]);
+      if (small) return jump(near(b.sx + (b.sx > W / 2 ? -1 : 1) * U * 1.732, b.sy, (o) => o !== b));
       const dx = b.sx > W / 2 ? 0 : 2;
       jump(blocks.find((o) => o.x === b.x + dx && o.y === b.y + 2 - dx) ?? places[demo][3]);
     },
     /** Back to its place, with every source tied to the answer. */
     settle() {
-      linked = true;
+      linked = below = true;
       jump(places[demo]?.[3]);
     },
     clear() {
-      [picked, linked, hot] = [0, false, 0];
+      [picked, linked, hot, below] = [0, false, 0, true];
+      jump(places[demo]?.[3]);
     },
     highlight(n: number) {
       hot = n;
@@ -321,9 +363,11 @@ export function createField(el: FieldElements, on: { squash: (amount: number) =>
       cancelAnimationFrame(raf);
       window.clearTimeout(resizing);
       seen.disconnect();
+      room.disconnect();
       window.removeEventListener("resize", resize);
       el.hero.removeEventListener("pointermove", move);
-      el.hero.removeEventListener("pointerleave", leave);
+      el.hero.removeEventListener("pointerleave", out);
+      el.hero.removeEventListener("click", point);
     },
   };
 }

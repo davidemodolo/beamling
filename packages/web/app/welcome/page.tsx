@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OnboardShell } from "@/components/onboard-shell";
 import { TermsAcceptance } from "@/components/terms-acceptance";
-import { LEGAL_LAST_UPDATED, LEGAL_VERSION, MINIMUM_AGE } from "@/lib/legal";
+import { LEGAL_LAST_UPDATED, LEGAL_VERSION, MINIMUM_AGE, UNACCEPTED_ACCOUNT_DAYS } from "@/lib/legal";
 import { getCurrentUser } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Terms", robots: { index: false, follow: false } };
@@ -34,12 +34,21 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           <ul className="hint" style={{ display: "grid", gap: 6, paddingLeft: 18 }}>
             <li>Answers are AI-generated and can be wrong. Check the sources.</li>
             <li>You are responsible for your provider keys, their terms and what they charge.</li>
-            <li>Your data is encrypted; export or delete it any time.</li>
+            <li>Your chats and keys are encrypted. Export or delete everything at any time.</li>
           </ul>
           <TermsAcceptance version={LEGAL_VERSION} next={after} minimumAge={MINIMUM_AGE} />
           <p className="hint">
-            Don&apos;t want to continue? You can <Link href="/contact">contact us</Link>, or sign out; accounts that never
-            accept are deleted after seven days.
+            {updated ? (
+              <>
+                Don&apos;t want to continue? <a href="/api/account/export">Download your data</a> and{" "}
+                <Link href="/contact">write to us</Link> to delete your account.
+              </>
+            ) : (
+              <>
+                Don&apos;t want to continue? Sign out: accounts that never accept are deleted after{" "}
+                {UNACCEPTED_ACCOUNT_DAYS} days. Questions? <Link href="/contact">Contact us</Link>.
+              </>
+            )}
           </p>
         </section>
     </OnboardShell>

@@ -21,10 +21,10 @@ export default function HowItWorksPage() {
           <p>Your question becomes one or more web searches, run with your search provider.</p>
         </Row>
         <Row art="flow" title="3. It reads and compares">
-          <p>It picks the useful pages and compares what they say.</p>
+          <p>It compares what the results say. In Deeper it also opens the pages worth reading in full.</p>
         </Row>
         <Row art="cite" title="4. It answers">
-          <p>You get a clear text where each sentence links to its page.</p>
+          <p>You get a clear text with numbered sources. Click a number to check where it comes from.</p>
         </Row>
         <Points title="What you need" items={NEEDS} />
       </div>

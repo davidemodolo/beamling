@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s · Beamling",
     },
     description:
-      "An answer engine on your own keys. Every claim links to its source.",
+      "An answer engine on your own keys. Answers come with numbered sources.",
     applicationName: "Beamling",
     openGraph: {
       title: "Beamling · answers you can check",

@@ -10,8 +10,8 @@ type Renderer = (id: string, source: string) => Promise<string>;
 let loading: Promise<Renderer> | null = null;
 
 /**
- * Mermaid and DOMPurify load only when an answer has a diagram. Strict security level, no HTML
- * labels and no click handlers; the SVG is sanitized again before it is inserted. The CSP blocks
+ * Mermaid and DOMPurify load only when an answer has a diagram. Strictest security level, SVG
+ * labels only and no click handlers; the SVG is sanitized again before it is inserted. The CSP blocks
  * any remote URL a diagram might reference.
  */
 function loadRenderer(): Promise<Renderer> {
@@ -20,8 +20,7 @@ function loadRenderer(): Promise<Renderer> {
     const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
     mermaid.initialize({
       startOnLoad: false,
-      securityLevel: "strict",
-      htmlLabels: false,
+      securityLevel: "stricter",
       suppressErrorRendering: true,
       maxTextSize: VISUAL_LIMITS.blockChars,
       maxEdges: 200,
