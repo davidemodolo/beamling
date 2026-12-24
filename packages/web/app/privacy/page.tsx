@@ -105,11 +105,12 @@ export default function PrivacyPage() {
 
         <h3>Your keys and provider traffic</h3>
         <p>
-          When you ask a question, the model provider you chose, OpenRouter or DeepSeek, receives your key, the question, the
+          When you ask a question, the model provider you chose, OpenRouter, Anthropic, OpenAI, Google,
+          Mistral or DeepSeek, receives your key, the question, the
           latest messages of the chat, your personal instructions, any images and text files you attach, and the text found on
           the web. OpenRouter may route the request to an upstream model provider. The search provider, Brave, Tavily, Exa or
-          DeepSeek, receives your key and the search queries, which are written from your question and the chat. Checking a key
-          also contacts its provider. These requests run under your own account with those providers, at
+          DeepSeek, receives your key and the search queries, which are written from your question and the chat. Checking a key,
+          and opening your model settings with an OpenRouter key saved, also contacts its provider. These requests run under your own account with those providers, at
           your instruction, and those providers process the data under their own terms and privacy policies, linked on the{" "}
           <Link href="/subprocessors">data processors page</Link>. Some of them process data outside the European Union:
           DeepSeek, and some hosts OpenRouter can route to, are in China. Choosing such a provider is your decision; check its
