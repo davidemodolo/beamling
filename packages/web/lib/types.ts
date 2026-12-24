@@ -1,6 +1,6 @@
 export type { BravePlan, CredentialKind, CredentialProvider, CredentialStatus, Mode, SearchFocus, SearchProvider } from "./contracts";
 import type { Attachment } from "./attachments";
-import type { BravePlan, CredentialKind, CredentialStatus, MessageStatus, Mode, SearchFocus, SearchProvider } from "./contracts";
+import type { BravePlan, CredentialKind, CredentialStatus, MessageStatus, Mode, OpenRouterRouting, SearchFocus, SearchProvider } from "./contracts";
 
 type Role = "user" | "assistant";
 
@@ -126,6 +126,8 @@ export interface Settings {
   analyticsOptOut: boolean;
   /** Personal instructions for every answer (language, tone, format, sources); empty when unset. */
   instructions: string;
+  /** Where OpenRouter may run models. */
+  openRouter: OpenRouterRouting;
 }
 
 export interface User {
@@ -141,6 +143,20 @@ export interface AppState extends ConversationPage {
   conversationCount: number;
   credentials: Credential[];
   settings: Settings;
+}
+
+/** A company OpenRouter can run a model on. Countries are two-letter codes, as OpenRouter reports them. */
+export interface OpenRouterHost {
+  slug: string;
+  name: string;
+  headquarters: string | null;
+  datacenters: string[];
+}
+
+export interface OpenRouterAccount {
+  /** Ids of the models the account may use; null when unknown. */
+  allowed: string[] | null;
+  hosts: OpenRouterHost[];
 }
 
 /** Final event of an answer stream. */
