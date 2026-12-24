@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ProviderLogo } from "@/components/provider-logo";
+import { Icon } from "@/components/ui/icon";
 import { api } from "@/lib/api";
 import type { LlmProvider } from "@/lib/contracts";
 import type { ProviderInfo } from "@/lib/provider-catalog";
@@ -29,33 +31,44 @@ function useOpenRouterAccount(enabled: boolean, europe: boolean): OpenRouterAcco
 }
 
 /** One model provider: its key and, once there is one, its models. */
-export function ModelProviderCard({
+export function ModelProvider({
   provider,
   keyed,
+  onBack,
   onToast,
 }: {
   provider: ProviderInfo & { id: LlmProvider };
   keyed: boolean;
+  onBack: () => void;
   onToast: (message: string) => void;
 }) {
   const { settings, updateSettings } = useAccount();
   const isOpenRouter = provider.id === "openrouter";
   const account = useOpenRouterAccount(keyed && isOpenRouter, settings.openRouter.europe);
+  const back = useRef<HTMLButtonElement>(null);
   const titleId = `${provider.id}-models-title`;
 
+  useEffect(() => back.current?.focus(), []);
+
   return (
-    <section className="settings-card" aria-labelledby={titleId}>
-      <div className="settings-card-head">
-        <h2 id={titleId}>{provider.name}</h2>
-        {provider.beta ? (
-          <span className="badge" title="Not yet tried with a real key">
-            Beta
-          </span>
-        ) : null}
+    <section className="settings-stack" aria-labelledby={titleId}>
+      <div>
+        <button type="button" className="btn btn-ghost btn-sm provider-back" ref={back} onClick={onBack}>
+          <Icon name="chevron-down" size={13} /> All providers
+        </button>
+        <div className="provider-title">
+          <ProviderLogo provider={provider.id} size={24} />
+          <h2 id={titleId}>{provider.name}</h2>
+          {provider.beta ? <span className="badge">Beta</span> : null}
+        </div>
+        {provider.beta ? <p className="hint">Not yet tried with a real key.</p> : null}
+        {provider.notice ? <p className="hint">{provider.notice}</p> : null}
       </div>
-      <div className="settings-card-body tight">
+      <div className="settings-card">
         <ProviderKey provider={provider} onToast={onToast} />
-        {keyed ? (
+      </div>
+      {keyed ? (
+        <div className="settings-card">
           <ModelChoice
             provider={provider}
             allowed={isOpenRouter && account?.allowed ? new Set(account.allowed) : undefined}
@@ -66,16 +79,17 @@ export function ModelProviderCard({
                 .catch(() => onToast("Could not save"));
             }}
           />
-        ) : null}
-        {keyed && isOpenRouter ? (
+        </div>
+      ) : null}
+      {keyed && isOpenRouter ? (
+        <div className="settings-card">
           <OpenRouterHosts
             routing={settings.openRouter}
             hosts={account?.hosts ?? null}
             onSave={(openRouter) => updateSettings({ openRouter }).then(() => onToast("Hosts saved"))}
           />
-        ) : null}
-        {provider.notice ? <p className="hint provider-notice">{provider.notice}</p> : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

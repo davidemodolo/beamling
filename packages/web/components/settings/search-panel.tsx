@@ -1,5 +1,6 @@
 "use client";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { errorMessage } from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
 import { searchTemplate } from "@/lib/search-request";
@@ -44,7 +45,8 @@ export function SearchPanel() {
                     checked={settings.defaultSearchProvider === id}
                     onChange={() => choose(id, provider.name)}
                   />
-                  <span>
+                  <ProviderLogo provider={id} />
+                  <span className="choice-head-text">
                     <strong>{provider.name}</strong>
                     <small>
                       {sharedKey

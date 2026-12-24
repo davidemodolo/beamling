@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { AUTHOR_NAME, AUTHOR_URL, SOURCE_URL } from "../lib/legal";
 import {
   ask,
@@ -15,6 +15,16 @@ async function expectAccessibleDialog(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
   const serious = results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
   expect(serious.map((violation) => violation.id)).toEqual([]);
+}
+
+/** Signs in with an OpenRouter and a Brave key and opens the list of model providers. */
+async function openModelSettings(page: Page): Promise<Locator> {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.getByRole("tab", { name: "Models" }).click();
+  return dialog;
 }
 
 test("the free setup connects OpenRouter and Brave, then setup is over", async ({ page }) => {
@@ -223,17 +233,19 @@ test("personal instructions are saved, kept after a reload and cleared", async (
 
 test("settings pick a model under its key and a search provider by card", async ({ page }) => {
   const problems = watchConsole(page);
-  await connectKeys(page.request);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open settings" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Settings" });
-  await expect(dialog.getByRole("tab", { name: "Models" })).toHaveAttribute("aria-selected", "true");
+  const dialog = await openModelSettings(page);
 
   // OpenRouter is keyed: its suggested models, a search over all of them, and any exact name.
   const savedModel = async () => (await (await page.request.get("/api/state")).json()).settings.llmModel;
+  await dialog.getByRole("button", { name: /^OpenRouter/ }).click();
   const openRouter = dialog.getByRole("region", { name: "OpenRouter" });
   await expect(openRouter.getByRole("radio", { name: /Nemotron 3.5 Super/ })).toBeChecked();
   const search = openRouter.getByRole("searchbox", { name: "Search OpenRouter models" });
+  // A search with many results scrolls in its own box instead of stretching the settings.
+  await search.fill("gpt");
+  const list = await openRouter.locator(".model-list").evaluate((el) => ({ height: el.clientHeight, content: el.scrollHeight }));
+  expect(list.height).toBeLessThanOrEqual(340);
+  expect(list.content).toBeGreaterThan(list.height);
   await search.fill("haiku 5.5");
   await openRouter.locator('input[value="anthropic/claude-haiku-5.5"]').check();
   await expect(page.getByText(/Haiku 5.5.* is now the default/)).toBeVisible();
@@ -246,6 +258,9 @@ test("settings pick a model under its key and a search provider by card", async 
   await expect(openRouter.getByRole("radio", { name: /vendor\/brand-new-model/ })).toBeChecked();
 
   // DeepSeek has no key yet, so no models. Its key adds them, and its search on the Search tab.
+  await openRouter.getByRole("button", { name: "All providers" }).click();
+  await expect(dialog.getByRole("button", { name: /^OpenRouter.*In use/ })).toBeFocused();
+  await dialog.getByRole("button", { name: /^DeepSeek.*No key/ }).click();
   const deepseek = dialog.getByRole("region", { name: "DeepSeek" });
   await expect(deepseek.getByRole("radio")).toHaveCount(0);
   await deepseek.getByRole("button", { name: "Add key" }).click();
@@ -267,10 +282,9 @@ test("settings pick a model under its key and a search provider by card", async 
 
 test("OpenRouter can be kept in Europe and on chosen hosts", async ({ page }) => {
   const problems = watchConsole(page);
-  await connectKeys(page.request);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open settings" }).first().click();
-  const openRouter = page.getByRole("dialog", { name: "Settings" }).getByRole("region", { name: "OpenRouter" });
+  const dialog = await openModelSettings(page);
+  await dialog.getByRole("button", { name: /^OpenRouter/ }).click();
+  const openRouter = dialog.getByRole("region", { name: "OpenRouter" });
   await openRouter.locator("summary").click();
   await openRouter.getByRole("checkbox", { name: "Europe only" }).check();
   await openRouter.getByRole("button", { name: "Only these" }).click();

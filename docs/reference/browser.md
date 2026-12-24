@@ -152,12 +152,13 @@ An upside-down light bulb, drawn as flat SVG by `packages/mascot`. It reacts bri
 
 ## Settings and account
 
-Settings is a modal with three keyboard-navigable tabs:
+Settings is a modal with four keyboard-navigable tabs:
 
 | Tab | Behavior |
 |---|---|
-| Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider: its key and, once saved (a rejected key counts as none), its models as radio buttons that set the default. The suggested ones show first; the field searches all of them by name or id, or takes an exact name. List prices and "text only" sit beside each. OpenRouter adds **Where models run** (Europe, chosen or excluded hosts). Providers not yet tried with a real key carry a **Beta** badge. Keys of removed providers are listed as unsupported, delete only |
-| Search | One card per search provider; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
+| General | Default mode and the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`) |
+| Models | The model in use and a grid of model providers with logo and state ("In use", "Key saved", "Key rejected", "No key"; **Beta** until tried with a real key). Opening one shows its notice, its key and, once saved (a rejected key counts as none), its models as radio buttons that set the default. The suggested ones show first; the field searches all of them by name or id, or takes an exact name; results scroll in their own box. List prices and "text only" sit beside each. OpenRouter adds **Where models run** (Europe, chosen or excluded hosts). Keys of removed providers are listed as unsupported, delete only |
+| Search | One card per search provider with its logo; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
 | Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); delete account by typing `DELETE`; links to terms and privacy |
 
 Each key block shows "No key yet" with a link to get one and **Add key**, or the masked last four, status, plan, declared expiry/budget, estimated spend and warnings with **Replace**, **Validate**, **Delete** and, for Brave, **Limits**. Brave and Exa keys can be saved without validation. Credential errors on an answer open Models, or Search for search-plan errors.

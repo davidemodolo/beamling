@@ -167,6 +167,17 @@ test("on a phone sources open as a sheet and settings fit the window", async ({ 
   expect(d.x).toBeGreaterThanOrEqual(0);
   expect(d.x + d.width).toBeLessThanOrEqual(375);
   expect(d.y + d.height).toBeLessThanOrEqual(740);
+  const fits = async (locator: Locator) => {
+    const m = await box(locator);
+    expect(m.x + m.width).toBeLessThanOrEqual(d.x + d.width - 12);
+  };
+  await fits(dialog.getByRole("tablist"));
+  await dialog.getByRole("tab", { name: "Models" }).click();
+  await dialog.getByRole("button", { name: /^OpenRouter/ }).click();
+  await fits(dialog.locator(".model-list"));
+  await fits(dialog.getByRole("button", { name: "Delete OpenRouter key" }));
+  await dialog.getByRole("tab", { name: "Search" }).click();
+  await fits(dialog.getByRole("button", { name: "Delete Brave Search key" }));
   await page.keyboard.press("Escape");
 
   // The options panel and the lists inside it stay on screen.

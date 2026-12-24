@@ -6,7 +6,7 @@ import { modelId, modelInfo, modelProvider, parseModelId, suggestedModels, type 
 import type { LlmProvider } from "@/lib/contracts";
 import { plural } from "@/lib/utils";
 
-const MAX_RESULTS = 30;
+const MAX_RESULTS = 100;
 
 const usd = (value: number) => `$${Number(value.toFixed(3))}`;
 
@@ -71,26 +71,29 @@ export function ModelChoice({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      {shown.map((model) => (
-        <label className="choice" key={model.id} title={model.apiModel}>
-          <input
-            type="radio"
-            name="llm-model"
-            value={model.id}
-            checked={value === model.id}
-            onChange={() => onPick(model.id, model.name)}
-          />
-          <span className="choice-name">{model.name}</span>
-          <small>{details(model)}</small>
-        </label>
-      ))}
-      {exact ? (
-        <label className="choice">
-          <input type="radio" name="llm-model" value={exactId} checked={value === exactId} onChange={() => onPick(exactId, typed)} />
-          <span className="choice-name">Use “{typed}”</span>
-          <small>not in the list</small>
-        </label>
-      ) : null}
+      <div className="model-list" key={typed}>
+        {typed ? null : <p className="model-list-title">Suggested</p>}
+        {shown.map((model) => (
+          <label className="choice" key={model.id} title={model.apiModel}>
+            <input
+              type="radio"
+              name="llm-model"
+              value={model.id}
+              checked={value === model.id}
+              onChange={() => onPick(model.id, model.name)}
+            />
+            <span className="choice-name">{model.name}</span>
+            <small>{details(model)}</small>
+          </label>
+        ))}
+        {exact ? (
+          <label className="choice">
+            <input type="radio" name="llm-model" value={exactId} checked={value === exactId} onChange={() => onPick(exactId, typed)} />
+            <span className="choice-name">Use “{typed}”</span>
+            <small>not in the list</small>
+          </label>
+        ) : null}
+      </div>
       <p className="hint" role="status">
         {typed && !found.length
           ? "No model matches."

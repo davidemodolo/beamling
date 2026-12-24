@@ -1,58 +1,84 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Icon } from "@/components/ui/icon";
-import { errorMessage } from "@/lib/api";
-import { isCredentialProvider } from "@/lib/contracts";
+import { isCredentialProvider, type LlmProvider } from "@/lib/contracts";
+import { useModels } from "@/lib/hooks/use-models";
 import { useToast } from "@/lib/hooks/use-toast";
-import { MODE_HINTS, MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { LLM_PROVIDERS, usableProviders } from "@/lib/provider-catalog";
+import { LLM_PROVIDERS, llmModelName, modelProvider, usableProviders } from "@/lib/provider-catalog";
 import { useAccount } from "@/lib/store";
 import { KeysNotice, RetiredKeys } from "./key-notices";
-import { InstructionsCard } from "./instructions-card";
-import { ModelProviderCard } from "./model-provider-card";
+import { ModelProvider } from "./model-provider";
 
-/** The default mode, then each model provider with its key and the models that key runs. */
+/** The model providers, and the opened one with its key and models. */
 export function ModelsPanel() {
-  const { settings, updateSettings, credentials } = useAccount();
-  const keyed = usableProviders(credentials);
+  const { settings, credentials } = useAccount();
+  useModels();
+  const [openId, setOpenId] = useState<LlmProvider | null>(null);
+  const cards = useRef(new Map<LlmProvider, HTMLButtonElement>());
+  const cameFrom = useRef<LlmProvider | null>(null);
   const [toast, showToast] = useToast();
+  const keyed = usableProviders(credentials);
+  const opened = LLM_PROVIDERS.find((provider) => provider.id === openId);
 
-  const save = (patch: Parameters<typeof updateSettings>[0], message: string) => {
-    updateSettings(patch)
-      .then(() => showToast(message))
-      .catch((cause) => showToast(errorMessage(cause, "Could not save")));
-  };
+  // Back in the list, the keyboard is where it was.
+  useEffect(() => {
+    if (openId) cameFrom.current = openId;
+    else if (cameFrom.current) cards.current.get(cameFrom.current)?.focus();
+  }, [openId]);
+
+  if (opened) {
+    return (
+      <>
+        <ModelProvider
+          key={opened.id}
+          provider={opened}
+          keyed={keyed.has(opened.id)}
+          onBack={() => setOpenId(null)}
+          onToast={showToast}
+        />
+        {toast}
+      </>
+    );
+  }
 
   return (
     <div className="settings-stack">
-      <section className="settings-card">
-        <div className="settings-card-body">
-          <div className="field">
-            <span className="label">Default mode</span>
-            <div className="segmented" style={{ width: "fit-content" }} role="group" aria-label="Default mode">
-              {MODES.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={settings.defaultMode === mode}
-                  onClick={() => save({ defaultMode: mode }, `${MODE_LABELS[mode]} is now the default`)}
-                >
-                  <Icon name={MODE_ICONS[mode]} size={12} />
-                  {MODE_LABELS[mode]}
-                </button>
-              ))}
-            </div>
-            <p className="hint">{MODE_HINTS[settings.defaultMode]}</p>
-          </div>
-        </div>
-      </section>
-
-      <InstructionsCard onToast={showToast} />
-
-      {LLM_PROVIDERS.map((provider) => (
-        <ModelProviderCard key={provider.id} provider={provider} keyed={keyed.has(provider.id)} onToast={showToast} />
-      ))}
-
+      <p className="hint">
+        New answers use <strong>{llmModelName(settings.llmModel)}</strong>. Open a provider to add its key or pick a model.
+      </p>
+      <ul className="provider-grid">
+        {LLM_PROVIDERS.map((provider) => {
+          const rejected = credentials.some((item) => item.provider === provider.id && item.status === "invalid");
+          const inUse = keyed.has(provider.id) && modelProvider(settings.llmModel) === provider.id;
+          const status = rejected ? "Key rejected" : inUse ? "In use" : keyed.has(provider.id) ? "Key saved" : "No key";
+          return (
+            <li key={provider.id}>
+              <button
+                type="button"
+                className="provider-card"
+                ref={(node) => {
+                  if (node) cards.current.set(provider.id, node);
+                  else cards.current.delete(provider.id);
+                }}
+                onClick={() => setOpenId(provider.id)}
+              >
+                <ProviderLogo provider={provider.id} />
+                <span className="provider-card-text">
+                  <strong>{provider.name}</strong>
+                  <small>
+                    <span className={`status-dot ${rejected ? "invalid" : keyed.has(provider.id) ? "active" : ""}`} />
+                    {status}
+                  </small>
+                </span>
+                {provider.beta ? <span className="badge">Beta</span> : null}
+                <Icon name="chevron-down" size={14} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       <RetiredKeys credentials={credentials.filter((item) => !isCredentialProvider(item.provider))} onToast={showToast} />
       <KeysNotice />
       {toast}
