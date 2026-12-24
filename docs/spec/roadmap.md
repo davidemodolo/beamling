@@ -17,7 +17,7 @@
 | Local/prod crypto drift | Medium | High | Same KMS interface, LocalStack parity, production canary |
 | Provider concentration | High | High | Four search adapters, clear errors, no silent fallback, contract tests |
 | OpenRouter routing changes | Medium | Medium | Record and disclose resolved model/provider; no direct-provider privacy promise |
-| Model deprecation or price drift | High | Medium | Curated list refreshed from OpenRouter, pinned ids, reported cost |
+| Model deprecation or price drift | High | Medium | List refreshed from models.dev, `latest` aliases, reported cost |
 | Deep cost or latency spike | Medium | High | Max 7 searches, 180 s cap, progress, cost display, stop |
 | Trademark conflict | Low | High | Clearance search before filing; domains reserved |
 | Single-founder bandwidth | High | Medium | Tight Alpha 1 scope, no teams, no native apps |
@@ -80,11 +80,11 @@ Open WebUI is a self-hosted chat platform, not a Beamling dependency.
 | OpenRouter | Implemented | `Authorization: Bearer` | `GET /api/v1/key` | `/api/v1/chat/completions`, SSE |
 | DeepSeek | Implemented | `Authorization: Bearer` | `GET /user/balance` | Chat completions, SSE; `/v1/tools/search`, JSON |
 | Brave Search API | Implemented | `X-Subscription-Token` | Minimal `/res/v1/web/search` | `/res/v1/web/search`, JSON |
-| OpenAI | Post-alpha | Bearer | List models | SSE |
-| Anthropic | Post-alpha | `x-api-key` | Small message | SSE |
-| Google Gemini | Post-alpha | API key query or header | List models | SSE |
+| OpenAI | Beta | Bearer | List models | Responses API, SSE |
+| Anthropic | Beta | `x-api-key` | List models | Messages API, SSE |
+| Google Gemini | Beta | `x-goog-api-key` | List models | SSE |
 | Groq | Post-alpha | Bearer | List models | SSE |
-| Mistral | Post-alpha | Bearer | List models | SSE |
+| Mistral | Beta | Bearer | List models | SSE |
 | Tavily | Implemented | `Authorization: Bearer` | `POST /search`, one result | `/search`, JSON |
 | Exa | Implemented | `x-api-key` or Bearer | `POST /search`, one result | `/search`, JSON |
 | Serper | Post-alpha | `X-API-KEY` | One-result search | Not streamed |
@@ -136,7 +136,7 @@ Trademark: no exact BEAMLING filing found. Formal clearance in classes 9 and 42 
 | A4 | No data-region promise in Alpha 1; routing disclosed | Confirmed |
 | A5 | Free at launch; monetization deferred | Confirmed |
 | A6 | One stateless, portable service | Confirmed |
-| A7 | Alpha 1: OpenRouter + Brave, Tavily, Exa; wider LLM matrix post-alpha | Confirmed |
+| A7 | Alpha 1: OpenRouter + Brave, Tavily, Exa; wider LLM matrix since 0.20.0 | Revised |
 | A8 | Quick, Deep and Deeper at launch | Confirmed |
 | A9 | No Redis or workers at launch; Deep is synchronous | Confirmed |
 | A10 | Alpha 1 may use an env master key; public launch uses GCP Cloud KMS | Confirmed |

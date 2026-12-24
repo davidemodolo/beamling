@@ -23,7 +23,7 @@ Docker-first and PostgreSQL-only. The same image runs in Docker Compose locally 
 | Payments | None at launch | Only when monetization starts |
 | Object storage | None | Exports built on demand; images and text files are sent per question, bytes never stored |
 | Cryptography | AES-256-GCM envelopes, KMS-wrapped keys | GCP/AWS/env adapters, per-account content keys. Production: GCP Cloud KMS |
-| LLM | OpenRouter and DeepSeek, streaming | One AI SDK model layer behind a provider registry |
+| LLM | OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral and DeepSeek, streaming | One AI SDK model layer behind a provider registry |
 | Search | Brave, Tavily, Exa or DeepSeek | One provider per answer; snippets, plus pages read from allowed links |
 | Container | Multi-stage Dockerfile, Next standalone | Non-root, healthcheck, no secrets |
 | Observability | Structured logs; Sentry and Better Stack target | Cloud Run/Neon metrics; no content in logs |

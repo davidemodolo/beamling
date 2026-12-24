@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { isImageMediaType, isTextFileName, MAX_FILE_NAME_CHARS, type Attachment } from "../../attachments";
 import { DEFAULT_SETTINGS } from "../../data";
-import { isSearchFocus, isSearchProvider } from "../../contracts";
+import { DEFAULT_ROUTING, isSearchFocus, isSearchProvider } from "../../contracts";
 import { DEFAULT_SEARCH_PROVIDER } from "../../provider-catalog";
 import { decryptText } from "../workspace-key";
 import type {
@@ -66,6 +66,7 @@ export async function mapSettings(row: SettingsRow | undefined): Promise<Setting
     defaultSearchProvider: isSearchProvider(row.defaultSearchProvider) ? row.defaultSearchProvider : DEFAULT_SEARCH_PROVIDER,
     defaultMode: row.defaultMode === "deeper" ? "deeper" : row.defaultMode === "deep" ? "deep" : "quick",
     analyticsOptOut: row.analyticsOptOut,
+    openRouter: row.openRouter ?? DEFAULT_ROUTING,
   };
 }
 

@@ -5,14 +5,15 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { SecretKeyInput } from "@/components/secret-key-input";
 import { KeyLimitFields, ValidateNowField } from "@/components/settings/key-fields";
 import { Icon } from "@/components/ui/icon";
+import { modelPickerGroups } from "@/components/composer-picker";
 import { OnboardShell } from "@/components/onboard-shell";
 import { WorkspaceError } from "@/components/workspace-error";
 import { errorMessage } from "@/lib/api";
-import { isSearchProvider } from "@/lib/contracts";
+import { isSearchProvider, LLM_PROVIDER_IDS } from "@/lib/contracts";
 import { credentialInput, EMPTY_LIMITS, type CredentialLimitDraft } from "@/lib/credential-form";
 import {
-  FREE_LLM_MODEL,
-  MODEL_GROUPS,
+  DEFAULT_LLM_MODEL,
+  LLM_PROVIDERS,
   SEARCH_PROVIDERS,
   llmModelName,
   modelProvider,
@@ -20,6 +21,7 @@ import {
   usableProviders,
   type ProviderInfo,
 } from "@/lib/provider-catalog";
+import { useModels } from "@/lib/hooks/use-models";
 import { hasStashedSearch } from "@/lib/search-request";
 import { useAccount } from "@/lib/store";
 import type { SearchProvider } from "@/lib/types";
@@ -27,6 +29,7 @@ import type { SearchProvider } from "@/lib/types";
 type Path = "free" | "custom";
 type Step = "path" | "model" | "search";
 
+const ALL_LLM_PROVIDERS: ReadonlySet<string> = new Set(LLM_PROVIDER_IDS);
 const FREE_SEARCH: SearchProvider = "brave";
 
 /** One provider key field: connected state, key link, an explanation and the provider's notice. */
@@ -74,6 +77,7 @@ function KeyField({
         <p className="hint">Checked for free.</p>
       ) : null}
       {children}
+      {provider.beta ? <p className="hint">Beta: not yet tried with a real {provider.shortName} key.</p> : null}
       {provider.notice ? (
         <div className="notice">
           <Icon name="alert" size={16} />
@@ -102,7 +106,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { addCredential, credentials, ready, settings, updateSettings, error, user, signOut } = useAccount();
   const keyed = usableProviders(credentials);
-  const hasModelKey = MODEL_GROUPS.some(({ provider }) => keyed.has(provider.id));
+  useModels();
+  const hasModelKey = LLM_PROVIDERS.some((provider) => keyed.has(provider.id));
 
   // A returning user who already saved a model key continues with search.
   const [pickedStep, setStep] = useState<Step | null>(null);
@@ -110,7 +115,7 @@ export default function OnboardingPage() {
   const [path, setPath] = useState<Path>("custom");
   const [pickedModel, setPickedModel] = useState<string | null>(null);
   const [pickedSearch, setPickedSearch] = useState<SearchProvider | null>(null);
-  const llmModel = path === "free" ? FREE_LLM_MODEL : (pickedModel ?? settings.llmModel);
+  const llmModel = path === "free" ? DEFAULT_LLM_MODEL : (pickedModel ?? settings.llmModel);
   const searchProvider = path === "free" ? FREE_SEARCH : (pickedSearch ?? settings.defaultSearchProvider);
   const llmInfo = providerInfo(modelProvider(llmModel));
   const searchInfo = providerInfo(searchProvider);
@@ -263,7 +268,7 @@ export default function OnboardingPage() {
                 path === "free" ? (
                   "Create an OpenRouter key."
                 ) : (
-                  "You can change it later in Settings."
+                  "More models are in Settings."
                 )
               }
             />
@@ -289,10 +294,10 @@ export default function OnboardingPage() {
                     setFieldError("");
                   }}
                 >
-                  {MODEL_GROUPS.map(({ provider, models }) => (
-                    <optgroup key={provider.id} label={provider.name}>
-                      {models.map((model) => (
-                        <option key={model.id} value={model.id}>{model.name}</option>
+                  {modelPickerGroups(ALL_LLM_PROVIDERS, llmModel).map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.options.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
                     </optgroup>
                   ))}

@@ -115,7 +115,7 @@ question + recent conversation
 
 Loop controls:
 
-- First step forces `toolChoice: { type: "tool", toolName: "search" }`.
+- First step forces `toolChoice: { type: "tool", toolName: "search" }`; models that refuse get a free choice, and Beamling searches the question itself if they do not ([Forced search](providers.md#forced-search)).
 - 1–4 queries per step; repeats (case-insensitive, whitespace-normalized) are filtered.
 - `stopWhen`: `isStepCount(24)` plus a stop at 60 searches or 360 sources.
 - The agent prompt treats the budget as a ceiling: once the answer is found it stops, even after one search.
@@ -245,7 +245,7 @@ These are plain text in the stored answer; nothing extra is stored or sent. The 
 ## Synthesis and citations
 
 - `max_tokens`: Quick 8192, Deep 16384, Deeper 24576, Deeper agent steps 4000. Caps include reasoning tokens.
-- AI SDK streaming, temperature `0.2`; none for DeepSeek, whose answer call runs in thinking mode, which takes no temperature.
+- AI SDK streaming, temperature `0.2` for models that accept one; none for DeepSeek, whose answer call runs in thinking mode.
 - Deltas go to SSE and accumulate in memory; the browser batches React updates per animation frame.
 - On a delta containing `]`, new valid citation positions each emit a `citation` event.
 - `sanitizeCitations()` removes out-of-range markers, keeping those in code, URLs and link targets.

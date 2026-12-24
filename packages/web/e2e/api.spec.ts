@@ -63,10 +63,10 @@ test("oversized and malformed bodies are refused before they reach the database"
     data: { question: "q", mode: "quick", files: [{ id: "00000000-0000-4000-8000-000000000001", name: "a.exe", text: "a" }] },
   });
   expect(notText.status()).toBe(400);
-  // Another model is only for a retry, and only a known one.
+  // Another model is only for a retry, and only a well-formed name.
   const modelForNew = await request.post("/api/chat", { data: { question: "q", mode: "quick", llmModel: "google/gemma-4-31b-it:free" } });
   expect(modelForNew.status()).toBe(400);
-  const unknownModel = await request.post("/api/chat", { data: { ...replaced, llmModel: "not/a-model" } });
+  const unknownModel = await request.post("/api/chat", { data: { ...replaced, llmModel: "not-a-model" } });
   expect(unknownModel.status()).toBe(400);
   // An edit (a question with the answer it replaces) is valid input; this conversation does not exist.
   const edit = await request.post("/api/chat", { data: { ...replaced, question: "q" } });
@@ -182,6 +182,9 @@ test("the default search provider can be changed and invalid providers are rejec
   expect((await saved.json()).settings.defaultSearchProvider).toBe("tavily");
   expect((await (await request.get("/api/state")).json()).settings.defaultSearchProvider).toBe("tavily");
 
+  for (const openRouter of [{ europe: "yes" }, { europe: false, hosts: "only", list: ["not a slug"] }, { europe: false, hosts: "some", list: [] }]) {
+    expect((await request.patch("/api/settings", { data: { openRouter } })).status()).toBe(400);
+  }
   const invalid = await request.patch("/api/settings", { data: { defaultSearchProvider: "serper" } });
   expect(invalid.status()).toBe(400);
 });

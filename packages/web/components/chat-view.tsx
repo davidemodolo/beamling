@@ -23,6 +23,7 @@ import { allMessages, chatMarkdown, downloadMarkdown } from "@/lib/export";
 import { useIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/lib/hooks/use-toast";
 import { isSearchProvider } from "@/lib/contracts";
+import { useModels } from "@/lib/hooks/use-models";
 import { llmModelName, modelReadsImages, searchProviderName, setupState, usableProviders } from "@/lib/provider-catalog";
 import { DEFAULT_SCOPE, fitScope, isDefaultScope, type SearchScope } from "@/lib/search-scope";
 import { useAccount, useConversations, type ThreadMessage } from "@/lib/store";
@@ -83,6 +84,7 @@ function latestExchange(messages: ThreadMessage[]): { questionId: string; answer
 
 function ChatPane({ conversationId, search }: ChatViewProps) {
   const { openSidebar, openSettings } = useSidebar();
+  const models = useModels();
   const { ready, error, user, settings, credentials, updateSettings, refresh } = useAccount();
   const { conversations, threads, loadThread, loadEarlierMessages, createConversation, setConversationMode, removeMessages } = useConversations();
   const streams = useAnswerStreams();
@@ -279,7 +281,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
   const onRegenerate = useCallback((answerId: string) => regenerate(answerId, scope), [regenerate, scope]);
   /** The same, with another model for this answer only. */
   const onRetryWith = useCallback((answerId: string, llmModel: string) => regenerate(answerId, scope, llmModel), [regenerate, scope]);
-  const retryModels = useMemo(() => modelPickerGroups(keyedProviders), [keyedProviders]);
+  const retryModels = useMemo(() => (models.length ? modelPickerGroups(keyedProviders, settings.llmModel) : []), [models, keyedProviders, settings.llmModel]);
   /** No sources within the scope: clear it and search the whole web. */
   const onWiden = useCallback(
     (answerId: string) => {

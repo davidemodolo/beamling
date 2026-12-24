@@ -32,6 +32,7 @@ export async function streamSynthesis(ctx: RunContext, state: RunState, queries:
     purpose: "answer",
     key: prepared.llmKey,
     model: prepared.llm,
+    routing: prepared.routing,
     messages: promptMessages(synthesisPrompt(prepared, state, queries), imageParts(prepared)),
     maxTokens: SYNTHESIS_MAX_TOKENS[prepared.mode],
     signal,

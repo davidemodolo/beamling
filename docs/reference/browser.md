@@ -15,7 +15,7 @@
 | `/privacy` | A short version, then (`#notice`) the GDPR Art. 13/14 notice: controller, data and legal bases, retention (below), providers on the user's accounts (some in China), transfers (hosting in Belgium, database in Frankfurt), Art. 15–21 rights, Garante complaints |
 | `/terms` | Alpha terms: 18+, user owns keys, costs and provider choice, storage limits, acceptable use, MIT source (name and logo not licensed), liability limits, 24-month inactive deletion, closure with 14 days' notice, DSA contact, `LEGAL_GOVERNING_LAW` with consumer forum |
 | `/cookies` | Essential cookies only (session: 30 days idle, 90 days max), other browser storage (attachments, a question waiting for sign-in, the offline page); no analytics or ad cookies |
-| `/subprocessors` | "Data processors": DPA processors (Google Cloud, Neon, optional PostHog Cloud, email via `LEGAL_MAIL_PROVIDER`) and user-chosen providers (Google sign-in, OpenRouter, DeepSeek, Brave, Tavily, Exa) |
+| `/subprocessors` | "Data processors": DPA processors (Google Cloud, Neon, optional PostHog Cloud, email via `LEGAL_MAIL_PROVIDER`) and user-chosen providers (Google sign-in, OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek, Brave, Tavily, Exa) |
 | `/security` | Security controls, sessions, audit events, disclosure policy with safe harbor |
 | `/contact` | General questions (`LEGAL_INFO_EMAIL` and the author's LinkedIn), operator details, privacy/security/abuse contact, DSA contact point and illegal-content reports |
 | `/licenses` | MIT statement with source link, then the third-party inventory from `packages/web/lib/generated/licenses.json` |
@@ -59,11 +59,11 @@ Behavior:
 
 ## Setup and onboarding
 
-Setup is complete with a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek) not marked `invalid`. One DeepSeek key counts for both (`setupState` in `lib/provider-catalog.ts`).
+Setup is complete with a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek) not marked `invalid`. One DeepSeek key counts for both (`setupState` in `lib/provider-catalog.ts`).
 
 - Setup is optional. A new account sees `/onboarding` once, after accepting the terms, and can skip it (a waiting question then goes to `/search`). Without keys the empty chat shows "Asking needs your own keys." with **Finish setup**; sending a question opens Settings on the tab of the missing key and keeps the question in the composer. Later changes happen in Settings → Models and Search.
 - Opening `/`, saving a key and deleting one run `alignDefaults`: a default model or search provider without a key moves to the first keyed option. `POST /api/credentials` and `DELETE /api/credentials/{id}` return the resulting `settings`.
-- Two paths: **Quick setup** ("An OpenRouter free model and Brave Search.") uses `FREE_LLM_MODEL` and Brave, and notes that limits and data use follow OpenRouter's terms. **Use my own providers** offers every allowlisted model and search provider.
+- Two paths: **Quick setup** ("An OpenRouter free model and Brave Search.") uses `DEFAULT_LLM_MODEL` and Brave, and notes that limits and data use follow OpenRouter's terms. **Use my own providers** offers the suggested models of every model provider, and every search provider.
 - Step 1 saves the model key and model; step 2 saves the search key, writes the defaults and routes to `/`. If one provider serves both, step 1 finishes setup.
 - An account with a model key starts at step 2. A saved key shows "Key saved." with placeholder "Saved · paste a new key to replace it"; leave it empty to keep it.
 - Brave's plan (default `Free · 1 request/second`), expiry and budget sit under "Plan, expiry and budget", all user-declared. Brave and Exa show "Validate the key now".
@@ -152,12 +152,13 @@ An upside-down light bulb, drawn as flat SVG by `packages/mascot`. It reacts bri
 
 ## Settings and account
 
-Settings is a modal with three keyboard-navigable tabs:
+Settings is a modal with four keyboard-navigable tabs. Its size is the same on every view: the content scrolls between the tabs and the foot. Changing tab, opening a provider and going back play the site's wave inside the modal (`components/ui/panel-wave.ts`), about half a second and none with reduced motion.
 
 | Tab | Behavior |
 |---|---|
-| Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider (OpenRouter, DeepSeek): its key, then its models as radio buttons that set the default model, disabled until the key is saved (a rejected key counts as none), and its notice. Keys of removed providers are listed as unsupported, delete only |
-| Search | One card per search provider; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
+| General | Default mode and the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`) |
+| Models | The model in use and a grid of model providers with logo and state ("In use", "Key saved", "Key rejected", "No key"; **Beta** until tried with a real key). Opening one shows its notice, its key and, once saved (a rejected key counts as none), its models as radio buttons that set the default. The suggested ones show first; the field searches all of them by name or id, or takes an exact name; results scroll in their own box. List prices and "text only" sit beside each. OpenRouter adds **Where models run** (Europe, chosen or excluded hosts). Keys of removed providers are listed as unsupported, delete only |
+| Search | One card per search provider with its logo; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
 | Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); delete account by typing `DELETE`; links to terms and privacy |
 
 Each key block shows "No key yet" with a link to get one and **Add key**, or the masked last four, status, plan, declared expiry/budget, estimated spend and warnings with **Replace**, **Validate**, **Delete** and, for Brave, **Limits**. Brave and Exa keys can be saved without validation. Credential errors on an answer open Models, or Search for search-plan errors.
@@ -171,7 +172,7 @@ Deleting the account hard-deletes server data and the wrapped workspace key, cle
 - `SiteShell` frames every public page: a "Star us on GitHub" bar with a smaller LinkedIn link (its logo alone on phones), the nav (Features, How it works, Privacy, FAQ), the page, and a dark footer with every public page, the source and the author.
 - **Home** (`hero.tsx`, `field.ts`): the hero and the footer, nothing else. Each block of the canvas is a page on the web. Three scripted examples (`demos.ts`) play when chosen: the bulb jumps to three raised blocks (the sources), then back, and the answer grows with numbered citations, tied to its three sources by dotted lines. Pointing at (or tapping) a source lights its number, and the other way round. On phones the sources stand below the answer, and the bulb searches right under it, in view, before it jumps down to them. The question box wraps: it keeps room for the longest example and grows with the visitor's own question. No live provider call. Every claim in `demos.ts` must be on the page its number points to.
 - A question typed on the home is never sent: "Sign in to ask" carries it to `/search` in the URL fragment, and it waits in the composer ([Address-bar search](#address-bar-search)).
-- **Page change** (`wave.tsx`): one wave of blocks crosses the screen and uncovers the next page. Not with Back or Forward, nor with reduced motion.
+- **Page change** (`wave.tsx`, drawn by `sweep.ts`): one wave of blocks crosses the screen and uncovers the next page. Not with Back or Forward, nor with reduced motion.
 - On the inner pages every point is fully visible and its picture moves from the start. The search filters picture (`filter-row.tsx`) redraws its pages while they rise and sink. It offers papers, discussions and chosen sites; News is left out because it changes nothing with Brave or DeepSeek.
 - `Sea` (`sea.tsx`) is the still version of the field: page headers, sign-in, terms, setup, 404 and the empty chat. Screens where answers are read stay plain.
 

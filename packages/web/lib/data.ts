@@ -1,3 +1,4 @@
+import { DEFAULT_ROUTING } from "./contracts";
 import { DEFAULT_LLM_MODEL, DEFAULT_SEARCH_PROVIDER } from "./provider-catalog";
 import type { Settings } from "./types";
 
@@ -7,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultMode: "quick",
   analyticsOptOut: false,
   instructions: "",
+  openRouter: DEFAULT_ROUTING,
 };
 
 /** Personal instructions: applied to every answer, stored encrypted. */

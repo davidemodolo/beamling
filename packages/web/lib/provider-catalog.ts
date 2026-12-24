@@ -6,6 +6,7 @@ import {
   CREDENTIAL_PROVIDER_IDS,
   LLM_PROVIDER_IDS,
   SEARCH_PROVIDER_IDS,
+  isLlmProvider,
   isSearchProvider,
   type CredentialProvider,
   type LlmProvider,
@@ -27,6 +28,8 @@ export interface ProviderInfo {
   searchCostUsd?: number;
   /** The provider reports what each generation cost; otherwise Beamling estimates it from token prices. */
   reportsCost?: boolean;
+  /** Not yet tried with a real key; the UI says so. */
+  beta?: boolean;
   /** Shown next to the key form and wherever the provider is picked. */
   notice?: string;
 }
@@ -41,7 +44,43 @@ export const PROVIDERS: { readonly [P in CredentialProvider]: ProviderInfo & { i
     freeValidation: true,
     reportsCost: true,
     notice:
-      "Some OpenRouter hosts are in China; you can exclude them in OpenRouter's settings. Beamling does not control these hosts or how they handle your data.",
+      "Some OpenRouter hosts are in China; you can exclude them under \"Where models run\". Beamling does not control these hosts or how they handle your data.",
+  },
+  anthropic: {
+    id: "anthropic",
+    name: "Anthropic",
+    shortName: "Anthropic",
+    placeholder: "sk-ant-...",
+    keyUrl: "https://platform.claude.com/settings/keys",
+    freeValidation: true,
+    beta: true,
+  },
+  openai: {
+    id: "openai",
+    name: "OpenAI",
+    shortName: "OpenAI",
+    placeholder: "sk-...",
+    keyUrl: "https://platform.openai.com/api-keys",
+    freeValidation: true,
+    beta: true,
+  },
+  google: {
+    id: "google",
+    name: "Google Gemini",
+    shortName: "Gemini",
+    placeholder: "Paste your key",
+    keyUrl: "https://aistudio.google.com/apikey",
+    freeValidation: true,
+    beta: true,
+  },
+  mistral: {
+    id: "mistral",
+    name: "Mistral",
+    shortName: "Mistral",
+    placeholder: "Paste your key",
+    keyUrl: "https://console.mistral.ai/api-keys",
+    freeValidation: true,
+    beta: true,
   },
   deepseek: {
     id: "deepseek",
@@ -93,31 +132,19 @@ export interface ModelInfo {
   apiModel: string;
   /** Reads images attached to a question. */
   vision: boolean;
+  /** Offered before a search. */
+  suggested?: true;
   /** Costs nothing on the provider's free tier, within its daily request limit. */
   free?: true;
+  /** Accepts a temperature; newer reasoning models reject one. */
+  temperature?: true;
+  /** List prices in USD per million tokens. */
+  price?: { input: number; output: number; cached: number };
 }
 
-// The first model is the default, and the first free one is the free setup model.
-export const MODELS: readonly ModelInfo[] = [
-  {
-    id: "nvidia/nemotron-3.5-super-vl:free",
-    name: "Nemotron 3.5 Super · free",
-    provider: "openrouter",
-    apiModel: "nvidia/nemotron-3.5-super-vl:free",
-    vision: true,
-    free: true,
-  },
-  { id: "google/gemma-4-31b-it:free", name: "Gemma 4 31B · free", provider: "openrouter", apiModel: "google/gemma-4-31b-it:free", vision: true, free: true },
-  { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", provider: "openrouter", apiModel: "deepseek/deepseek-v4.1-flash", vision: true },
-  { id: "google/gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", provider: "openrouter", apiModel: "google/gemini-3.5-flash-lite", vision: true },
-  { id: "openai/gpt-6-luna", name: "GPT-6 Luna", provider: "openrouter", apiModel: "openai/gpt-6-luna", vision: true },
-  { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", provider: "openrouter", apiModel: "anthropic/claude-haiku-5.5", vision: true },
-  { id: "deepseek:deepseek-flash", name: "DeepSeek V4.1 Flash · direct", provider: "deepseek", apiModel: "deepseek-flash", vision: true },
-];
+/** The default model, and the one of the free setup path: an OpenRouter account and key cost nothing. */
+export const DEFAULT_LLM_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 
-export const DEFAULT_LLM_MODEL = MODELS[0].id;
-/** The model of the free setup path: an OpenRouter account and key cost nothing. */
-export const FREE_LLM_MODEL = MODELS.find((model) => model.free)!.id;
 export const DEFAULT_SEARCH_PROVIDER: SearchProvider = "brave";
 
 export const providerInfo = <P extends CredentialProvider>(id: P): (typeof PROVIDERS)[P] => PROVIDERS[id];
@@ -127,21 +154,48 @@ export const providerName = (id: CredentialProvider): string => PROVIDERS[id].na
 export const ALL_PROVIDERS: readonly ProviderInfo[] = CREDENTIAL_PROVIDER_IDS.map((id) => PROVIDERS[id]);
 export const SEARCH_PROVIDERS = SEARCH_PROVIDER_IDS.map((id) => PROVIDERS[id]);
 
-export const modelInfo = (id: string): ModelInfo | undefined => MODELS.find((model) => model.id === id);
-/** Whether the model reads images; unknown and retired models do not. */
-/** Whether the model reads images; unknown ids run the default model, as on the server. */
-export const modelReadsImages = (id: string): boolean => (modelInfo(id) ?? MODELS[0]).vision;
-export const isAllowedModel = (id: string): boolean => Boolean(modelInfo(id));
-/** Names of models removed from the catalog, so older answers keep a readable label. */
-const RETIRED_MODEL_NAMES: Readonly<Record<string, string>> = {
-  "anthropic/claude-sonnet-4.5": "Claude Sonnet 4.5",
-  "anthropic/claude-haiku-4.5": "Claude Haiku 4.5",
-  "openai/gpt-5.2": "GPT-5.2",
-  "google/gemini-3.8-flash": "Gemini 3.8 Flash",
-};
-export const llmModelName = (id: string): string => modelInfo(id)?.name ?? RETIRED_MODEL_NAMES[id] ?? id;
-/** The provider whose key runs this model; unknown ids fall back to the default model's provider. */
-export const modelProvider = (id: string): LlmProvider => (modelInfo(id) ?? MODELS[0]).provider;
+/**
+ * The model list. The server fills it from models.dev and the browser from `/api/models`. Any
+ * well-formed id is accepted, listed or not, so a model released today can be typed by name.
+ */
+let models: readonly ModelInfo[] = [];
+let modelsById = new Map<string, ModelInfo>();
+
+export function setModels(next: readonly ModelInfo[]): void {
+  models = next;
+  modelsById = new Map(next.map((model) => [model.id, model]));
+}
+export const allModels = (): readonly ModelInfo[] => models;
+
+const MODEL_NAME_RE = /^[~\w][\w.:/@-]{1,149}$/;
+
+/** Splits a model id: `provider:model`, or a bare `vendor/model` for OpenRouter. Null when it is neither. */
+export function parseModelId(id: string): { provider: LlmProvider; apiModel: string } | null {
+  const prefix = id.slice(0, id.indexOf(":"));
+  const direct = isLlmProvider(prefix) && prefix !== "openrouter";
+  const apiModel = direct ? id.slice(prefix.length + 1) : id;
+  if (!MODEL_NAME_RE.test(apiModel) || (!direct && !apiModel.includes("/"))) return null;
+  return { provider: direct ? prefix : "openrouter", apiModel };
+}
+
+/** The id Beamling stores for a provider's own model name. */
+export const modelId = (provider: LlmProvider, apiModel: string): string =>
+  provider === "openrouter" ? apiModel : `${provider}:${apiModel}`;
+
+/** A model by id. One that is not listed gets its API name and no assumed abilities. */
+export function modelInfo(id: string): ModelInfo | undefined {
+  const known = modelsById.get(id);
+  if (known) return known;
+  const parsed = parseModelId(id);
+  return parsed ? { id, name: parsed.apiModel, ...parsed, vision: false } : undefined;
+}
+
+/** Whether the model reads images. Until the list has loaded, the server is left to decide. */
+export const modelReadsImages = (id: string): boolean => !models.length || Boolean(modelInfo(id)?.vision);
+export const isModelId = (id: string): boolean => parseModelId(id) !== null;
+export const llmModelName = (id: string): string => modelInfo(id)?.name ?? id;
+/** The provider whose key runs this model; malformed ids fall back to the default model's provider. */
+export const modelProvider = (id: string): LlmProvider => (parseModelId(id) ?? parseModelId(DEFAULT_LLM_MODEL)!).provider;
 
 export const searchProviderInfo = (id: string): ProviderInfo =>
   isSearchProvider(id) ? PROVIDERS[id] : PROVIDERS[DEFAULT_SEARCH_PROVIDER];
@@ -166,19 +220,16 @@ export function usableDefaults(
   defaults: { llmModel: string; defaultSearchProvider: SearchProvider },
   keyed: ReadonlySet<string>,
 ): { llmModel: string; defaultSearchProvider: SearchProvider } {
-  // A model removed from the catalog counts as unusable, so it is replaced like a model without a key.
-  const llmModel = isAllowedModel(defaults.llmModel) && keyed.has(modelProvider(defaults.llmModel))
-    ? defaults.llmModel
-    : (MODELS.find((model) => keyed.has(model.provider))?.id ??
-      (isAllowedModel(defaults.llmModel) ? defaults.llmModel : DEFAULT_LLM_MODEL));
+  const usable = isModelId(defaults.llmModel) && keyed.has(modelProvider(defaults.llmModel));
+  const llmModel = usable ? defaults.llmModel : (models.find((model) => model.suggested && keyed.has(model.provider))?.id ?? defaults.llmModel);
   const defaultSearchProvider = keyed.has(defaults.defaultSearchProvider)
     ? defaults.defaultSearchProvider
     : (SEARCH_PROVIDER_IDS.find((id) => keyed.has(id)) ?? defaults.defaultSearchProvider);
   return { llmModel, defaultSearchProvider };
 }
 
-/** Models grouped under their provider, in display order, for model pickers. */
-export const MODEL_GROUPS: readonly { provider: ProviderInfo; models: readonly ModelInfo[] }[] = LLM_PROVIDER_IDS.map((id) => ({
-  provider: PROVIDERS[id],
-  models: MODELS.filter((model) => model.provider === id),
-})).filter((group) => group.models.length > 0);
+export const LLM_PROVIDERS = LLM_PROVIDER_IDS.map((id) => PROVIDERS[id]);
+
+/** Suggested models under their provider, in display order, for model pickers. */
+export const suggestedModels = (provider: LlmProvider): ModelInfo[] =>
+  models.filter((model) => model.provider === provider && model.suggested);

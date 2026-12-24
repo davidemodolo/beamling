@@ -3,13 +3,16 @@
 import { useRef, type KeyboardEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
+import { changeWithWave } from "@/components/ui/panel-wave";
 import { AccountPanel } from "./settings/account-panel";
+import { GeneralPanel } from "./settings/general-panel";
 import { ModelsPanel } from "./settings/models-panel";
 import { SearchPanel } from "./settings/search-panel";
 
-export type SettingsTab = "models" | "search" | "account";
+export type SettingsTab = "general" | "models" | "search" | "account";
 
-const TABS: { id: SettingsTab; label: string; icon: "sparkles" | "search" | "user" }[] = [
+const TABS: { id: SettingsTab; label: string; icon: "settings" | "sparkles" | "search" | "user" }[] = [
+  { id: "general", label: "General", icon: "settings" },
   { id: "models", label: "Models", icon: "sparkles" },
   { id: "search", label: "Search", icon: "search" },
   { id: "account", label: "Account", icon: "user" },
@@ -28,6 +31,13 @@ export function SettingsModal({
 }) {
   const tabRefs = useRef<Partial<Record<SettingsTab, HTMLButtonElement | null>>>({});
 
+  const stage = useRef<HTMLDivElement>(null);
+
+  const show = (id: SettingsTab) => {
+    const button = tabRefs.current[id];
+    if (id !== tab && button) changeWithWave(stage.current, button, () => onTabChange(id));
+  };
+
   // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = TABS.findIndex((item) => item.id === tab);
@@ -39,7 +49,7 @@ export function SettingsModal({
     if (next === null) return;
     event.preventDefault();
     const id = TABS[next].id;
-    onTabChange(id);
+    show(id);
     tabRefs.current[id]?.focus();
   };
 
@@ -49,6 +59,7 @@ export function SettingsModal({
       onClose={onClose}
       title="Settings"
       width={680}
+      height={720}
       footer={
         <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
           Done
@@ -56,10 +67,10 @@ export function SettingsModal({
       }
     >
       <div
-        className="segmented"
+        className="segmented settings-tabs"
         role="tablist"
         aria-label="Settings sections"
-        style={{ width: "fit-content", marginBottom: 20 }}
+        style={{ width: "fit-content" }}
         onKeyDown={onKeyDown}
       >
         {TABS.map((item) => (
@@ -74,16 +85,19 @@ export function SettingsModal({
             aria-selected={tab === item.id}
             aria-controls={tab === item.id ? `settings-panel-${item.id}` : undefined}
             tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => onTabChange(item.id)}
+            onClick={() => show(item.id)}
           >
             <Icon name={item.icon} size={12} /> {item.label}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} tabIndex={0}>
-        {tab === "models" ? <ModelsPanel /> : null}
-        {tab === "search" ? <SearchPanel /> : null}
-        {tab === "account" ? <AccountPanel /> : null}
+      <div className="wave-stage" ref={stage}>
+        <div className="settings-view" role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} tabIndex={0}>
+          {tab === "general" ? <GeneralPanel /> : null}
+          {tab === "models" ? <ModelsPanel /> : null}
+          {tab === "search" ? <SearchPanel /> : null}
+          {tab === "account" ? <AccountPanel /> : null}
+        </div>
       </div>
     </Modal>
   );

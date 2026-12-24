@@ -111,7 +111,7 @@ The "welcome page" is the public marketing page at `/` (distinct from the `/welc
 **Welcome page**
 
 - Primary CTA "Get started"; copy never states provider plans, limits or privacy as facts; secondary "How it works", "Docs".
-- Plainly explain: BYOK (OpenRouter or DeepSeek, plus Brave/Tavily/Exa/DeepSeek search), keys encrypted at rest, questions go to the selected providers, not end-to-end encrypted, free alpha.
+- Plainly explain: BYOK (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek, plus Brave/Tavily/Exa/DeepSeek search), keys encrypted at rest, questions go to the selected providers, not end-to-end encrypted, free alpha.
 - No fake testimonials, counts, benchmarks, "private" claims, unpermitted logos or autoplay video.
 - Short "What Beamling is not": not a lawyer or doctor, not a search index.
 - Footer on every public page: Privacy, Terms, Cookies, Licenses, Subprocessors, Security, Contact/Abuse, Support, Docs, Report an issue.
@@ -123,7 +123,7 @@ Content order:
 2. How it works: connect a model key, pick a search provider, ask, inspect sources.
 3. Why BYOK: your keys and costs, no shared account, encrypted at rest.
 4. Your data: content encryption, visible metadata, no E2E, deletion and retention; links to Privacy and Subprocessors.
-5. Providers: OpenRouter, DeepSeek, Brave, Tavily, Exa, each linking its terms; no implied partnership.
+5. Providers: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek, Brave, Tavily, Exa, each linking its terms; no implied partnership.
 6. Alpha limits: cost depends on your providers, answers can be wrong, no professional advice.
 7. FAQ and footer.
 

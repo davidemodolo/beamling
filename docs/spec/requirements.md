@@ -28,9 +28,9 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 
 ## Credentials
 
-- **FR-06 (P0):** One credential per provider per kind (LLM or search). Current code: one per provider (OpenRouter, DeepSeek, Brave, Tavily, Exa), kind derived from provider.
+- **FR-06 (P0):** One credential per provider per kind (LLM or search). Current code: one per provider (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek, Brave, Tavily, Exa), kind derived from provider.
 - **FR-07 (P0):** Credentials are validated before saving unless saved unverified.
-  - Acceptance: OpenRouter via `GET /api/v1/key`, Tavily via its free usage endpoint, DeepSeek via its balance endpoint (a key without balance is rejected), Brave and Exa via one minimal search. `validate: false` saves as `unverified` with no validation time. Invalid keys are rejected; valid ones saved `active`.
+  - Acceptance: OpenRouter via `GET /api/v1/key`, Anthropic, OpenAI, Google Gemini and Mistral via their model list, Tavily via its free usage endpoint, DeepSeek via its balance endpoint (a key without balance is rejected), Brave and Exa via one minimal search. `validate: false` saves as `unverified` with no validation time. Invalid keys are rejected; valid ones saved `active`.
 - **FR-08 (P0):** Envelope encryption at rest.
 - **FR-09 (P0):** No API returns the plaintext key after creation.
 - **FR-10 (P0):** The UI shows only a masked fingerprint and last validation time.
@@ -70,13 +70,16 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 - **FR-77 (P0):** Search scope per question: focus (Web, Academic, Discussions, News where the provider filters it), time window and up to 5 sites; not saved as a default. Implemented.
   - Acceptance: every search of the answer applies it; no sources within a scope offers **Search the whole web**.
 - **FR-78 (P0):** Regenerate or edit the latest question; the new answer replaces the old one. Any latest answer not being written qualifies. Implemented.
-- **FR-79 (P0):** Retry the latest answer with another catalog model, without changing settings; the answer stores the model it ran with. Implemented.
+- **FR-79 (P0):** Retry the latest answer with another model, without changing settings; the answer stores the model it ran with. Implemented.
 - **FR-80 (P0):** Attach up to 4 images and 3 `.md`/`.txt` files to a question. Implemented.
   - Acceptance: the bytes are never stored on the server; the browser keeps them for 7 days; images go only to models that read images.
 - **FR-81 (P0):** Pages linked in the question, and in Deeper pages among the sources, are read by Beamling's server under the SSRF rules; HTML and plain text only. Implemented.
   - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored.
 - **FR-82 (P0):** Up to 2 source pictures per answer, loaded through Beamling for the owner only. Implemented.
   - Acceptance: the browser never contacts the picture's host; nothing about the picture but its encrypted URL is stored.
+- **FR-86 (P0):** Any listed model, or any exact model name, of a provider with a key. Implemented.
+- **FR-87 (P1):** With OpenRouter, choose the hosts that may run models, or its EU address. Implemented.
+  - Acceptance: every model call of an answer applies it; a request that no allowed host serves fails with a clear message.
 
 ## Conversations
 
@@ -93,7 +96,7 @@ Priority: P0 = Alpha 1 target, P1 = private alpha/v1, P2 = later. Priority is no
 
 ## Settings and transparency
 
-- **FR-33 (P0):** Defaults for model (OpenRouter or DeepSeek), search provider (Brave, Tavily, Exa or DeepSeek) and mode.
+- **FR-33 (P0):** Defaults for model (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek), search provider (Brave, Tavily, Exa or DeepSeek) and mode.
 - **FR-84 (P0):** Personal instructions (at most 1,000 characters), encrypted and read into every answer's prompts. Implemented.
 - **FR-34 (P0):** Each answer shows resolved model, search provider, tokens, generation cost and search cost; provider-reported cost is labeled actual, rate-based cost estimated.
 - **FR-36 (P1):** Per-query cost ceiling with a warning.

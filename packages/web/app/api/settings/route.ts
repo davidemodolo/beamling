@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { MODES, SEARCH_PROVIDER_IDS } from "@/lib/contracts";
+import { HOST_RULES, MAX_ROUTING_HOSTS, MODES, SEARCH_PROVIDER_IDS } from "@/lib/contracts";
 import { MAX_INSTRUCTIONS_CHARS } from "@/lib/data";
-import { isAllowedModel } from "@/lib/provider-catalog";
+import { isModelId } from "@/lib/provider-catalog";
 import { analytics } from "@/lib/server/analytics";
 import { eraseAnalyticsNow } from "@/lib/server/analytics-erasure";
 import { audit } from "@/lib/server/audit";
@@ -17,6 +17,14 @@ const schema = z.object({
   defaultSearchProvider: z.enum(SEARCH_PROVIDER_IDS).optional(),
   defaultMode: z.enum(MODES).optional(),
   analyticsOptOut: z.boolean().optional(),
+  openRouter: z
+    .object({
+      europe: z.boolean(),
+      hosts: z.enum(HOST_RULES),
+      list: z.array(z.string().regex(/^[a-z0-9][a-z0-9._/-]{0,79}$/)).max(MAX_ROUTING_HOSTS),
+    })
+    .refine((value) => value.hosts !== "only" || value.list.length > 0, "Pick at least one host.")
+    .optional(),
   // An empty string clears them.
   instructions: z
     .string()
@@ -28,8 +36,8 @@ const schema = z.object({
 export const PATCH = apiRoute(async ({ request, user }) => {
   const { analyticsOptOut, ...patch } = await parseBody(request, schema);
   // Validate everything before writing anything, so a rejected request changes nothing.
-  if (patch.llmModel && !isAllowedModel(patch.llmModel)) {
-    throw new ApiError("MODEL_NOT_ALLOWED", "That model is not in the Alpha 1 allowlist.", 400);
+  if (patch.llmModel && !isModelId(patch.llmModel)) {
+    throw new ApiError("MODEL_NOT_ALLOWED", "That is not a model name.", 400);
   }
   if (analyticsOptOut !== undefined) {
     const distinctId = analytics.distinctIdFor(user.id);

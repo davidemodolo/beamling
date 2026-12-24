@@ -3,15 +3,17 @@
  * factory; a search provider supplies a search function; both supply a key check. The mapped type
  * makes the compiler require the right capabilities for every id in `contracts.ts`.
  */
-import type { BravePlan, CredentialProvider, LlmProvider, SearchProvider } from "../../contracts";
+import type { BravePlan, CredentialProvider, LlmProvider, OpenRouterRouting, SearchProvider } from "../../contracts";
 import type { ModelInfo } from "../../provider-catalog";
+import type { OpenRouterAccount } from "../../types";
 import { isFakeProviders } from "../env";
 import { searchBrave, validateBraveKey } from "./brave";
 import { deepSeekModels, searchDeepSeek, validateDeepSeekKey } from "./deepseek";
+import { directModels, validateDirectKey } from "./direct";
 import { searchExa, validateExaKey } from "./exa";
-import { fakeChat, fakeSearch, fakeValidateKey } from "./fake";
+import { fakeChat, fakeOpenRouterAccount, fakeSearch, fakeValidateKey } from "./fake";
 import { streamChat, type ChatMessage, type ChatPurpose, type ChatResult, type LlmAdapter } from "./llm";
-import { openRouterModels, validateOpenRouterKey } from "./openrouter";
+import { openRouterAccount as readOpenRouterAccount, openRouterModels, validateOpenRouterKey } from "./openrouter";
 import type { RetrievedSource, SearchOptions } from "./shared";
 import { searchTavily, validateTavilyKey } from "./tavily";
 
@@ -23,6 +25,10 @@ type Adapter<P extends CredentialProvider> = { validateKey: KeyCheck } & (P exte
 
 const ADAPTERS: { [P in CredentialProvider]: Adapter<P> } = {
   openrouter: { validateKey: (key) => validateOpenRouterKey(key), llm: openRouterModels },
+  anthropic: { validateKey: (key) => validateDirectKey("anthropic", key), llm: directModels("anthropic") },
+  openai: { validateKey: (key) => validateDirectKey("openai", key), llm: directModels("openai") },
+  google: { validateKey: (key) => validateDirectKey("google", key), llm: directModels("google") },
+  mistral: { validateKey: (key) => validateDirectKey("mistral", key), llm: directModels("mistral") },
   deepseek: { validateKey: (key) => validateDeepSeekKey(key), llm: deepSeekModels, search: searchDeepSeek },
   brave: { validateKey: (key, { plan }) => validateBraveKey(key, plan), search: searchBrave },
   tavily: { validateKey: (key) => validateTavilyKey(key), search: searchTavily },
@@ -37,6 +43,10 @@ export async function validateProviderKey(provider: CredentialProvider, key: str
   return ADAPTERS[provider].validateKey(key, { plan });
 }
 
+export async function openRouterAccount(key: string, routing: OpenRouterRouting): Promise<OpenRouterAccount> {
+  return isFakeProviders() ? fakeOpenRouterAccount() : readOpenRouterAccount(key, routing);
+}
+
 export async function search(provider: SearchProvider, key: string, query: string, options: SearchOptions): Promise<RetrievedSource[]> {
   if (isFakeProviders()) return fakeSearch(provider, query, options);
   return ADAPTERS[provider].search(key, query, options);
@@ -46,6 +56,7 @@ export async function chat(options: {
   purpose: ChatPurpose;
   key: string;
   model: ModelInfo;
+  routing?: OpenRouterRouting;
   messages: ChatMessage[];
   maxTokens: number;
   signal?: AbortSignal;
@@ -66,7 +77,8 @@ export async function chat(options: {
     adapter: llmAdapter(options.model.provider),
     purpose: options.purpose,
     key: options.key,
-    apiModel: options.model.apiModel,
+    model: options.model,
+    routing: options.routing,
     messages: options.messages,
     maxTokens: options.maxTokens,
     signal: options.signal,

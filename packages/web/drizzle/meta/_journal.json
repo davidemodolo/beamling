@@ -64,6 +64,13 @@
       "when": 1796478791445,
       "tag": "0008_personal_instructions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798123725433,
+      "tag": "0009_openrouter_routing",
+      "breakpoints": true
     }
   ]
 }

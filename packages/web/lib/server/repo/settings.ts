@@ -1,8 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { isSearchProvider } from "../../contracts";
-import { isAllowedModel, setupState, usableDefaults } from "../../provider-catalog";
+import { isModelId, setupState, usableDefaults } from "../../provider-catalog";
 import type { Settings } from "../../types";
 import { asUser, db } from "../db";
+// Fills the model list the defaults are picked from.
+import "../models";
 import { encryptText } from "../workspace-key";
 import { analyticsErasures, settings } from "../schema";
 import { keyedProviders } from "./credentials";
@@ -80,7 +82,7 @@ export async function updateSettings(
     const next: Settings = {
       ...current,
       ...patch,
-      llmModel: patch.llmModel && isAllowedModel(patch.llmModel) ? patch.llmModel : current.llmModel,
+      llmModel: patch.llmModel && isModelId(patch.llmModel) ? patch.llmModel : current.llmModel,
       defaultSearchProvider:
         patch.defaultSearchProvider && isSearchProvider(patch.defaultSearchProvider)
           ? patch.defaultSearchProvider
@@ -92,6 +94,7 @@ export async function updateSettings(
         llmModel: next.llmModel,
         defaultSearchProvider: next.defaultSearchProvider,
         defaultMode: next.defaultMode,
+        openRouter: next.openRouter,
         ...(patch.instructions !== undefined
           ? { instructions: next.instructions ? await encryptText(userId, "settings", userId, "instructions", next.instructions) : null }
           : {}),

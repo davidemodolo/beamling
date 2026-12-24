@@ -16,6 +16,10 @@ const PROCESSORS = [
 const USER_PROVIDERS = [
   ["Google", "Sign-in. Google shares your account identifier, verified email, name and picture with Beamling.", "Global", "https://policies.google.com/privacy"],
   ["OpenRouter", "Model routing. Receives your question, recent messages, instructions, attachments and retrieved text, and may route them to an upstream model provider.", "United States and upstream providers' locations, which can include China", "https://openrouter.ai/privacy"],
+  ["Anthropic", "Claude models, when you choose Anthropic. Receives your question, recent messages, instructions, attachments and retrieved text.", "United States", "https://www.anthropic.com/legal/privacy"],
+  ["OpenAI", "GPT models, when you choose OpenAI. Receives your question, recent messages, instructions, attachments and retrieved text.", "United States", "https://openai.com/policies/row-privacy-policy/"],
+  ["Google Gemini", "Gemini models, when you choose Gemini. Receives your question, recent messages, instructions, attachments and retrieved text.", "Global", "https://ai.google.dev/gemini-api/terms"],
+  ["Mistral", "Mistral models, when you choose Mistral. Receives your question, recent messages, instructions, attachments and retrieved text.", "France", "https://legal.mistral.ai/terms/privacy-policy"],
   ["DeepSeek", "Models and search, when you choose DeepSeek. Receives your question, recent messages, instructions, attachments, search queries and retrieved text.", "China", "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"],
   ["Brave Search", "Search, when you choose Brave. Receives search queries.", "United States", "https://search.brave.com/help/privacy-policy"],
   ["Tavily", "Search, when you choose Tavily. Receives search queries.", "United States", "https://tavily.com/privacy"],

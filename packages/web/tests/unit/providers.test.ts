@@ -4,7 +4,8 @@ import { ApiError } from "../../lib/server/http";
 import { searchBrave, validateBraveKey } from "../../lib/server/providers/brave";
 import { exaError, searchExa, validateExaKey } from "../../lib/server/providers/exa";
 import { searchTavily, tavilyError, validateTavilyKey } from "../../lib/server/providers/tavily";
-import { DEFAULT_LLM_MODEL, FREE_LLM_MODEL, MODELS, isAllowedModel, setupState, usableDefaults } from "../../lib/provider-catalog";
+import "../../lib/server/models";
+import { DEFAULT_LLM_MODEL, modelInfo, setupState, suggestedModels, usableDefaults } from "../../lib/provider-catalog";
 import { modelHttpError, streamChat } from "../../lib/server/providers/llm";
 import { openRouterModels } from "../../lib/server/providers/openrouter";
 import { jsonResponse, mockFetch } from "../helpers";
@@ -17,25 +18,17 @@ const openRouterChat = (options: { model?: string; maxTokens?: number; signal?: 
     provider: "openrouter",
     adapter: openRouterModels,
     key: "sk",
-    apiModel: options.model ?? "m",
+    model: modelInfo(options.model ?? "test/m")!,
     messages: [{ role: "user", content: "hi" }],
     maxTokens: options.maxTokens ?? 1,
     signal: options.signal,
   });
 
-test("Nemotron 3.5 Super (free) is the default and is allowlisted", () => {
-  assert.equal(DEFAULT_LLM_MODEL, "nvidia/nemotron-3.5-super-vl:free");
-  assert.equal(isAllowedModel(DEFAULT_LLM_MODEL), true);
-  assert.equal(isAllowedModel("openrouter/auto"), false);
-  assert.equal(MODELS.filter((model) => model.provider === "openrouter").length, 6);
-});
-
-test("the default model is also the free setup model", () => {
-  assert.equal(FREE_LLM_MODEL, DEFAULT_LLM_MODEL);
-  assert.deepEqual(
-    MODELS.filter((model) => model.free).map((model) => model.id),
-    ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"],
-  );
+test("the default model is free, suggested and reads images", () => {
+  const model = modelInfo(DEFAULT_LLM_MODEL);
+  assert.equal(model?.free, true);
+  assert.equal(model?.vision, true);
+  assert.equal(suggestedModels("openrouter")[0].id, DEFAULT_LLM_MODEL);
 });
 
 test("setup needs a model key and a search key; one DeepSeek key is both", () => {
@@ -58,11 +51,12 @@ test("defaults move onto keyed providers and keep keyed choices", () => {
     defaultSearchProvider: "deepseek",
   });
   // Nothing keyed: nothing to move to.
-  assert.deepEqual(usableDefaults(defaults, new Set()), defaults);  // A model removed from the catalog moves to a keyed model, or the default without a key.
-  const retired = { llmModel: "anthropic/claude-sonnet-4.5", defaultSearchProvider: "brave" as const };
-  assert.equal(usableDefaults(retired, new Set(["openrouter"])).llmModel, DEFAULT_LLM_MODEL);
-  assert.equal(usableDefaults(retired, new Set(["deepseek"])).llmModel, "deepseek:deepseek-flash");
-  assert.equal(usableDefaults(retired, new Set()).llmModel, DEFAULT_LLM_MODEL);
+  assert.deepEqual(usableDefaults(defaults, new Set()), defaults);
+  // A model that is not listed is kept while its provider has a key; malformed ids are not.
+  const typed = { llmModel: "vendor/brand-new", defaultSearchProvider: "brave" as const };
+  assert.equal(usableDefaults(typed, new Set(["openrouter"])).llmModel, "vendor/brand-new");
+  assert.equal(usableDefaults(typed, new Set(["deepseek"])).llmModel, "deepseek:deepseek-flash");
+  assert.equal(usableDefaults({ ...typed, llmModel: "nonsense" }, new Set(["openrouter"])).llmModel, DEFAULT_LLM_MODEL);
 });
 
 test("Brave validates and searches only the base Web Search endpoint", async (t) => {
@@ -450,7 +444,7 @@ test("DeepSeek models stream through the shared layer, thinking only for the ans
     provider: "deepseek",
     adapter: deepSeekModels,
     key: "sk-ds",
-    apiModel: "deepseek-flash",
+    model: modelInfo("deepseek:deepseek-flash")!,
     messages: [
       { role: "system", content: "Be brief." },
       { role: "user", content: "hi" },
@@ -463,7 +457,7 @@ test("DeepSeek models stream through the shared layer, thinking only for the ans
   assert.deepEqual(requests[0].thinking, { type: "disabled" });
   assert.equal((requests[0].messages as { role: string }[])[0].role, "system");
 
-  await streamChat({ provider: "deepseek", adapter: deepSeekModels, purpose: "answer", key: "sk-ds", apiModel: "deepseek-flash", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
+  await streamChat({ provider: "deepseek", adapter: deepSeekModels, purpose: "answer", key: "sk-ds", model: modelInfo("deepseek:deepseek-flash")!, messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
   assert.deepEqual(requests[1].thinking, { type: "enabled" });
   assert.equal(requests[0].temperature, 0.2);
   assert.equal(requests[1].temperature, undefined, "thinking mode takes no temperature");

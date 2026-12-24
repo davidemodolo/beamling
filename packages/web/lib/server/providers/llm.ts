@@ -1,9 +1,12 @@
-import { APICallError, streamText, type LanguageModel, type LanguageModelUsage, type ModelMessage, type ProviderMetadata } from "ai";
-import type { LlmProvider } from "../../contracts";
-import { providerName } from "../../provider-catalog";
+import { APICallError, streamText, ToolChoiceViolationError, type LanguageModel, type LanguageModelUsage, type ModelMessage, type ProviderMetadata } from "ai";
+import type { LlmProvider, OpenRouterRouting } from "../../contracts";
+import { providerName, type ModelInfo } from "../../provider-catalog";
 import { ApiError } from "../http";
 import { log, safeMessage } from "../log";
 import { unavailable } from "./errors";
+
+// Dropped or rounded settings are expected with this many models; the log stays structured JSON.
+globalThis.AI_SDK_LOG_WARNINGS = false;
 
 /** Why a model call is made; fixture providers use it to pick their canned reply. */
 export type ChatPurpose = "plan" | "gap" | "answer";
@@ -46,25 +49,61 @@ export interface ModelStep {
 
 type ProviderOptions = Record<string, Record<string, never> | Record<string, unknown>>;
 
+type Reasoning = NonNullable<Parameters<typeof streamText>[0]["reasoning"]>;
+
+/** A model call's target: whose key, which model and, on OpenRouter, where it may run. */
+export interface ModelTarget {
+  key: string;
+  apiModel: string;
+  routing?: OpenRouterRouting;
+}
+
 /** What a model provider contributes; everything else (streaming, errors, usage) is shared. */
 export interface LlmAdapter {
-  model(key: string, apiModel: string): LanguageModel;
+  model(target: ModelTarget): LanguageModel;
   /** Per-request options for this provider, such as usage accounting or switching reasoning off. */
   providerOptions?: ProviderOptions;
   /** Options for the call that writes the answer, when they differ (for example reasoning left on). */
   answerProviderOptions?: ProviderOptions;
   /** The answer call runs in a mode that rejects temperature (DeepSeek thinking), so none is sent. */
   answerWithoutTemperature?: boolean;
+  /** How much the model thinks while researching and while answering; unset keeps the provider's default. */
+  reasoning?: { research: Reasoning; answer: Reasoning };
   /** Cost in USD and the upstream host for one step. */
-  stepUsage(step: ModelStep): { costUsd: number; upstreamProvider?: string };
+  stepUsage(step: ModelStep, model: ModelInfo): { costUsd: number; upstreamProvider?: string };
+}
+
+/** The settings every call to a model shares, for the AI SDK's streamText and agents. */
+export function callSettings(adapter: LlmAdapter, model: ModelInfo, purpose: ChatPurpose | "research") {
+  const answer = purpose === "answer";
+  const providerOptions = (answer && adapter.answerProviderOptions) || adapter.providerOptions;
+  return {
+    maxRetries: 0,
+    temperature: model.temperature && !(answer && adapter.answerWithoutTemperature) ? 0.2 : undefined,
+    reasoning: adapter.reasoning?.[answer ? "answer" : "research"],
+    providerOptions: providerOptions as Parameters<typeof streamText>[0]["providerOptions"],
+  };
+}
+
+/** A step's cost at list prices, for providers that report tokens only. Zero for a model without known prices. */
+export function listPriceCost(step: ModelStep, { price }: ModelInfo): number {
+  if (!price) return 0;
+  const input = step.usage.inputTokens ?? 0;
+  const cached = Math.min(step.usage.inputTokenDetails?.cacheReadTokens ?? 0, input);
+  return (cached * price.cached + (input - cached) * price.input + (step.usage.outputTokens ?? 0) * price.output) / 1_000_000;
 }
 
 const CONTEXT_TOO_LARGE_RE = /context (length|window)|maximum context|too many tokens|prompt is too long/i;
 // OpenRouter's wording for the daily cap on free models and for free models hidden by the account's data policy.
 const FREE_LIMIT_RE = /free-models-per-day/i;
+// OpenRouter's wording when the account's allowed or excluded hosts leave nobody to run the model.
+const NO_ALLOWED_HOST_RE = /no allowed providers|all providers have been ignored/i;
 const DATA_POLICY_RE = /data policy/i;
 // A shared upstream (e.g. the free tier behind a `:free` model) is throttled for everyone, not this key.
 const UPSTREAM_LIMIT_RE = /rate-limited upstream/i;
+// Google answers 400 to a wrong key, Anthropic 400 and OpenAI 429 to an account without credit.
+const BAD_KEY_RE = /api key not valid/i;
+const NO_CREDIT_RE = /credit balance is too low|exceeded your current quota|insufficient_quota/i;
 
 /** Maps a model provider's HTTP status (or a mid-stream error code) to a stable Beamling error. */
 export function modelHttpError(provider: LlmProvider, status: number, providerMessage = ""): ApiError {
@@ -76,14 +115,18 @@ export function modelHttpError(provider: LlmProvider, status: number, providerMe
   if (status === 400 && CONTEXT_TOO_LARGE_RE.test(detail)) {
     return error("CONTEXT_TOO_LARGE", "The question and sources are too long for this model.", 400);
   }
-  if (status === 401 || status === 403) return error("CREDENTIAL_INVALID", `${name} rejected this key.`, 400);
-  if (status === 402) return error("INSUFFICIENT_CREDITS", `${name} has insufficient credits for this key.`, 402);
+  if (status === 401 || status === 403 || BAD_KEY_RE.test(detail)) return error("CREDENTIAL_INVALID", `${name} rejected this key.`, 400);
+  // Google words its per-minute limits like a spent quota, so there a 429 stays a rate limit.
+  if (status === 402 || (provider !== "google" && NO_CREDIT_RE.test(detail))) return error("INSUFFICIENT_CREDITS", `${name} has insufficient credits for this key.`, 402);
   if (status === 404 && DATA_POLICY_RE.test(detail)) {
     return error(
       "MODEL_PRIVACY_SETTING",
       `${name}'s privacy settings block this model. Allow free models in your ${name} privacy settings, or pick a paid model.`,
       400,
     );
+  }
+  if (status === 404 && NO_ALLOWED_HOST_RE.test(detail)) {
+    return error("MODEL_NOT_FOUND", `None of the hosts you allow on ${name} runs this model. Change the hosts in Settings, or pick another model.`, 400);
   }
   if (status === 404) return error("MODEL_NOT_FOUND", `${name} does not offer this model right now.`, 400);
   if (status === 429 && FREE_LIMIT_RE.test(detail)) {
@@ -101,6 +144,12 @@ export function modelHttpError(provider: LlmProvider, status: number, providerMe
   return error("PROVIDER_ERROR", detail || `${name} returned HTTP ${status}.`, 502);
 }
 
+/** The model or its host refuses, or ignores, being told which tool to call (recent Claude models). */
+export function isToolChoiceError(error: unknown): boolean {
+  if (ToolChoiceViolationError.isInstance(error)) return true;
+  return APICallError.isInstance(error) && /tool[ _]?choice/i.test(`${error.message} ${error.responseBody ?? ""}`);
+}
+
 /** Normalizes anything a model call throws or streams as an error. A caller's stop stays an abort. */
 export function modelError(provider: LlmProvider, error: unknown, signal?: AbortSignal): unknown {
   if (signal?.aborted) return error;
@@ -115,6 +164,8 @@ export function modelError(provider: LlmProvider, error: unknown, signal?: Abort
   }
   return unavailable(provider, `${providerName(provider)} could not be reached. Try again shortly.`);
 }
+
+const COMPLETE_REASONS = new Set<string>(["stop", "length", "content-filter", "tool-calls"]);
 
 /** The non-system messages, in the AI SDK's shape. */
 function conversation(messages: ChatMessage[]): ModelMessage[] {
@@ -131,7 +182,8 @@ export interface StreamChatOptions {
   /** The answer call may use the adapter's `answerProviderOptions`. */
   purpose?: ChatPurpose;
   key: string;
-  apiModel: string;
+  model: ModelInfo;
+  routing?: OpenRouterRouting;
   messages: ChatMessage[];
   maxTokens: number;
   signal?: AbortSignal;
@@ -143,21 +195,18 @@ export interface StreamChatOptions {
 export async function streamChat(options: StreamChatOptions): Promise<ChatResult> {
   const { provider, adapter, signal } = options;
   // The AI SDK takes system prompts as instructions, separate from the conversation.
-  const providerOptions = (options.purpose === "answer" && adapter.answerProviderOptions) || adapter.providerOptions;
   const instructions = options.messages.filter((message) => message.role === "system").map(messageText);
   const result = streamText({
-    model: adapter.model(options.key, options.apiModel),
+    ...callSettings(adapter, options.model, options.purpose ?? "plan"),
+    model: adapter.model({ key: options.key, apiModel: options.model.apiModel, routing: options.routing }),
     instructions: instructions.length ? instructions.join("\n\n") : undefined,
     messages: conversation(options.messages),
     maxOutputTokens: options.maxTokens,
-    temperature: options.purpose === "answer" && adapter.answerWithoutTemperature ? undefined : 0.2,
     abortSignal: signal,
-    maxRetries: 0,
-    providerOptions: providerOptions as Parameters<typeof streamText>[0]["providerOptions"],
   });
 
   let content = "";
-  let model = options.apiModel;
+  let model = options.model.apiModel;
   let upstream: string | undefined;
   let finishReason: string | undefined;
   let finished = false;
@@ -173,7 +222,7 @@ export async function streamChat(options: StreamChatOptions): Promise<ChatResult
           options.onReasoning?.(part.text);
           break;
         case "finish-step": {
-          const step = adapter.stepUsage(part);
+          const step = adapter.stepUsage(part, options.model);
           usage.promptTokens += part.usage.inputTokens ?? 0;
           usage.completionTokens += part.usage.outputTokens ?? 0;
           usage.costUsd += step.costUsd;
@@ -183,8 +232,9 @@ export async function streamChat(options: StreamChatOptions): Promise<ChatResult
         }
         case "finish":
           finishReason = part.finishReason;
-          // A stream that just stops has no provider finish reason: the answer may be cut off.
-          finished = part.rawFinishReason !== undefined;
+          // A stream that just stops has no finish reason: the answer may be cut off. OpenAI sends a raw
+          // reason only for incomplete answers, so the AI SDK's own reason counts too.
+          finished = part.rawFinishReason !== undefined || COMPLETE_REASONS.has(part.finishReason);
           break;
         case "error":
           throw part.error;

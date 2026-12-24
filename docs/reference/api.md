@@ -41,7 +41,9 @@ Errors use one envelope ([Error model](errors.md)):
 | `PATCH` | `/api/credentials/:id` | Required | `{ plan?, expiresOn?, budgetUsd? }` | `{ credential }` |
 | `DELETE` | `/api/credentials/:id` | Required | None | `{ ok: true, settings }` |
 | `GET` | `/api/sources/:id/image` | Required | UUID source id | The source's picture, fetched from its host and passed through ([Source pictures](security.md#source-pictures)); `IMAGE_NOT_FOUND` (404), `IMAGE_UNAVAILABLE` (502) |
-| `PATCH` | `/api/settings` | Required | `{ llmModel?, defaultSearchProvider?, defaultMode?, analyticsOptOut?, instructions? }` | `{ settings }` |
+| `GET` | `/api/models` | Required | None | `{ models: [{ id, name, provider, apiModel, vision, suggested?, free?, temperature?, price? }] }` ([Model list](providers.md#model-list)) |
+| `GET` | `/api/models/openrouter` | Required | Needs an OpenRouter key | `{ allowed: string[] \| null, hosts: [{ slug, name, headquarters, datacenters }] }` ([OpenRouter](providers.md#openrouter)) |
+| `PATCH` | `/api/settings` | Required | `{ llmModel?, defaultSearchProvider?, defaultMode?, analyticsOptOut?, instructions?, openRouter? }` | `{ settings }` |
 | `POST` | `/api/account/terms` | Required, terms not required | `{ version, confirmAge: true }` | `{ ok: true, version }` |
 | `GET` | `/api/account/export` | Required, terms not required | None | JSON attachment `beamling-export-<date>.json` |
 | `DELETE` | `/api/account` | Optional, terms not required | None | `{ ok: true }` and cleared cookie |
@@ -108,7 +110,7 @@ Cookie: __Host-beamling_session=...
 
 The response is an SSE stream ([Streaming](streaming.md)). Without `conversationId` the server creates the conversation; the UI creates it first so it can update the URL before streaming.
 
-## Settings and model allowlist
+## Settings and models
 
 `PATCH /api/settings` accepts:
 
@@ -116,19 +118,13 @@ The response is an SSE stream ([Streaming](streaming.md)). Without `conversation
 { "llmModel": "anthropic/claude-haiku-5.5", "defaultSearchProvider": "tavily", "defaultMode": "deep" }
 ```
 
-`llmModel` must be one of:
+`llmModel` is any well-formed id: `vendor/model` for OpenRouter, `provider:model` for a direct provider (`anthropic`, `openai`, `google`, `mistral`, `deepseek`). The default is `nvidia/nemotron-3.5-super-vl:free`. A name the provider does not know fails when asked, with `MODEL_NOT_FOUND`.
 
-- `nvidia/nemotron-3.5-super-vl:free` (default and free setup model; free on OpenRouter)
-- `google/gemma-4-31b-it:free` (free on OpenRouter)
-- `deepseek/deepseek-v4.1-flash`
-- `google/gemini-3.5-flash-lite`
-- `openai/gpt-6-luna`
-- `anthropic/claude-haiku-5.5`
-- `deepseek:deepseek-flash` (DeepSeek direct, needs a DeepSeek key)
+`openRouter`: `{ europe: boolean, hosts: "any" | "only" | "except", list: string[] }`, at most 50 host slugs; `only` needs at least one.
 
 `instructions`: personal instructions, at most 1,000 characters after removing control characters and trimming; an empty string clears them. Stored encrypted with the workspace key and returned decrypted in `settings`, in `/api/state` and in the data export.
 
-Unknown model: `MODEL_NOT_ALLOWED`. A stored default that left the catalog moves to the first keyed model (or the default) when the app opens. Unknown search provider: `INVALID_INPUT`. `defaultMode` is `quick`, `deep` or `deeper`.
+A malformed model id: `MODEL_NOT_ALLOWED`. A stored default whose provider has no key moves to the first suggested model with one (or the default) when the app opens. Unknown search provider: `INVALID_INPUT`. `defaultMode` is `quick`, `deep` or `deeper`.
 
 `analyticsOptOut` (boolean) goes through `setAnalyticsOptOut`:
 

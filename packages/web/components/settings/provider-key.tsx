@@ -131,7 +131,7 @@ export function ProviderKey({ provider, onToast }: { provider: ProviderInfo; onT
             <strong>No key yet</strong>
             <span>
               <a href={provider.keyUrl} target="_blank" rel="noopener noreferrer">
-                Get a {provider.shortName} key <Icon name="external" size={11} />
+                Get your {provider.shortName} key <Icon name="external" size={11} />
               </a>
             </span>
           </div>

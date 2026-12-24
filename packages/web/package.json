@@ -1,6 +1,6 @@
 {
   "name": "@beamling/web",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -17,13 +17,17 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@ai-sdk/deepseek": "3.0.102",
+    "@ai-sdk/anthropic": "4.0.127",
+    "@ai-sdk/deepseek": "3.0.104",
+    "@ai-sdk/google": "4.0.148",
+    "@ai-sdk/mistral": "4.0.106",
+    "@ai-sdk/openai": "4.0.143",
     "@aws-sdk/client-kms": "3.1194.0",
     "@beamling/mascot": "workspace:*",
     "@google-cloud/kms": "6.5.1",
     "@mozilla/readability": "0.6.0",
     "@openrouter/ai-sdk-provider": "3.1.0",
-    "ai": "7.1.15",
+    "ai": "7.1.18",
     "dompurify": "3.5.2",
     "drizzle-orm": "0.45.4",
     "eventsource-parser": "4.1.3",

@@ -146,4 +146,4 @@ Off unless `ANALYTICS_ENABLED=true` with full PostHog config. Server-side only: 
 - Payloads are rebuilt from the allowlist (scalars only). `$geoip_disable` true, `$ip` `0.0.0.0`.
 - Best-effort: max 8 in flight, 2 s timeout, failures dropped and logged without payload.
 - Erasure calls `bulk_delete` with `delete_events` and `delete_recordings`; non-2xx or `deletion_errors` is a failure.
-- Opt-out: `capture` drops events when `settings.analytics_opt_out` is set, an erasure is pending, or the check fails. Cached per process for 60 s (max 10,000 accounts), so other instances may capture briefly; the confirming erasure pass removes those. Opting out queues erasure of past events ([Settings](api.md#settings-and-model-allowlist)).
+- Opt-out: `capture` drops events when `settings.analytics_opt_out` is set, an erasure is pending, or the check fails. Cached per process for 60 s (max 10,000 accounts), so other instances may capture briefly; the confirming erasure pass removes those. Opting out queues erasure of past events ([Settings](api.md#settings-and-models)).

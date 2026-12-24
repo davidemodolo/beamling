@@ -37,7 +37,7 @@ export function CredentialRow({
   return (
     <div className="key-card">
       <div className="key-icon">
-        <Icon name={credential.kind === "llm" ? "sparkles" : "globe"} size={16} />
+        <Icon name="key" size={16} />
         <span className={`dot status-dot ${credential.status}`} />
       </div>
       <div className="key-main">

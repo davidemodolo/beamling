@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -17,6 +18,7 @@ import type {
   CredentialKind,
   CredentialProvider,
   CredentialStatus,
+  OpenRouterRouting,
   MessageStatus,
   Mode,
   SearchFocus,
@@ -151,6 +153,8 @@ export const settings = pgTable("settings", {
   beamLight: boolean("beam_light").notNull().default(false),
   // Encrypted personal instructions, read into every answer's prompts. Null when unset.
   instructions: text("instructions"),
+  // Where OpenRouter may run models. Null keeps its defaults.
+  openRouter: jsonb("openrouter_routing").$type<OpenRouterRouting>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

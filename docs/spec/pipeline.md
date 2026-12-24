@@ -1,6 +1,6 @@
 # Answer Pipeline
 
-Current code: one model provider (OpenRouter or DeepSeek), one search provider, fixed caps, no token counting. Dynamic token budgets and provider-reported search costs are target. See the [technical reference](../reference/index.md).
+Current code: one model provider (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek), one search provider, fixed caps, no token counting. Dynamic token budgets and provider-reported search costs are target. See the [technical reference](../reference/index.md).
 
 ## Stages
 

@@ -2,6 +2,7 @@ import { ApiError } from "../http";
 import type { CredentialProvider, SearchProvider } from "../../contracts";
 import { providerName } from "../../provider-catalog";
 import { messageText, type ChatMessage, type ChatPurpose, type ChatResult } from "./llm";
+import type { OpenRouterAccount } from "../../types";
 import type { ReadPage } from "../page-reader";
 import { SafeFetchError } from "../safe-fetch";
 import type { RetrievedSource, SearchOptions } from "./shared";
@@ -89,6 +90,16 @@ export async function fakeValidateKey(key: string, provider: CredentialProvider)
   if (!key.startsWith("test-")) {
     throw new ApiError("CREDENTIAL_INVALID", "Fixture providers accept keys that start with test-.", 400, provider);
   }
+}
+
+export function fakeOpenRouterAccount(): OpenRouterAccount {
+  return {
+    allowed: null,
+    hosts: [
+      { slug: "fixture-eu", name: "Fixture Europe", headquarters: "DE", datacenters: ["DE", "FI"] },
+      { slug: "fixture-us", name: "Fixture America", headquarters: "US", datacenters: [] },
+    ],
+  };
 }
 
 export async function fakeSearch(
