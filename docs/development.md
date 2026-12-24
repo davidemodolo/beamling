@@ -36,6 +36,7 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm --filter @beamling/mascot typecheck` | TypeScript for the mascot package |
 | `pnpm check:unused` | knip: unused files, exports and dependencies |
 | `pnpm check:dupes` | jscpd: duplicated code |
+| `pnpm models:generate` | Writes the model list from the pinned models.dev snapshot |
 | `pnpm licenses:generate` | Writes the license inventory; fails on a license outside the allowlist |
 
 CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for everything but Playwright, four `e2e` machines in parallel, and `check`, the required status, which passes only if all of them do. Suites: [Tests](reference/tests.md).

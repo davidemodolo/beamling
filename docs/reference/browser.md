@@ -15,7 +15,7 @@
 | `/privacy` | A short version, then (`#notice`) the GDPR Art. 13/14 notice: controller, data and legal bases, retention (below), providers on the user's accounts (some in China), transfers (hosting in Belgium, database in Frankfurt), Art. 15–21 rights, Garante complaints |
 | `/terms` | Alpha terms: 18+, user owns keys, costs and provider choice, storage limits, acceptable use, MIT source (name and logo not licensed), liability limits, 24-month inactive deletion, closure with 14 days' notice, DSA contact, `LEGAL_GOVERNING_LAW` with consumer forum |
 | `/cookies` | Essential cookies only (session: 30 days idle, 90 days max), other browser storage (attachments, a question waiting for sign-in, the offline page); no analytics or ad cookies |
-| `/subprocessors` | "Data processors": DPA processors (Google Cloud, Neon, optional PostHog Cloud, email via `LEGAL_MAIL_PROVIDER`) and user-chosen providers (Google sign-in, OpenRouter, DeepSeek, Brave, Tavily, Exa) |
+| `/subprocessors` | "Data processors": DPA processors (Google Cloud, Neon, optional PostHog Cloud, email via `LEGAL_MAIL_PROVIDER`) and user-chosen providers (Google sign-in, OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek, Brave, Tavily, Exa) |
 | `/security` | Security controls, sessions, audit events, disclosure policy with safe harbor |
 | `/contact` | General questions (`LEGAL_INFO_EMAIL` and the author's LinkedIn), operator details, privacy/security/abuse contact, DSA contact point and illegal-content reports |
 | `/licenses` | MIT statement with source link, then the third-party inventory from `packages/web/lib/generated/licenses.json` |
@@ -59,11 +59,11 @@ Behavior:
 
 ## Setup and onboarding
 
-Setup is complete with a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek) not marked `invalid`. One DeepSeek key counts for both (`setupState` in `lib/provider-catalog.ts`).
+Setup is complete with a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek) not marked `invalid`. One DeepSeek key counts for both (`setupState` in `lib/provider-catalog.ts`).
 
 - Setup is optional. A new account sees `/onboarding` once, after accepting the terms, and can skip it (a waiting question then goes to `/search`). Without keys the empty chat shows "Asking needs your own keys." with **Finish setup**; sending a question opens Settings on the tab of the missing key and keeps the question in the composer. Later changes happen in Settings → Models and Search.
 - Opening `/`, saving a key and deleting one run `alignDefaults`: a default model or search provider without a key moves to the first keyed option. `POST /api/credentials` and `DELETE /api/credentials/{id}` return the resulting `settings`.
-- Two paths: **Quick setup** ("An OpenRouter free model and Brave Search.") uses `FREE_LLM_MODEL` and Brave, and notes that limits and data use follow OpenRouter's terms. **Use my own providers** offers every allowlisted model and search provider.
+- Two paths: **Quick setup** ("An OpenRouter free model and Brave Search.") uses `DEFAULT_LLM_MODEL` and Brave, and notes that limits and data use follow OpenRouter's terms. **Use my own providers** offers the suggested models of every model provider, and every search provider.
 - Step 1 saves the model key and model; step 2 saves the search key, writes the defaults and routes to `/`. If one provider serves both, step 1 finishes setup.
 - An account with a model key starts at step 2. A saved key shows "Key saved." with placeholder "Saved · paste a new key to replace it"; leave it empty to keep it.
 - Brave's plan (default `Free · 1 request/second`), expiry and budget sit under "Plan, expiry and budget", all user-declared. Brave and Exa show "Validate the key now".
@@ -156,7 +156,7 @@ Settings is a modal with three keyboard-navigable tabs:
 
 | Tab | Behavior |
 |---|---|
-| Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider (OpenRouter, DeepSeek): its key, then its models as radio buttons that set the default model, disabled until the key is saved (a rejected key counts as none), and its notice. Keys of removed providers are listed as unsupported, delete only |
+| Models | Default mode, the **Personal instructions** card (textarea, 1,000 characters with a counter, Save and Clear; `PATCH /api/settings { instructions }`), then one card per model provider: its key and, once saved (a rejected key counts as none), its models as radio buttons that set the default. The suggested ones show first; the field searches all of them by name or id, or takes an exact name. List prices and "text only" sit beside each. OpenRouter adds **Where models run** (Europe, chosen or excluded hosts). Providers not yet tried with a real key carry a **Beta** badge. Keys of removed providers are listed as unsupported, delete only |
 | Search | One card per search provider; the card's radio button sets the default search provider and is disabled without a key. Brave, Tavily and Exa carry their key; DeepSeek uses the key from Models |
 | Account | Google name/email, conversation and key counts, session lifetime (30 days idle, 90 days max), sign out, sign out everywhere; "Your data" with **Download my data** (`GET /api/account/export`) and **Exclude me from product analytics** (`PATCH /api/settings { analyticsOptOut }`); delete account by typing `DELETE`; links to terms and privacy |
 

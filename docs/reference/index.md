@@ -5,7 +5,7 @@
 **Last verified against the code:** 2026-12-05 (0.18.2).
 **Scope:** web app, API, schema, answer pipeline, UI, security, tests and local deployment.
 
-Users sign in with Google, add a model key (OpenRouter or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek; one DeepSeek key can serve both), and ask in Quick, Deep or Deeper mode. The server searches, builds a prompt from the snippets, streams the answer over SSE and stores the conversation, sources and usage.
+Users sign in with Google, add a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek; one DeepSeek key can serve both), and ask in Quick, Deep or Deeper mode. The server searches, builds a prompt from the snippets, streams the answer over SSE and stores the conversation, sources and usage.
 
 One Next.js service plus a mascot package. No separate backend, queue or worker.
 
@@ -27,6 +27,8 @@ Next.js 16 application (Node.js runtime)
        ├─ Google OIDC    discovery + code exchange
        ├─ KMS            wrap/unwrap keys (LocalStack locally, GCP Cloud KMS in production)
        ├─ OpenRouter     GET /api/v1/key, POST /api/v1/chat/completions (SSE)
+       ├─ Anthropic, OpenAI, Gemini, Mistral   GET models, streamed generation (SSE)
+       ├─ models.dev     GET /api.json (model list, no user data)
        ├─ DeepSeek       GET /user/balance, POST /chat/completions (SSE), POST /v1/tools/search
        ├─ Brave          GET /res/v1/web/search
        ├─ Tavily         POST /search, GET /usage (validation)
@@ -65,8 +67,8 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Messages | 60-message pages with sources |
 | Streaming | SSE events with heartbeat ([Streaming protocol](streaming.md)) |
 | Cancellation | Local and cross-instance stop, partial text kept, timeout and shutdown handling |
-| Models | Per-provider allowlist (six via OpenRouter), default Nemotron 3.5 Super VL (free) |
-| Costs | Generation cost (OpenRouter-reported or DeepSeek-estimated), list-price search cost, tokens, latency, search count |
+| Models | Any tool-calling model of six providers, from models.dev or typed by name; default Nemotron 3.5 Super VL (free); OpenRouter host and Europe choice |
+| Costs | Generation cost (OpenRouter-reported, otherwise estimated), list-price search cost, tokens, latency, search count |
 | Transparency | Stored search trace and encrypted provider reasoning, both collapsed |
 | Markdown | Parsed tree: tables, all heading levels, nested and task lists, quotes, citations; code with copy and highlighting, charts, Mermaid diagrams, documents in a side panel |
 | Settings | Default model, search provider and mode, personal instructions; keys, limits, account |

@@ -27,7 +27,7 @@ credential_usage
 
 settings
   user_id → users (primary key), llm_model, default_search_provider, default_mode,
-  analytics_opt_out, beam_light, instructions (encrypted), updated_at
+  analytics_opt_out, beam_light, instructions (encrypted), openrouter_routing, updated_at
 
 conversations
   id, user_id → users, title, mode, pinned, created_at, updated_at
@@ -76,7 +76,7 @@ Indexes and constraints:
 Columns worth knowing:
 
 - `users.terms_version`: accepted `LEGAL_VERSION` (null until accepted). `users.last_seen_at`: set on sign-in and daily session renewal. `users.shutdown_notified_at`: when the shutdown notice was accepted by SMTP (reset on scheduling).
-- `settings.analytics_opt_out`: default `false`. `settings.beam_light`: unused since 0.19.0, dropped one release later so the previous revision keeps working during a deploy. `settings.instructions`: personal instructions, encrypted with the workspace key (AAD `settings`, the user id, `instructions`), null when unset.
+- `settings.analytics_opt_out`: default `false`. `settings.beam_light`: unused since 0.19.0, dropped one release later so the previous revision keeps working during a deploy. `settings.openrouter_routing`: jsonb `{ europe, hosts, list }`, null until changed. `settings.instructions`: personal instructions, encrypted with the workspace key (AAD `settings`, the user id, `instructions`), null when unset.
 - `system_flags`: the [killswitch](operations.md#operational-killswitch) and the `shutdown` row ([Scheduled shutdown](#scheduled-shutdown)).
 - `conversations.updated_at`: last activity (a new exchange; mode and pin changes do not count); drives sidebar order, the 100 cap and 60-day expiry.
 

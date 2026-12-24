@@ -9,7 +9,7 @@ Your models. Your search. Your bill.
 
 ## Highlights
 
-- Bring your own keys: OpenRouter or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search (one DeepSeek key covers both)
+- Bring your own keys: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search (one DeepSeek key covers both)
 - Quick, Deep and Deeper modes, from a single search to an agentic loop with up to 60 searches
 - Streamed answers with numbered citations and an inspectable source panel
 - Keys and conversation content encrypted at rest with KMS-backed envelope encryption

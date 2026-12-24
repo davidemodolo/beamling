@@ -21,7 +21,7 @@ Where the reference and the specification disagree, the code wins and the [snaps
 ## Features
 
 - Google sign-in only
-- Your own keys: OpenRouter or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search
+- Your own keys: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search
 - Keys and conversations encrypted at rest (KMS envelope encryption)
 - Model and search provider chosen in the composer; Brave plan, expiry and budget warnings
 - Search scope per question: focus, time window, up to 5 sites
