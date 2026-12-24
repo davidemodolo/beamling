@@ -94,8 +94,8 @@ test("Deeper mode runs the research loop and keeps every search trace", { skip }
 });
 
 /** Real-provider path with mocked HTTP: Brave returns one source; OpenRouter plays the agent and the writer. */
-function mockProviders(t: TestContext) {
-  const toolRequests: { messages?: { role: string; content?: unknown }[]; tools?: unknown[] }[] = [];
+function mockProviders(t: TestContext, agent: { refusesToolChoice?: boolean; searches?: boolean } = {}) {
+  const toolRequests: { messages?: { role: string; content?: unknown }[]; tools?: unknown[]; tool_choice?: unknown }[] = [];
   const sse = (lines: unknown[]) =>
     new Response(lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("") + "data: [DONE]\n\n", {
       headers: { "Content-Type": "text/event-stream" },
@@ -123,6 +123,10 @@ function mockProviders(t: TestContext) {
         usage: { prompt_tokens: prompt, completion_tokens: completion, total_tokens: prompt + completion, cost },
       });
     if (body.tools?.length) toolRequests.push(body);
+    if (agent.refusesToolChoice && typeof (body as { tool_choice?: unknown }).tool_choice === "object") {
+      return jsonResponse({ error: { code: 404, message: "No endpoints found that support the provided 'tool_choice' value." } }, 404);
+    }
+    if (agent.searches === false && body.tools?.length) return json({ role: "assistant", content: "I know this one." }, "stop", 0.0001, 20, 5);
     if (body.tools?.length && !body.messages?.some((message) => message.role === "tool")) {
       return json(
         {
@@ -162,6 +166,32 @@ test("Deeper's agent loop calls the search tool and sums step cost", { skip }, a
   assert.match(answer?.content ?? "", /Mock deeper answer/);
   assert.equal(answer?.sources?.length, 1);
   assert.ok((answer?.usage?.costUsd ?? 0) >= 0.0004, "agent steps and synthesis are summed");
+});
+
+test("a model that refuses a forced search is asked again without forcing it, once", { skip }, async (t) => {
+  const { updateSettings } = await import("../../lib/server/repo");
+  const userId = await createAccount(t);
+  withEnv(t, { BEAMLING_FAKE_PROVIDERS: "0", BRAVE_MIN_INTERVAL_MS: "0" });
+  await updateSettings(userId, { llmModel: "~anthropic/claude-sonnet-latest" });
+  const { toolRequests } = mockProviders(t, { refusesToolChoice: true });
+  const first = await ask(userId, { question: "What is alpha?", mode: "quick" });
+  assert.deepEqual(toolRequests.map((request) => typeof request.tool_choice), ["object", "string"]);
+  assert.equal(eventData<{ query: string }>(first.events, "search").query, "alpha evidence");
+  assert.equal((await storedAnswer(userId, first.prepared.conversationId)).answer?.status, "complete");
+
+  await ask(userId, { question: "And beta?", mode: "quick" });
+  assert.equal(toolRequests.length, 3, "the refusal is remembered");
+});
+
+test("when the model does not search, the question itself is searched", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  withEnv(t, { BEAMLING_FAKE_PROVIDERS: "0", BRAVE_MIN_INTERVAL_MS: "0" });
+  mockProviders(t, { searches: false });
+  const { events, prepared } = await ask(userId, { question: "What is alpha?", mode: "quick" });
+  assert.equal(eventData<{ query: string }>(events, "search").query, "What is alpha?");
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.status, "complete");
+  assert.equal(answer?.sources?.length, 1);
 });
 
 test("Quick runs the agent for exactly one search, written with the conversation in view", { skip }, async (t) => {

@@ -7,7 +7,7 @@ import { log } from "../log";
 import { quickSearchPrompt, researchAgentPrompt, researchRequest } from "../prompts";
 import { llmAdapter } from "../providers";
 import { fixtureResearchQueries } from "../providers/fake";
-import { modelError, type LlmAdapter } from "../providers/llm";
+import { callSettings, isToolChoiceError, modelError, type LlmAdapter } from "../providers/llm";
 import {
   appendSources,
   askedQuestion,
@@ -24,6 +24,7 @@ import {
   type RunState,
   userMessage,
 } from "./context";
+import type { ModelInfo } from "../../provider-catalog";
 import { plural } from "../../utils";
 import { canReadPage, MAX_PAGE_READS, pageUrl, readPageInto } from "./pages";
 import { retrieveSources, type RetrievalLimits } from "./retrieval";
@@ -33,7 +34,7 @@ export interface ResearchBudget extends RetrievalLimits {
   /** Searches in the whole run. */
   searches: number;
   queriesPerCall: number;
-  /** Model steps; the first one always calls the search tool. */
+  /** Model steps; the first one is told to call the search tool. */
   steps: number;
   maxOutputTokens: number;
 }
@@ -45,7 +46,8 @@ export const QUICK_BUDGET: ResearchBudget = {
   sources: QUICK_SOURCE_LIMIT,
   resultsPerQuery: QUICK_SOURCE_LIMIT,
   perSite: 2,
-  maxOutputTokens: 400,
+  // One short query, plus room for models that always think first.
+  maxOutputTokens: 2000,
   detailed: false,
 };
 
@@ -192,10 +194,11 @@ async function readForAgent(research: Research, url: string) {
 function recordAgentUsage(
   state: RunState,
   adapter: LlmAdapter,
+  model: ModelInfo,
   steps: readonly (Parameters<LlmAdapter["stepUsage"]>[0] & { response: { modelId: string } })[],
 ): void {
   for (const step of steps) {
-    const { costUsd, upstreamProvider } = adapter.stepUsage(step);
+    const { costUsd, upstreamProvider } = adapter.stepUsage(step, model);
     state.promptTokens += step.usage.inputTokens ?? 0;
     state.completionTokens += step.usage.outputTokens ?? 0;
     state.costUsd += costUsd;
@@ -203,6 +206,9 @@ function recordAgentUsage(
     state.upstreamProvider = upstreamProvider || state.upstreamProvider;
   }
 }
+
+/** Models found to refuse a forced tool call since this process started, so later runs skip the failed try. */
+const freeToolChoice = new Set<string>();
 
 /**
  * Research as an AI SDK tool loop: the model decides which searches to run within the budget; each
@@ -243,17 +249,16 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
     execute: ({ url }) => readForAgent(research, url),
   });
 
-  const agent = new ToolLoopAgent({
-    model: adapter.model(prepared.llmKey, prepared.llm.apiModel),
+  const newAgent = (forceSearch: boolean) => new ToolLoopAgent({
+    ...callSettings(adapter, prepared.llm, "research"),
+    model: adapter.model({ key: prepared.llmKey, apiModel: prepared.llm.apiModel, routing: prepared.routing }),
     instructions: budget.steps === 1 ? quickSearchPrompt(prepared.instructions) : researchAgentPrompt(prepared.instructions),
     tools: many ? { search: searchTool, read_page: readTool } : { search: searchTool },
-    temperature: 0.2,
     maxOutputTokens: budget.maxOutputTokens,
-    maxRetries: 0,
     toolChoice: "auto",
     // Per step, so the usage of finished steps is kept when research is cut short.
-    onStepEnd: (step) => recordAgentUsage(state, adapter, [step]),
-    prepareStep: ({ stepNumber }) => (stepNumber === 0 ? { toolChoice: { type: "tool", toolName: "search" } } : {}),
+    onStepEnd: (step) => recordAgentUsage(state, adapter, prepared.llm, [step]),
+    prepareStep: ({ stepNumber }) => (forceSearch && stepNumber === 0 ? { toolChoice: { type: "tool", toolName: "search" } } : {}),
     stopWhen: [
       isStepCount(budget.steps),
       () =>
@@ -261,7 +266,6 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
         state.searchesReserved >= budget.searches ||
         state.sources.length >= budget.sources,
     ],
-    providerOptions: adapter.providerOptions as ConstructorParameters<typeof ToolLoopAgent>[0]["providerOptions"],
   });
 
   emit("stage", {
@@ -270,11 +274,22 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
   });
   try {
     const request = researchRequest(askedQuestion(prepared), prepared.history, prepared.imageIds);
-    await agent.generate({ prompt: [userMessage(request, imageParts(prepared))], abortSignal: signal });
+    const run = (forceSearch: boolean) =>
+      newAgent(forceSearch).generate({ prompt: [userMessage(request, imageParts(prepared))], abortSignal: signal });
+    if (freeToolChoice.has(prepared.llm.id)) await run(false);
+    else {
+      await run(true).catch((error) => {
+        if (!isToolChoiceError(error)) throw error;
+        freeToolChoice.add(prepared.llm.id);
+        return run(false);
+      });
+    }
   } catch (error) {
     throw modelError(prepared.llm.provider, error, signal);
   }
 
+  // A model left free to choose may not search at all: the question itself is searched then.
+  if (!state.searchesReserved && prepared.question) await searchForAgent(research, [prepared.question]);
   if (research.terminalError) throw research.terminalError;
   if (!state.sources.length && state.searchFailures > 0) throw everySearchFailed(prepared.searchProvider);
 }
