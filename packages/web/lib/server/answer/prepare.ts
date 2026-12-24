@@ -1,10 +1,11 @@
 import { toAttachment, toFileAttachment, type Attachment, type FileUpload, type ImageUpload } from "../../attachments";
 import { credentialKind, isSearchProvider, type CredentialProvider } from "../../contracts";
-import { DEFAULT_LLM_MODEL, modelInfo } from "../../provider-catalog";
+import { DEFAULT_LLM_MODEL } from "../../provider-catalog";
 import { DEFAULT_SCOPE, questionSites, uniqueSites, type SearchScope } from "../../search-scope";
 import type { Message, Mode, SearchProvider } from "../../types";
 import { ApiError } from "../http";
 import { log } from "../log";
+import { findModel } from "../models";
 import {
   assertCanAsk,
   completeAssistant,
@@ -21,7 +22,7 @@ import {
 import { credentialMissing, type PreparedChat } from "./context";
 
 /** The provider's stored key, or a 400 that names the provider when it is missing or unreadable. */
-async function providerKey(userId: string, provider: CredentialProvider) {
+export async function providerKey(userId: string, provider: CredentialProvider) {
   const row = await getCredentialRow(userId, credentialKind(provider), provider);
   if (!row) throw credentialMissing(provider);
   try {
@@ -85,7 +86,7 @@ export async function prepareChat(input: {
 }): Promise<PreparedChat> {
   const startedAt = Date.now();
   const settings = await ensureSettings(input.userId);
-  const llm = (input.retryOf && input.llmModel ? modelInfo(input.llmModel) : undefined) ?? modelInfo(settings.llmModel) ?? modelInfo(DEFAULT_LLM_MODEL)!;
+  const llm = (await findModel((input.retryOf && input.llmModel) || settings.llmModel)) ?? (await findModel(DEFAULT_LLM_MODEL))!;
   const uploads = input.attachments ?? [];
   const fileUploads = input.files ?? [];
   if (uploads.length && !llm.vision) throw noVision(llm.name);
@@ -164,6 +165,7 @@ export async function prepareChat(input: {
       searchCredentialId: searchCredential.row.id,
       searchPlan: searchCredential.row.plan ?? "free",
       instructions: settings.instructions,
+      routing: settings.openRouter,
       scope: questionScope(input.scope ?? DEFAULT_SCOPE, questionText),
       history,
       startedAt,

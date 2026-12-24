@@ -41,9 +41,12 @@ test("HTML entities are decoded once, so encoded markup stays text", async () =>
 });
 
 test("every catalog model declares whether it reads images; unknown ids follow the default model", async () => {
-  const { MODELS, modelReadsImages } = await import("../../lib/provider-catalog");
-  for (const model of MODELS) assert.equal(typeof model.vision, "boolean", model.id);
-  assert.equal(modelReadsImages("retired/model"), MODELS[0].vision);
+  const { modelReadsImages, setModels } = await import("../../lib/provider-catalog");
+  setModels([]);
+  assert.equal(modelReadsImages("vendor/any"), true, "the server decides until the list has loaded");
+  setModels([{ id: "vendor/sees", name: "Sees", provider: "openrouter", apiModel: "vendor/sees", vision: true }]);
+  assert.equal(modelReadsImages("vendor/sees"), true);
+  assert.equal(modelReadsImages("vendor/unlisted"), false);
 });
 
 test("a text file upload needs a .md or .txt name and non-empty text within the size limit", async () => {

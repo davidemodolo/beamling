@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "../../lib/server/models";
 import { answerMarkdown, chatMarkdown } from "../../lib/export";
 import type { Message } from "../../lib/types";
 

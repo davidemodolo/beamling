@@ -4,10 +4,10 @@ export type Mode = (typeof MODES)[number];
 
 /**
  * Providers, by capability. A provider can offer models, web search or both; it has one key either
- * way. Adding a provider: list it here, describe it in `provider-catalog.ts` and register its
- * adapter in `server/providers/index.ts` (the compiler points at each place).
+ * way. Adding a provider: list it here and follow the compiler to its description
+ * (`provider-catalog.ts`), suggested models (`models-dev.ts`) and connection (`server/providers/`).
  */
-export const LLM_PROVIDER_IDS = ["openrouter", "deepseek"] as const;
+export const LLM_PROVIDER_IDS = ["openrouter", "anthropic", "openai", "google", "mistral", "deepseek"] as const;
 export type LlmProvider = (typeof LLM_PROVIDER_IDS)[number];
 
 export const SEARCH_PROVIDER_IDS = ["brave", "tavily", "exa", "deepseek"] as const;
@@ -49,3 +49,15 @@ export const isSearchFocus = (value: unknown): value is SearchFocus => (SEARCH_F
 /** Time windows the composer offers, in days. */
 export const SCOPE_FRESHNESS_DAYS = [1, 7, 31, 365] as const;
 export type ScopeFreshness = (typeof SCOPE_FRESHNESS_DAYS)[number];
+
+/** Which OpenRouter hosts may run a model: any, only the listed ones, or all but the listed ones. */
+export const HOST_RULES = ["any", "only", "except"] as const;
+export interface OpenRouterRouting {
+  /** Use OpenRouter's EU address, which refuses a request instead of leaving Europe. */
+  europe: boolean;
+  hosts: (typeof HOST_RULES)[number];
+  /** Host slugs the rule applies to. */
+  list: string[];
+}
+export const DEFAULT_ROUTING: OpenRouterRouting = { europe: false, hosts: "any", list: [] };
+export const MAX_ROUTING_HOSTS = 200;

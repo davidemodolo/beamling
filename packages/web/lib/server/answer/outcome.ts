@@ -3,6 +3,7 @@ import { isClientDisconnect, isShutdown } from "../active-chats";
 import { analytics } from "../analytics";
 import { hmacToken } from "../crypto";
 import { log } from "../log";
+import { reportedModel } from "../models";
 import { completeAssistant, type AssistantOutcome } from "../repo";
 import { finalUsage, storedSources, TIMEOUT_MS, type PreparedChat, type RunState } from "./context";
 
@@ -120,8 +121,8 @@ export class RunRecorder {
     analytics.capture(prepared.userId, "answer_completed", {
       mode: prepared.mode,
       search_provider: prepared.searchProvider,
-      llm_model: prepared.llm.id,
-      resolved_model: usage.resolvedModel,
+      llm_model: reportedModel(prepared.llm.id),
+      resolved_model: reportedModel(prepared.llm.id) === "unlisted" ? undefined : usage.resolvedModel,
       upstream_provider: usage.upstreamProvider,
       tokens_in: usage.tokensIn,
       tokens_out: usage.tokensOut,
@@ -141,7 +142,7 @@ export class RunRecorder {
     analytics.capture(prepared.userId, "answer_failed", {
       mode: prepared.mode,
       search_provider: prepared.searchProvider,
-      llm_model: prepared.llm.id,
+      llm_model: reportedModel(prepared.llm.id),
       error_code: errorCode,
       latency_ms: this.latency(usage),
       search_failures: state.searchFailures,

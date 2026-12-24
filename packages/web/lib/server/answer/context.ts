@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isImage, type Attachment, type FileUpload, type ImageUpload } from "../../attachments";
-import type { BravePlan, CredentialProvider } from "../../contracts";
+import type { BravePlan, CredentialProvider, OpenRouterRouting } from "../../contracts";
 import { providerName, PROVIDERS, type ModelInfo } from "../../provider-catalog";
 import type { SearchScope } from "../../search-scope";
 import type { Message, Mode, SearchProvider, SearchTrace, Source, Usage } from "../../types";
@@ -60,6 +60,8 @@ export interface PreparedChat {
   searchPlan: BravePlan;
   /** The account's personal instructions; empty when unset. */
   instructions: string;
+  /** Where OpenRouter may run the model. */
+  routing: OpenRouterRouting;
   /** Where this question searches: the composer's scope plus `site:` tokens in the question. */
   scope: SearchScope;
   history: Message[];

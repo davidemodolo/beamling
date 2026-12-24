@@ -6,11 +6,12 @@ import { prepareChat, publicError, runChat, TIMEOUT_MS, type ChatEmit } from "@/
 import { MAX_CONTEXT_FILES, MAX_CONTEXT_IMAGES, MAX_FILES_PER_QUESTION, MAX_IMAGES_PER_QUESTION } from "@/lib/attachments";
 import { maxConcurrentChatsPerUser } from "@/lib/server/env";
 import { ApiError, cleanText, clientIpKey, json, MAX_BODY_BYTES, parseBody } from "@/lib/server/http";
+import { reportedModel } from "@/lib/server/models";
 import { fileUpload, imageUpload, MAX_BASE64_CHARS, MAX_FILE_BODY_BYTES } from "@/lib/server/image-upload";
 import { MAX_QUESTION_CHARS, QUESTIONS_PER_DAY, QUESTIONS_PER_HOUR } from "@/lib/legal";
 import { acceptingNewStreams, consumeRateLimit, questionLimitKeys } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
-import { isAllowedModel } from "@/lib/provider-catalog";
+import { isModelId } from "@/lib/provider-catalog";
 import { isSiteName, MAX_SCOPE_SITES } from "@/lib/search-scope";
 import { isShuttingDown } from "@/lib/server/shutdown-state";
 
@@ -62,7 +63,7 @@ const schema = z
     files: files(MAX_FILES_PER_QUESTION, `Attach at most ${MAX_FILES_PER_QUESTION} text files.`),
     contextFiles: files(MAX_CONTEXT_FILES, "Too many earlier files."),
     retryOf: z.string().uuid().optional(),
-    llmModel: z.string().refine(isAllowedModel, "Unknown model.").optional(),
+    llmModel: z.string().refine(isModelId, "Unknown model.").optional(),
     mode: z.enum(MODES),
     searchProvider: z.enum(SEARCH_PROVIDER_IDS).optional(),
     scope: scope.optional(),
@@ -143,7 +144,7 @@ export const POST = apiRoute(async ({ request, user }) => {
   analytics.capture(user.id, "question_asked", {
     mode: prepared.mode,
     search_provider: prepared.searchProvider,
-    llm_model: prepared.llm.id,
+    llm_model: reportedModel(prepared.llm.id),
     images: prepared.attachments.filter((item) => item.kind === "image").length,
   });
 

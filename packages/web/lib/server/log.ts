@@ -18,7 +18,9 @@ interface ErrorSummary {
 const MAX_DEPTH = 4;
 const MAX_MESSAGE = 300;
 const BEARER = /(Bearer\s+)[^\s"']+/gi;
-const PROVIDER_KEY = /\b(?:sk-or-v1-|BSA|tvly-|exa-|phx_)[A-Za-z0-9_-]{8,}/g;
+const PROVIDER_KEY = /\b(?:sk-|AIza|BSA|tvly-|exa-|phx_)[A-Za-z0-9_-]{8,}/g;
+// Some providers repeat the rejected key, in their own masked form.
+const ECHOED_KEY = /(api key provided:?\s+)\S+/gi;
 const BODY_START = /\b(?:Text|responseBody|requestBodyValues|body|response):\s/i;
 
 /** Provider errors can embed request or response bodies; never let message content reach logs. */
@@ -26,7 +28,7 @@ export function safeMessage(text: string): string {
   let message = text;
   const body = message.search(BODY_START);
   if (body > 0) message = `${message.slice(0, body)}[body omitted]`;
-  return message.replace(BEARER, "$1[redacted]").replace(PROVIDER_KEY, "[redacted]").slice(0, MAX_MESSAGE);
+  return message.replace(BEARER, "$1[redacted]").replace(PROVIDER_KEY, "[redacted]").replace(ECHOED_KEY, "$1[redacted]").slice(0, MAX_MESSAGE);
 }
 
 export function summarizeError(error: unknown, depth = 0): ErrorSummary | string {
