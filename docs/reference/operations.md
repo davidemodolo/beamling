@@ -31,7 +31,7 @@ Integration tests use `DATABASE_URL=postgres://beamling_app:beamling-app@127.0.0
 
 Multi-stage Dockerfile:
 
-1. `deps`: Node 26 Alpine; installs pnpm via npm at the `packageManager` version (Node 26 has no corepack); installs dependencies with `--ignore-scripts`.
+1. `deps`: Node 26 Alpine; installs pnpm via npm at the `packageManager` version (the image has no corepack); installs dependencies with `--ignore-scripts`.
 2. `build`: builds the mascot and runs `next build` (standalone).
 3. `runner`: Node 26 Alpine without npm, non-root `beamling` user, standalone server, static/public assets, Drizzle migrations and both scripts.
 
@@ -50,15 +50,16 @@ Alpine security updates are applied; `HEALTHCHECK` hits `/api/health`.
 
 `scripts/migrate.mjs`:
 
-- `0000_init.sql` is the schema applied to production on 7 November 2026 (v0.3.0). Applied files are never edited; changes add a higher-numbered file.
-- `0001_default_model_nemotron.sql` (v0.6.0) changes the `settings.llm_model` default; existing rows keep their model.
+- `0000_init.sql` is the base schema. Applied files are never edited; changes add a higher-numbered file.
+- `0001_default_model_nemotron.sql` sets the `settings.llm_model` default.
 - `0002_message_attachments.sql` adds `messages.attachments` (encrypted image and text-file ids and names).
 - `0003_source_image.sql` adds `sources.image_url` (encrypted).
 - `0004_app_role_rls.sql` adds `user_id` to `sources` and `credential_usage`, creates the `beamling_app` role (no login), and enables [row-level security](security.md#database-access).
-- `0005_beam_light.sql` adds `settings.beam_light` (default `false`; unused since 0.19.0).
-- `0006_answer_now.sql` adds `messages.answer_now_requested` (default `false`) and the owner function `beamling_answer_signal`, which running answers poll instead of `beamling_answer_should_stop` (kept for the previous revision during a deploy).
+- `0005_beam_light.sql` adds `settings.beam_light` (unused).
+- `0006_answer_now.sql` adds `messages.answer_now_requested` (default `false`) and the owner function `beamling_answer_signal`, which running answers poll.
 - `0007_search_focus.sql` adds `messages.search_focus`.
 - `0008_personal_instructions.sql` adds `settings.instructions` (encrypted).
+- `0009_openrouter_routing.sql` adds `settings.openrouter_routing`.
 - Connects to `DATABASE_URL_DIRECT`, else `DATABASE_URL`, as the table owner. Not through a transaction-mode pooler: the advisory lock is session-scoped.
 - Clears its session timeouts, takes advisory lock `7314002917` so deploys serialize, creates `beamling_migrations` if absent.
 - Applies unapplied `drizzle/*.sql` files in name order, each in a transaction split on `--> statement-breakpoint`; records the filename after commit; rolls back on error.
@@ -70,11 +71,11 @@ Migrations are a release step, not run at app start.
 
 ### Application role
 
-One-time switch of production from the owner to `beamling_app`, after the release with `0004_app_role_rls.sql`. Until then the app keeps working as the owner, unprotected.
+The app connects as `beamling_app`; connected as the owner it works, but without row-level security. For a new deployment:
 
-1. Before that release, re-run `deploy/gcp/setup.sh` (it creates `DATABASE_URL_MIGRATE`), then copy the owner's direct URL into it: `gcloud secrets versions access latest --secret DATABASE_URL_DIRECT | gcloud secrets versions add DATABASE_URL_MIGRATE --data-file=-`.
-2. After it, as the owner: `ALTER ROLE beamling_app LOGIN PASSWORD '<random, 32+ characters>'`.
-3. Add new versions of `DATABASE_URL` (pooled) and `DATABASE_URL_DIRECT` with user `beamling_app`, then deploy a new revision.
+1. Store the owner's direct URL in the `DATABASE_URL_MIGRATE` secret (created by `deploy/gcp/setup.sh`) and run the migrations.
+2. As the owner: `ALTER ROLE beamling_app LOGIN PASSWORD '<random, 32+ characters>'`.
+3. Store `DATABASE_URL` (pooled) and `DATABASE_URL_DIRECT` with user `beamling_app`, then deploy.
 4. Check the startup log has no row-level security warning.
 
 ## Health and shutdown
@@ -130,6 +131,7 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
 - **Logs:** JSON on stdout with `severity`; `_Default` sink to EU bucket `beamling-eu` (`europe-west1`, 30 days), matching `LEGAL_LOG_RETENTION_DAYS=30`. Cloud Run request logs with status below 500 are excluded (`run-requests-ok`).
 - **Monitoring:** Log Analytics on `beamling-eu` (no extra cost). `deploy/gcp/log-analytics.sql` holds saved queries over the `answer` lines and errors: answers per day by mode and status, failures by code and model, server errors and 5xx, weekly accounts, chats, answers per chat and tokens. Database load is on the Neon Monitoring page.
 - **Spend:** max one instance, plus `deploy/gcp/budgets.sh`: a €5 Cloud Run spend cap (pauses new requests until the 1st or a manual lift) and a €5 account email alert.
+- **Sign-ups:** `SIGNUP_MODE=open`. The Google OAuth app is in Testing, so only its test users can sign in; publishing it opens sign-ups to everyone.
 - **Domain:** `beamling.app` via Cloud Run domain mapping, Google-managed TLS.
 - Optional: `LEGAL_ADDRESS`, `LEGAL_VAT_ID` (requires the address), and `SMTP_URL`, `MAIL_FROM`, `LEGAL_MAIL_PROVIDER` for shutdown email, added to `service.yaml` when needed.
 - `APP_URL` is `https://beamling.app`; for another domain change it and register the Google OAuth callback.

@@ -18,7 +18,7 @@
 | `packages/web/tests/integration/accounts.test.ts` | 14 | Sessions, account cleanup, export, personal instructions, analytics opt-out and erasure, sign-up cap, rate limits, Brave spacing, keys, shutdown |
 | `packages/web/tests/unit/images.test.ts` | 7 | Image type and signature checks, image markers in prompts, single entity decoding, model vision flags, text file validation, `<file>` blocks and their budget, address-bar fragment and auto-send rule |
 | `packages/web/tests/unit/visuals.test.ts` | 5 | Fence language, chart validation and limits, pie, stack, horizontal and scatter rules, document markers and file names |
-| `packages/web/tests/unit/scope.test.ts` | 7 | Site validation, `site:`/`domain:` tokens, scope label, scope line in prompts, per-provider site, focus and length rules |
+| `packages/web/tests/unit/scope.test.ts` | 8 | Site validation, `site:`/`domain:` tokens, scope label, News per provider, scope line in prompts, per-provider site, focus and length rules |
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |

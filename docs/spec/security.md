@@ -1,6 +1,6 @@
 # Security, Privacy, and Compliance
 
-Implemented: KMS-backed envelope encryption, hashed session tokens, `APP_URL`-anchored same-origin checks, CSP, log redaction, analytics allowlist, HMAC distinct IDs, opt-in kill switch and deletion hook. Target: CMP, counsel review, remaining legal surface.
+The controls in place are in [Security controls](../reference/security.md). Still to do: legal review, and a consent platform if a non-essential script is ever added.
 
 ## Threat model
 
@@ -15,20 +15,20 @@ Implemented: KMS-backed envelope encryption, hashed session tokens, `APP_URL`-an
 | CSRF | Unwanted actions | SameSite cookies, `APP_URL`-anchored origin checks |
 | Query without an account filter | Cross-account data exposure | Row-level security per account, app role without schema or bypass rights |
 | Session theft | Data exposure | HttpOnly/SameSite/Secure cookie, 256-bit opaque token, hashed, 30-day expiry |
-| Free-tier abuse | Cost exhaustion | Per-account and per-IP limits, global concurrency cap, alpha access control |
-| Cost amplification | Unexpected spend | Cost estimate, ceiling warning, no silent fallbacks |
+| Free-tier abuse | Cost exhaustion | Per-account and per-IP limits, global concurrency cap, sign-up modes |
+| Cost amplification | Unexpected spend | Cost shown per answer, search budgets, no silent fallbacks |
 | Supply chain | Broad impact | Lockfiles, audit, secret and image scans, Dependabot, minimal image |
 
 ## SSRF rules for page fetching
 
-Source pictures are fetched by source id under narrower rules: `https` on port 443 only, 8 s, 2 MB, raster image types checked by signature (never SVG), nothing stored. Pages (current: `https` on 443, HTML and plain text, no PDF yet) follow:
+Source pictures are fetched by source id under narrower rules: `https` on port 443 only, 8 s, 2 MB, raster image types checked by signature (never SVG), nothing stored. Pages follow:
 
-- `http`/`https` only.
+- `https` on port 443 only.
 - Reject private, loopback, link-local, multicast, reserved ranges and `169.254.169.254` (and IPv6 equivalents).
 - Pin the resolved IP (no DNS rebinding).
 - Max three redirects, each re-validated.
 - 10 s timeout, 5 MB cap.
-- Only `text/html`, `text/plain`, `application/pdf`.
+- Only HTML and plain text. PDF is planned.
 - Never forward user credentials, cookies or headers.
 
 ## Prompt injection policy
@@ -37,7 +37,6 @@ Source pictures are fetched by source id under narrower rules: `https` on port 4
 - Sources cannot add tool calls, URLs to fetch, citation numbers or roles.
 - Deep planner output is data; it cannot change the system prompt, model or search provider.
 - The server never fetches model-invented URLs: the page reader only reads links the user wrote or search-provider URLs among the answer's sources.
-- No feedback or reporting surface in Alpha 1.
 - A regression eval includes known injection attempts.
 
 ## Compliance
@@ -47,9 +46,9 @@ Source pictures are fetched by source id under narrower rules: `https` on port 4
 - **OpenRouter:** disclose that it picks and may fail over between upstream providers and receives the key and prompt. Show the resolved model and upstream provider.
 - **Search:** disclose that queries go to the selected provider (Brave, Tavily, Exa or DeepSeek) and link its terms and privacy policy.
 - **Subprocessors:** Google Identity, hosting, database, the model providers (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek), Brave/Tavily/Exa, master key provider, PostHog EU, the CMP (Iubenda or Cookiebot) when enabled, optional error tracking, and the optional SMTP relay for the shutdown notice (named via `LEGAL_MAIL_PROVIDER`). Tipeee/PayPal are outbound links, not subprocessors, unless an embedded widget is added. No payment processor.
-- **Legal pages:** see [Welcome page, legal surface and consent](ux.md#welcome-page-legal-surface-and-consent-public-launch-target). `/licenses` is generated from production dependencies; CI enforces a license allowlist. Source is MIT. Implemented: `/privacy`, `/terms`, `/cookies`, `/subprocessors`, `/security`, `/contact`, `/.well-known/security.txt`, `/licenses`. Counsel review pending.
+- **Legal pages:** see [Public site, legal surface and consent](ux.md#public-site-legal-surface-and-consent). `/licenses` is generated from production dependencies; CI enforces a license allowlist. Source is MIT. Review by a lawyer is planned.
 - **Cookies:** only the session cookie, plus the CMP consent cookie when enabled. Analytics is server-side and cookie-free. Any browser SDK, replay or marketing script loads only via the CMP after consent.
-- **Age:** 18+ (or local majority), confirmed at terms acceptance. Implemented.
-- **Content policy:** no illegal content, harassment, IP/privacy infringement, malware, EU AI Act Art. 5 practices, or output presented as professional medical, legal or financial advice. Reports go to a monitored address that is also the DSA single point of contact. Implemented.
-- **AI transparency:** answers are labeled AI-generated in the UI and terms. Implemented.
-- **Disclosure:** `/security` has a safe-harbor policy; `/.well-known/security.txt` names the contact. Implemented.
+- **Age:** 18+ (or local majority), confirmed at terms acceptance.
+- **Content policy:** no illegal content, harassment, IP/privacy infringement, malware, EU AI Act Art. 5 practices, or output presented as professional medical, legal or financial advice. Reports go to a monitored address that is also the DSA single point of contact.
+- **AI transparency:** answers are labeled AI-generated in the UI and terms.
+- **Disclosure:** `/security` has a safe-harbor policy; `/.well-known/security.txt` names the contact.

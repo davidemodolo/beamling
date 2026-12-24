@@ -84,14 +84,14 @@ Models run through `@openrouter/ai-sdk-provider` (`compatibility: "strict"`, app
 | Choice | Request |
 |---|---|
 | Europe only | `https://eu.openrouter.ai/api/v1` instead of `https://openrouter.ai/api/v1`; OpenRouter decides who may use it and refuses what it cannot serve there |
-| Only these | `provider.only` with the chosen host slugs (1 to 50) |
+| Only these | `provider.only` with the chosen host slugs (1 to 200) |
 | All except | `provider.ignore` with the chosen host slugs |
 
 The countries shown are the ones hosts declare to OpenRouter.
 
 ## Anthropic, OpenAI, Google Gemini, Mistral
 
-Direct keys, marked **Beta**: requests, streams and errors are tested with mocked responses, not yet with real keys.
+Direct keys, marked **Beta**: requests, streams and errors are tested with mocked responses, not with real keys.
 
 | Provider | Package | Key check (spends nothing) |
 |---|---|---|
@@ -120,6 +120,8 @@ Response mapping (`web.results[]`: `title`, `url`, `description`, `age`, `thumbn
 - Results without a description are dropped.
 - `age` is used only with a parseable `YYYY-MM-DD` prefix.
 - Provider order is kept; positions are assigned by ranking.
+- `q` is at most 50 words and 400 characters, 75 words and 600 characters with `site:` operators. `count` is 8 in Quick and 6 per query in Deep and Deeper.
+- Freshness maps to `freshness`: `pd` (1 day), `pw` (7), `pm` (30 or 31) or `py` (365).
 
 Extra error: error detail "not included in the plan" or code `OPTION_NOT_IN_PLAN` (any status) → `BRAVE_PLAN_MISSING_SEARCH`. An invalid subscription token is `CREDENTIAL_INVALID`.
 

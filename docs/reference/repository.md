@@ -6,12 +6,14 @@
 │  ├─ app/                      Pages and route handlers
 │  ├─ components/               React UI
 │  ├─ lib/                      Client state, API client, shared types
-│  │  ├─ provider-catalog.ts    Providers, capabilities, models
+│  │  ├─ provider-catalog.ts    Provider names, key formats, defaults
+│  │  ├─ models-dev.ts          Reads the models.dev list
 │  │  ├─ contracts.ts           Domain enums
 │  │  └─ stream-events.ts       SSE events and parser
 │  ├─ lib/server/               Server-only code
 │  │  ├─ providers/             Registry, AI SDK layer, adapters, fixtures
 │  │  ├─ repo/                  Database access
+│  │  ├─ models.ts              Current model list and its refresh
 │  │  ├─ answer-pipeline.ts     Entry: prepareChat, runChat
 │  │  ├─ answer/                Pipeline stages
 │  │  │  ├─ context.ts          Run state, limits, search loop, sources
@@ -35,6 +37,7 @@
 │  ├─ tests/                    Node test runner suites
 │  └─ e2e/                      Playwright
 ├─ packages/mascot/             Mascot engine + React wrapper
+├─ scripts/                     Versions, license inventory, model list
 ├─ local/                       Caddy, Dex, LocalStack config
 ├─ deploy/gcp/                  GCP setup, Cloud Run service, migration job
 ├─ docs/                        This site
@@ -54,11 +57,11 @@
 | Styling | Tailwind CSS 4.3.5 plus CSS in `app/styles` |
 | Database | PostgreSQL 18; Drizzle ORM 0.45.4, `pg` 8.23.1 |
 | Validation | Zod 4.6.7 |
-| Email | Nodemailer 10.6.7 (shutdown notice only) |
-| Model calls | AI SDK 7.1.14 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/deepseek` 3.0.102 |
+| Email | Nodemailer 10.6.8 (shutdown notice only) |
+| Model calls | AI SDK 7.1.18 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/anthropic`, `openai`, `google`, `mistral` and `deepseek` |
 | Browser SSE | `eventsource-parser` 4.1.3 |
 | Tests | Node test runner via `tsx`; Playwright 1.66.1 |
-| Runtime | Node.js 26 LTS in Docker and CI |
+| Runtime | Node.js 26 in Docker and CI |
 
 ## Commands
 

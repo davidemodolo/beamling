@@ -120,7 +120,7 @@ The response is an SSE stream ([Streaming](streaming.md)). Without `conversation
 
 `llmModel` is any well-formed id: `vendor/model` for OpenRouter, `provider:model` for a direct provider (`anthropic`, `openai`, `google`, `mistral`, `deepseek`). The default is `nvidia/nemotron-3.5-super-vl:free`. A name the provider does not know fails when asked, with `MODEL_NOT_FOUND`.
 
-`openRouter`: `{ europe: boolean, hosts: "any" | "only" | "except", list: string[] }`, at most 50 host slugs; `only` needs at least one.
+`openRouter`: `{ europe: boolean, hosts: "any" | "only" | "except", list: string[] }`, at most 200 host slugs; `only` needs at least one.
 
 `instructions`: personal instructions, at most 1,000 characters after removing control characters and trimming; an empty string clears them. Stored encrypted with the workspace key and returned decrypted in `settings`, in `/api/state` and in the data export.
 
@@ -135,4 +135,4 @@ A malformed model id: `MODEL_NOT_ALLOWED`. A stored default whose provider has n
 
 See [Analytics privacy](security.md#analytics-privacy).
 
-The selected model runs the planner, gap and answer calls of a run and is stored on the assistant message. The resolved model and upstream provider are stored separately when reported (OpenRouter reports them).
+The selected model runs the planner, gap and answer calls of a run and is stored on the assistant message. The resolved model and upstream provider are stored separately when reported.

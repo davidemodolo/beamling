@@ -2,157 +2,99 @@
 
 ## Scope and Feature Set
 
-### Alpha 1 scope
+### Features
 
-First end-to-end BYOK slice: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek generation; Brave, Tavily, Exa or DeepSeek retrieval (one per answer; one DeepSeek key can serve both); Quick, Deep, Deeper; animated search. State is the current checkout.
+What Beamling does, and what it does not do yet. The full list of missing work is in [Open gaps](index.md#open-gaps).
 
 | Area | Feature | Priority | State |
 |---|---|---|---|
-| Auth | Google-only OIDC, database-backed session cookie, no guest workspaces | P0 | Implemented |
-| Onboarding | Free path (free OpenRouter model + Brave) or own providers; model key, then search key; Brave plan and optional key limits | P0 | Implemented |
-| Models | Tool-calling models of six providers from models.dev, a suggested few first, any exact name; Nemotron 3.5 Super free default; OpenRouter host and Europe choice; picker in the composer | P0 | Implemented |
-| Chat | Ask, stream the answer, inline citations | P0 | Implemented |
-| Retrieval | Brave, Tavily, Exa or DeepSeek; titles, URLs, snippets; one provider per answer; search scope per question (focus, time window, up to 5 sites) | P0 | Implemented |
-| Sources | Source panel with title, domain, date, snippet, link | P0 | Implemented |
-| Animation | Beamling states for queued, searching, reading, writing, done, errors | P0 | Implemented |
-| Deep mode | Planner, 3–5 sub-queries, optional gap pass, longer cited report | P0 | Implemented |
-| Deeper mode | Agentic loop with a search tool, adaptive rounds, hard 60-search budget, long cited report | P0 | Implemented |
-| History | List, open, pin, delete one or several conversations; Markdown export and print | P0 | Implemented |
-| Settings | One modal for keys, key plan/expiry/budget, default model, search provider, mode and personal instructions | P0 | Implemented; cost ceiling (FR-36) is target |
-| Costs | Per-answer tokens, generation cost, search-provider cost | P0 | Implemented: OpenRouter actual, other models and search estimated |
-| Analytics | Server-side PostHog Cloud EU events and usage dashboards; metadata only | P0 | Implemented: allowlisted events, HMAC IDs, kill switch, deletion hook; dashboards are operator setup |
-| Errors | Invalid key, insufficient credits, rate limit, provider outage, no sources | P0 | Implemented |
-| Account | Delete account and data; sign out | P0 | Implemented |
-| Attachments | Images and `.md`/`.txt` files per question; bytes never stored on the server | P0 | Implemented |
-| Files | PDF upload and Q&A over the document | P2 | Target |
-| Teams | Shared workspaces and roles | P3 | Target |
-| API | Public API for programmatic queries | P3 | Target |
+| Auth | Google-only OIDC, database-backed session cookie, no guest workspaces | P0 | Done |
+| Onboarding | Free path (free OpenRouter model + Brave) or own providers; model key, then search key; Brave plan and optional key limits | P0 | Done |
+| Models | Tool-calling models of six providers from models.dev, a suggested few first, any exact name; Nemotron 3.5 Super free default; OpenRouter host and Europe choice; picker in the composer | P0 | Done |
+| Chat | Ask, stream the answer, inline citations | P0 | Done |
+| Retrieval | Brave, Tavily, Exa or DeepSeek; titles, URLs, snippets; one provider per answer; search scope per question (focus, time window, up to 5 sites) | P0 | Done |
+| Sources | Source panel with title, domain, date, snippet, link | P0 | Done |
+| Animation | Beamling states for queued, searching, reading, writing, done, errors | P0 | Done |
+| Deep mode | Planner, 3–5 sub-queries, optional gap pass, longer cited report | P0 | Done |
+| Deeper mode | Agentic loop with a search tool, adaptive rounds, hard 60-search budget, long cited report | P0 | Done |
+| History | List, open, pin, delete one or several conversations; Markdown export and print | P0 | Done |
+| Settings | One modal for keys, key plan/expiry/budget, default model, search provider, mode and personal instructions | P0 | Done; cost ceiling (FR-36) planned |
+| Costs | Per-answer tokens, generation cost, search-provider cost | P0 | Done: reported by OpenRouter, estimated for the rest |
+| Analytics | Server-side PostHog Cloud EU events and usage dashboards; metadata only | P0 | Done; dashboards are operator setup |
+| Errors | Invalid key, insufficient credits, rate limit, provider outage, no sources | P0 | Done |
+| Account | Delete account and data; sign out | P0 | Done |
+| Attachments | Images and `.md`/`.txt` files per question; bytes never stored on the server | P0 | Done |
+| Files | PDF upload and Q&A over the document | P2 | Planned |
+| Teams | Shared workspaces and roles | P3 | Planned |
+| API | Public API for programmatic queries | P3 | Planned |
 
-### Alpha 1 provider decisions (target)
+### Provider decisions
 
-**Current:** OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral and DeepSeek generation; Brave, Tavily, Exa and DeepSeek search; one registry ([providers](../reference/providers.md)). DeepSeek is China-based; its key card, onboarding field and Defaults say Beamling takes no responsibility for its data handling. Provider stored per answer, no fallback. Tavily and Exa: basic search, one 429 retry. Provider-specific concurrency and reported search costs are target.
+How each provider is called is in [Provider behavior](../reference/providers.md). The decisions behind it:
 
-**LLM: OpenRouter, DeepSeek and four direct providers.** The direct ones (Anthropic, OpenAI, Google Gemini, Mistral) are in beta until tried with real keys.
+**Models**
 
-OpenRouter:
+- The user picks any tool-calling model of six providers. The list comes from models.dev; a few are suggested, the rest are found by search or exact name.
+- The default is free: `nvidia/nemotron-3.5-super-vl:free` through OpenRouter, also used by the quick setup.
+- Beamling never changes the model. No auto-router and no hidden helper model: planning and gap review use the selected one.
+- OpenRouter may choose the host; the user can limit hosts or ask for Europe. The answer shows the host when reported.
+- A provider stays in beta until it has been used with a real key.
+- Providers that need it carry a notice on where data may go.
 
-- Auth: `Authorization: Bearer <user key>`.
-- Validation: `GET /api/v1/key` (no tokens spent).
-- Default model: `nvidia/nemotron-3.5-super-vl:free` (also the free setup model; changed 2026-11-08).
-- Model list from models.dev, refreshed by the server (2026-12-24; replaces the hand-kept allowlist). A few are suggested first; the rest are found by search or exact name.
-- No auto-router (no silent model switch). Deprecated models leave the list.
-- Generation: `POST /api/v1/chat/completions`, `stream: true`.
-- Cost: `usage.prompt_tokens`, `usage.completion_tokens`, `usage.cost`; catalog pricing only without `usage.cost`.
-- Attribution headers: `HTTP-Referer`, `X-OpenRouter-Title`.
-- Beamling never changes the model ID; OpenRouter may pick the upstream. Each answer stores the returned model and upstream when available.
-- Every LLM call (planning, gap review) uses the selected model; no hidden utility model.
-- `max_tokens` (reasoning + answer): Quick 8,192, Deep 16,384 (when supported), planner 2,000, gap 1,500.
-- DeepSeek direct: key checked with the balance endpoint; one DeepSeek key also serves search.
-- Amazon Bedrock and xAI are left out for now (2026-12-24).
+**Search**
 
-**Search: Brave, Tavily, Exa or DeepSeek; one provider per answer.** All four and a per-answer picker are implemented.
+- One provider per answer, set as a default and changeable per question.
+- Basic search only: no "advanced" or "deep" provider modes, raw page contents or generated answers.
+- A source needs a URL and a snippet.
+- Brave does not expose a key's plan, so the user declares Free (one request per second) or Paid. Expiry and budget are declared too, and warnings never block a search.
+- Keys are checked with the cheapest call there is. Where a check costs a search, the key can be saved unchecked.
 
-- Default set in Settings, changeable between answers, stored per assistant message.
-- No saved credential: `CREDENTIAL_MISSING`, UI links to onboarding/settings. No fallback.
-- One `SearchProvider` interface returns `{url, title, domain, snippet, publishedAt?, rank}`. Adapters own auth, validation, query clamping, rate limits, error mapping and cost estimation. Only the selected adapter runs.
+**Costs**
 
-**Brave adapter**
+- Reported costs are shown as actual, rate-based ones as estimates.
+- Missing credit, a spent quota and a rate limit are three different errors.
 
-- `GET https://api.search.brave.com/res/v1/web/search`, `X-Subscription-Token: <user key>`.
-- Snippet = `description` only; no `extra_snippets`. Pages are fetched only by the page reader, under the SSRF rules (FR-81).
-- Validate with `q`, `count=1`; no plan-gated parameters.
-- Queries ≤ 600 characters / 75 words.
-- `count`: Quick `min(maxSources, 20)`; Deep 6 per sub-query, at most 7 searches including the gap pass; Deeper 6 per query, at most 60 searches.
-- Default safe search; `search_lang` from the detected language.
-- `freshness` only for recency questions: `pd`, `pw`, `pm`, `py`, or `YYYY-MM-DDtoYYYY-MM-DD`.
-- Plan is user-declared (the API doesn't expose it): **Free** (1 request/second) or **Paid / provider plan**.
-- Free keys: serialized per key, ≥ 1,100 ms apart across instances (`BRAVE_MIN_INTERVAL_MS`). Paid: plan interval or none. Limiter keyed by credential hash.
-- Deep and Deeper concurrency 2; a Free key still runs one search at a time.
-- Optional user-declared expiry and monthly USD budget (not verifiable).
-- Requests and estimated cost recorded per credential; non-blocking warnings at 80%/100% of budget and 14/7/1 days before expiry. `402` → `INSUFFICIENT_CREDITS`.
-- Cost: one unit per request at the plan rate; Free requests count toward the monthly allowance.
-- Same-fingerprint replacement keeps plan, limits and usage period; a different key starts a new period.
+### Success criteria
 
-**Tavily adapter**
-
-- `POST https://api.tavily.com/search`, `Authorization: Bearer <user key>`.
-- Validate with `GET https://api.tavily.com/usage` (free). `401` rejected; usage ≥ a non-null limit → `QUOTA_EXCEEDED`.
-- `search_depth=basic` (1 credit); no `advanced` or `auto_parameters`.
-- `max_results`: Quick `min(maxSources, 20)`; Deep 6 per sub-query, at most 7 requests; Deeper 6 per query, at most 60 searches.
-- Snippet from `content`; plus `title`, `url`, `published_date`, `score`. No `include_raw_content`.
-- `topic=general`, `news` only for recency. Recency → `time_range` (`day`, `week`, `month`, `year`); `start_date`/`end_date` only for custom ranges.
-- `include_published_date=true`; keep undated results unless a strict window is asked. `safe_search=true`.
-- Record `usage.credits` (`include_usage=true`); estimate cost from the plan rate.
-- Errors: `432` → `SEARCH_PLAN_MISSING`, `433` → `QUOTA_EXCEEDED`, `401` → `CREDENTIAL_INVALID`, `429` → `PROVIDER_RATE_LIMITED`, `5xx` → `PROVIDER_UNAVAILABLE`.
-
-**Exa adapter**
-
-- `POST https://api.exa.ai/search`, `x-api-key: <user key>`.
-- Validate with a probe `query`, `numResults=1`, `type="auto"`, `contents={"highlights": true}`.
-- `type="auto"` always; no `deep` or `deep-reasoning`.
-- `numResults`: Quick `min(maxSources, 100)`; Deep 6 per sub-query, at most 7 requests; Deeper 6 per query, at most 60 searches.
-- Snippet from highlights; plus `title`, `url`, `publishedDate`. No `contents.text` or summary.
-- `startPublishedDate`/`endPublishedDate` only for recency windows.
-- `moderation=true` unless it removes useful results; record the setting.
-- `costDollars` is actual when present; otherwise estimated and labelled so.
-- `401`/`402`/`403`/`429`/`5xx` map to shared codes; `402` is insufficient credits.
-
-**Shared search rules**
-
-- Clamp queries per provider; 400 characters / 50 words where none is published.
-- Budgets: Quick ≤ 8 sources. Deep ≤ 6 results per sub-query, ≤ 20 sources, ≤ 7 searches. Deeper ≤ 360 sources and 60 searches.
-- A source needs a URL and a non-empty snippet; with none, return the canned insufficient-sources answer ([pipeline](pipeline.md#stages)).
-- Serialize per key (Brave Free 1,100 ms, Brave Paid plan interval, Tavily/Exa per plan). Deep concurrency 2, within the provider limit.
-- On `429`, retry once honoring `Retry-After`, then continue.
-- Record the provider on every message and in `meta`/`usage`; never switch silently.
-- Cost: Brave per request, Tavily per credit, Exa reported dollars. Reported = actual, rate-based = estimated.
-- No Serper or SearXNG in Alpha 1.
-
-**Post-alpha:** OpenAI, Anthropic, Gemini, Groq, Mistral, Serper, SearXNG, each once its adapter passes validation, streaming, error-mapping and cost tests.
-
-### Alpha 1 exit criteria (target)
-
-1. A new user signs in with Google and adds a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek); both validate.
-2. Quick returns a cited answer with ≥ 3 usable sources.
-3. Deep plans 3–5 sub-queries, runs ≥ 2 searches, returns a longer cited report flagging thin evidence.
-4. Deeper runs several agent-chosen rounds, ≤ 60 searches, and returns a long cited report.
-5. Animation starts within 100 ms of submit, moves through `searching` and `reading`, stops search motion at `writing`.
-6. Every displayed source was in the prompt; numbering matches citations.
-7. OpenRouter and search errors map to stable codes and never expose a plaintext key.
-8. A stopped answer keeps its partial text and is marked stopped.
-9. Typecheck, lint, citation-parsing and error-mapping unit tests, and the Quick/Deep/Deeper golden-set smoke evaluation pass.
+1. A new user signs in with Google, adds a model key and a search key, and gets a cited answer in under three minutes.
+2. Quick returns an answer with at least 3 usable sources.
+3. Deep plans 3–5 searches and returns a longer report that flags thin evidence.
+4. Deeper runs several rounds of its own choosing, within 60 searches.
+5. The animation starts within 100 ms of submit and follows real stages.
+6. Every source shown was in the prompt, numbered as cited.
+7. Provider errors map to stable codes and never expose a key.
+8. A stopped answer keeps its partial text.
+9. The evaluation set passes in every mode.
 
 ---
 
 ## Core User Flows
 
-Plan metadata is Brave-only; see [current implementation](index.md#document-status-and-current-implementation).
-
 ### Sign-in and onboarding
 
-1. "Get started" on the welcome page → `/login`, whose only option is **Continue with Google**.
+1. "Get started" on the home → `/login`, whose only option is **Continue with Google**.
 2. `GET /api/auth/login` sets a short-lived signed OIDC transaction cookie (`state`, `nonce`, PKCE verifier, return path) and redirects to Google with `openid email profile`.
 3. `GET /api/auth/callback/google` verifies cookie, `state`, `nonce`, PKCE, ID-token signature, issuer, audience, expiry and `email_verified` (else `AUTH_EMAIL_UNVERIFIED`).
 4. The server upserts the account by Google `sub` (email, name, avatar URL), creates an opaque session with a hashed token, sets the cookie. A returning `sub` resumes its account.
 5. A new account sees `/onboarding` once and can skip it; asking without keys opens the missing one in Settings.
 6. The user picks **Quick setup** (OpenRouter free model + Brave) or **Use my own providers** and adds a model key, sent once over HTTPS.
-7. The server validates it (`GET https://openrouter.ai/api/v1/key`) and stores it encrypted; the client gets only the last four characters, status and validation time.
+7. The server validates it with a free call and stores it encrypted; the client gets only the last four characters, status and validation time.
 8. The user adds a search key (Brave on the free path). Brave also takes **Free (1 request/second)** or **Paid / provider plan**, optional expiry and budget. Tavily validates for free; Brave and Exa cost one search, so the key can be saved unverified.
 9. "Start asking" saves model and provider as defaults and opens an empty chat.
 
-No guest or anonymous path: `/login` is the only way into the app and `/onboarding`. `/` is the public home signed out and the app signed in. Target: first cited answer in under three minutes.
+No guest or anonymous path: `/login` is the only way into the app and `/onboarding`. `/` is the public home signed out and the app signed in.
 
 ### Ask a question
 
 1. Enter: the client enters `queued`, starts the animation, adds the user message optimistically and calls `POST /api/chat`.
 2. The server decrypts credentials in memory and emits `meta` (conversation, message and user-message ids, conversations removed by the per-account cap) and `stage: queued`.
-3. Query understanding: normalization, language detection. Quick: one research-loop step writes a self-contained query from the question and recent conversation. Deep: planner. Deeper: agent loop.
+3. Query understanding: normalization, language detection. Quick: the model writes a self-contained query from the question and recent conversation. Deep: planner. Deeper: agent loop.
 4. `stage: searching` with real detail ("Planning 4 searches", "Searching 2 of 4").
 5. Quick runs one search; Deep 3–5 sub-queries with bounded concurrency; Deeper a search tool with 1–4 queries per step, until it has enough evidence, 60 searches or the time limit. Each query emits `search` (`searching`, then `done`/`failed` with result count) and `progress`.
 6. Rank and deduplicate; `stage: reading`, then `sources` with final numbering.
 7. `stage: writing`: `reasoning` deltas when available, answer `delta`s with citations parsed live. Invalid indices are removed; valid chips highlight and Beamling pulses per citation.
 8. `usage`: tokens, generation cost, search provider and its request/credit cost.
-9. `done`. Stored: sources, search trace, reasoning, actual OpenRouter model, upstream when reported, search provider and its request/cost data.
+9. `done`. Stored: sources, search trace, reasoning, resolved model and host when reported, search provider and its request/cost data.
 
 ### Follow-up
 

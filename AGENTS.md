@@ -12,7 +12,8 @@ The documentation is an MkDocs site in `docs/` (config in `mkdocs.yml`), publish
 - `docs/spec/` is the target product and technical contract, not a description of the current checkout.
 - `docs/reference/` documents what the current code does. Read the relevant page before changing routes, schema, environment variables, providers, limits, auth, streaming, UI, deployment, or security behavior, and update it in the same change.
 - Keep the two distinct: do not put planned or unimplemented behavior in `docs/reference/` as if it were current.
-- If code and the spec disagree, the code is the current source of truth; update the snapshot in `docs/spec/index.md` or the relevant requirement status.
+- If code and the spec disagree, the code is the current source of truth; update the open gaps in `docs/spec/index.md` or the relevant requirement.
+- State what is true now. No version history, dates of changes or "was X, now Y": that is what Git is for.
 - New pages must be added to `nav` in `mkdocs.yml`. `mkdocs build --strict` (run in CI) fails on broken links, missing anchors and pages outside the nav.
 
 ## Local verification

@@ -1,36 +1,93 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="96" alt="">
+
 # Beamling
 
-Beamling is an answer engine that uses your own model and search keys. It searches the web, works through the results, and returns cited answers with sources you can inspect.
+**Ask. Check. Trust.**
 
-Your models. Your search. Your bill.
+An open source answer engine that runs on your own model and search keys.<br>
+It searches the web and writes the answer, with numbered sources you can check.
 
-- **Hosted:** [beamling.app](https://beamling.app)
-- **Documentation:** [davidemodolo.github.io/beamling](https://davidemodolo.github.io/beamling/) (sources in [`docs/`](docs/))
+[![CI](https://github.com/davidemodolo/beamling/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidemodolo/beamling/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/davidemodolo/beamling?color=17804f&labelColor=04210f)](https://github.com/davidemodolo/beamling/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-17804f?labelColor=04210f)](LICENSE)
 
-## Highlights
+[**Open Beamling**](https://beamling.app) · [Documentation](https://davidemodolo.github.io/beamling/) · [Run it locally](#run-it-locally) · [Security](SECURITY.md)
 
-- Bring your own keys: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search (one DeepSeek key covers both)
-- Quick, Deep and Deeper modes, from a single search to an agentic loop with up to 60 searches
-- Streamed answers with numbered citations and an inspectable source panel
-- Keys and conversation content encrypted at rest with KMS-backed envelope encryption
-- Self-service data export, analytics opt-out and account deletion
+<img src="docs/assets/demo.webp" width="100%" alt="On the Beamling home, the light bulb jumps between three web pages and an answer appears with its numbered sources">
 
-The full feature list is on the [documentation home](https://davidemodolo.github.io/beamling/).
+</div>
 
-## Quick start
+## Why
+
+Most hosted answer engines pick the model, the search index and the price for you. Self-hosted ones hand you a server to look after. Beamling is hosted and uses **your** keys: you choose the providers and pay them directly, and every answer shows its model, sources, cost and time.
+
+<img src="docs/assets/answer.webp" width="100%" alt="An answer with numbered citations and the panel with its three sources">
+
+## What it does
+
+<table>
+<tr><td><b>Three depths</b></td><td>Quick runs one search. Deep plans several and writes a report. Deeper keeps searching, up to 60 times, and opens full pages.</td></tr>
+<tr><td><b>Sources first</b></td><td>Every number in the answer opens its source. No reliable source, no answer.</td></tr>
+<tr><td><b>Your scope</b></td><td>Limit a question to papers, discussions or news, to a time window, or to the sites you name.</td></tr>
+<tr><td><b>Links and files</b></td><td>Paste links to have them read. Attach images and text files: they stay in your browser, not on the server.</td></tr>
+<tr><td><b>More than text</b></td><td>Charts, diagrams and documents to copy, download or print.</td></tr>
+<tr><td><b>Private by design</b></td><td>Keys and chats are encrypted at rest. No ads, no analytics cookies. Export or delete everything at any time.</td></tr>
+</table>
+
+## Your keys, your models
+
+<table>
+<tr>
+<td width="68%"><img src="docs/assets/models.webp" alt="Settings with the six model providers"></td>
+<td width="32%"><img src="docs/assets/phone.webp" alt="The same answer on a phone"></td>
+</tr>
+</table>
+
+- **Models:** OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek. The list comes from [models.dev](https://models.dev), and any exact model name works. Direct Anthropic, OpenAI, Gemini and Mistral keys are in beta.
+- **Search:** Brave, Tavily, Exa, DeepSeek. One DeepSeek key covers both models and search.
+- **OpenRouter hosts:** choose who runs your models, or keep them in Europe.
+
+If a provider fails, Beamling says so. It never switches to another one behind your back.
+
+## Meet the bulb
+
+It shows what is really happening, never a fake progress bar.
+
+<img src="docs/assets/moods.svg" width="100%" alt="The mascot thinking, searching, reading, writing, done, without sources and stopped">
+
+It is a dependency-free SVG package of its own: [`packages/mascot`](packages/mascot/README.md).
+
+## Run it locally
+
+You need Node.js 26, pnpm and Docker.
 
 ```sh
 pnpm install
-pnpm local:up        # production-parity stack at https://localhost
-pnpm test
+pnpm local:up        # https://localhost
 ```
 
-See [Development](https://davidemodolo.github.io/beamling/development/) for the dev loop, tests, releases and the docs site.
+Accept the local certificate, sign in as `test@beamling.local` with password `beamling`, and add your keys. This is the production image with real encryption, sign-in and TLS; only the cloud vendors are replaced. For the fast loop, tests and releases see [Development](https://davidemodolo.github.io/beamling/development/).
 
-## Security
+## Under the hood
 
-Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#5ee6a0", "primaryTextColor": "#04210f", "primaryBorderColor": "#17804f", "lineColor": "#17804f", "edgeLabelBackground": "#e9f9f0", "tertiaryTextColor": "#04210f"}}}%%
+flowchart LR
+  B([Your browser]) <-->|question, streamed answer| A[Beamling<br>Next.js]
+  A <-->|your key| S[Search provider]
+  A <-->|your key| M[Model provider]
+  A <-->|ciphertext| D[(PostgreSQL)]
+  A <-->|wrapped keys| K[Cloud KMS]
+```
+
+One service and one database: no queue, no Redis, no worker. Next.js, React, TypeScript, the AI SDK, Drizzle and PostgreSQL. The [technical reference](https://davidemodolo.github.io/beamling/reference/) explains every part.
+
+## Contributing
+
+Bugs and ideas are welcome in the [issues](https://github.com/davidemodolo/beamling/issues). Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Beamling is open source under the [MIT License](LICENSE). Third-party dependencies keep their own licenses; the inventory is generated with `pnpm licenses:generate` and shown on the `/licenses` page.
+[MIT](LICENSE). Third-party packages keep their own licenses, listed at [beamling.app/licenses](https://beamling.app/licenses).

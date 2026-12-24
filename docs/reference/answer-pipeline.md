@@ -13,13 +13,13 @@
 - `attachments`: up to 4 images on the new question. `context`: up to 4 earlier images the browser still has. See [Images](#images).
 - `files`: up to 3 text files on the new question. `contextFiles`: up to 3 earlier ones. See [Text files](#text-files).
 - `attachments` and `files` are refused with `retryOf`; the replaced answer's question keeps its own, which travel as `context` and `contextFiles`.
-- Optional `llmModel`, only with `retryOf`: a catalog model used for that answer instead of the account default (**Retry with another model**). It needs that provider's key like any model; settings are not changed, and the answer stores the model it ran with.
+- Optional `llmModel`, only with `retryOf`: a [model id](providers.md#model-list) used for that answer instead of the account default (**Retry with another model**). It needs that provider's key like any model; settings are not changed, and the answer stores the model it ran with.
 
 Limits: 60 questions per user per fixed hour and 500 per day, 120 chat requests per hashed IP per fixed hour, all consumed before the body is read. Body: 64 KB plus about 2 MB per allowed image and 200 KB per allowed text file (about 17.3 MB).
 
 `prepareChat()`:
 
-1. Loads settings; falls back to the default model if the stored one is no longer allowlisted. New images with a model that does not read images return `MODEL_NO_VISION`.
+1. Loads settings; falls back to the default model if the stored id is not well formed. New images with a model that does not read images return `MODEL_NO_VISION`.
 2. New questions only: checks the database, account storage and per-conversation caps (`assertCanAsk`).
 3. Reuses the conversation after an ownership check, or creates one.
 4. Resolves model and search provider, then loads both providers' keys (once if the same provider). Returns `CREDENTIAL_MISSING` for a missing key, `CREDENTIAL_UNREADABLE` for an undecryptable row.
@@ -66,7 +66,7 @@ Links in the question are read before research, in every mode; in Deeper the res
 
 ## Quick mode
 
-The [Deeper](#deeper-mode) loop with `QUICK_BUDGET`: 1 forced search step, 1 query, 8 results, 400 output tokens, 2 sources per site. The query is written from the question and last six messages, so follow-ups ("and in Germany?") search in context. A failed step fails the answer (no raw-question fallback). Zero sources take the [no-source path](#no-source-path). Step usage is added to the answer.
+The [Deeper](#deeper-mode) loop with `QUICK_BUDGET`: 1 forced search step, 1 query, 8 results, 2,000 output tokens (room for models that think first), 2 sources per site. The query is written from the question and last six messages, so follow-ups ("and in Germany?") search in context. A failed step fails the answer (no raw-question fallback). Zero sources take the [no-source path](#no-source-path). Step usage is added to the answer.
 
 ## Deep mode
 
@@ -131,19 +131,7 @@ With `BEAMLING_FAKE_PROVIDERS=1`, Quick searches the question itself and Deeper 
 
 ## Retrieval and ranking
 
-The adapter gets the normalized query, result count, optional freshness window and abort signal. Brave: Web Search endpoint. Tavily: `POST /search`, `search_depth=basic`. Exa: `POST /search`, `type=auto`, `contents.highlights=true`. Result pages are fetched only as described in [Reading pages](#reading-pages).
-
-Brave request:
-
-```http
-GET https://api.search.brave.com/res/v1/web/search
-Accept: application/json
-X-Subscription-Token: <user key>
-```
-
-- `q`: ≤ 50 words and 400 characters.
-- `count`: 1–20; Quick 8, Deep/Deeper 6 per query.
-- `freshness`: only for recent-looking questions: `pd` (1 day), `pw` (7), `pm` (30), `py` (365).
+The adapter gets the normalized query, result count, optional freshness window and abort signal. Request details per provider are in [Provider behavior](providers.md#search-adapters). Result pages are fetched only as described in [Reading pages](#reading-pages).
 
 Freshness detection is lexical and multilingual: today/tonight/oggi/stasera/hoy/aujourd'hui/heute → 1 day; this-week variants → 7 days; latest/recent/news/currently/ultime/notizie/últimas/dernières/aktuell/nachrichten → 30 days. Ambiguous: no filter. A scope's `freshnessDays` replaces the detection.
 
@@ -175,7 +163,7 @@ Result filtering:
 Per-key spacing:
 
 - Each Brave key reserves a slot in `provider_slots` using the database clock, default 1,100 ms apart (`BRAVE_MIN_INTERVAL_MS`).
-- Holds across instances and restarts. Slot key is a SHA-256 prefix, not the raw key.
+- Holds across instances and restarts. The slot key is a keyed HMAC, not the raw key.
 
 Retries:
 
@@ -245,12 +233,12 @@ These are plain text in the stored answer; nothing extra is stored or sent. The 
 ## Synthesis and citations
 
 - `max_tokens`: Quick 8192, Deep 16384, Deeper 24576, Deeper agent steps 4000. Caps include reasoning tokens.
-- AI SDK streaming, temperature `0.2` for models that accept one; none for DeepSeek, whose answer call runs in thinking mode.
+- AI SDK streaming, temperature `0.2` for models that accept one.
 - Deltas go to SSE and accumulate in memory; the browser batches React updates per animation frame.
 - On a delta containing `]`, new valid citation positions each emit a `citation` event.
 - `sanitizeCitations()` removes out-of-range markers, keeping those in code, URLs and link targets.
 - `uncited`: no valid citation. `truncated`: finish reason `length`.
-- `resolved_model` and `upstream_provider` recorded when reported (OpenRouter does).
+- `resolved_model` and `upstream_provider` recorded when reported.
 - Usage from planner, repair, gap, agent steps and synthesis is summed.
 
 The client renders valid `[n]` as buttons that highlight the source card or open the mobile source sheet; invalid markers stay text.
