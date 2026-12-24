@@ -1,14 +1,10 @@
 # Technical reference
 
+What the code does: web app, API, schema, answer pipeline, UI, security, tests and deployment. Planned work is in the [specification](../spec/index.md).
 
-**Status:** describes the code in this checkout, not a roadmap.
-**Last verified against the code:** 2026-12-05 (0.18.2).
-**Scope:** web app, API, schema, answer pipeline, UI, security, tests and local deployment.
-
-Users sign in with Google, add a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek; one DeepSeek key can serve both), and ask in Quick, Deep or Deeper mode. The server searches, builds a prompt from the snippets, streams the answer over SSE and stores the conversation, sources and usage.
+Users sign in with Google, add a model key (OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek) and a search key (Brave, Tavily, Exa or DeepSeek; one DeepSeek key serves both), and ask in Quick, Deep or Deeper mode. The server searches, builds a prompt from the snippets, streams the answer over SSE and stores the conversation, sources and usage.
 
 One Next.js service plus a mascot package. No separate backend, queue or worker.
-
 
 ## System at a glance
 
@@ -16,7 +12,7 @@ One Next.js service plus a mascot package. No separate backend, queue or worker.
 Browser (session cookie, JSON + SSE, UI state)
   ▼
 Next.js 16 application (Node.js runtime)
-  ├─ Pages: public site, login, welcome (terms), onboarding, chat, limits, search, status, legal
+  ├─ Pages: public site, login, welcome (terms), onboarding, chat, limits, search, legal
   ├─ Google OIDC sign-in, database sessions
   ├─ Route handlers under /api
   ├─ Answer pipeline (Quick / Deep / Deeper)

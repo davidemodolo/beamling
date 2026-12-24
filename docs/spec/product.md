@@ -4,7 +4,7 @@
 
 Beamling is a hosted, Perplexity-style answer engine where users bring their own model and search API keys.
 
-- **Self-hosted OSS answer engines** (Vane/Perplexica, Morphic, Farfalle, SurfSense) give control but need deployment and operations.
+- **Self-hosted OSS answer engines** (Vane, Morphic, Farfalle, SurfSense) give control but need deployment and operations.
 - **Hosted answer services** (Perplexity and similar) are polished but hide model, provider and cost, and don't accept user keys.
 
 Beamling is the middle ground: hosted, no infrastructure for the user, full provider choice. It is free at launch (sign in with Google, add keys). Monetization is deferred: possibly hosting subscription, prepaid credits, token resale or donations.
@@ -26,7 +26,7 @@ Beamling is the middle ground: hosted, no infrastructure for the user, full prov
 | Category | Examples | Managed | BYOK | Cited answers | Self-host required |
 |---|---|---|---|---|---|
 | Hosted answer engines | Perplexity, You.com, Phind | Yes | No | Yes | No |
-| OSS answer engines | Vane/Perplexica, Morphic, Farfalle, SurfSense | No | Yes | Yes | Yes |
+| OSS answer engines | Vane, Morphic, Farfalle, SurfSense | No | Yes | Yes | Yes |
 | BYOK chat clients | Open WebUI, LobeChat, Chatbox | Sometimes | Yes | Partial | Often |
 | **Beamling** | This project | **Yes** | **Yes** | **Yes** | **No** |
 
@@ -41,7 +41,7 @@ No managed, search-first, citation-first BYOK product exists.
 | ID | Goal | Success signal |
 |---|---|---|
 | G1 | Grounded, cited answers in Quick, Deep or Deeper mode | Quick: p95 first token < 3 s, full answer < 12 s. Deep: progress within 1 s, report < 45 s p95 / 180 s max. Deeper: each search visible within 1 s, report < 6 min |
-| G2 | BYOK pipeline with OpenRouter and three search adapters in Alpha 1; add LLM providers without changing the core | OpenRouter, Brave, Tavily and Exa contract tests pass; interface supports ≥ 3 LLM and ≥ 3 search providers at public launch |
+| G2 | Many model and search providers behind one pipeline; adding one does not change the core | Every provider passes the same contract tests |
 | G3 | Keep user keys confidential | No plaintext key in logs, dumps, client payloads or error reports |
 | G4 | First cited answer < 3 minutes from first visit | Onboarding funnel |
 | G5 | Transparent cost and provider | Every answer shows provider, resolved model, tokens and actual cost when reported |
@@ -80,7 +80,7 @@ No managed, search-first, citation-first BYOK product exists.
 
 ### P4: The small team (later)
 
-- 3–20 people wanting shared history and provider policy. Not in v1; the data model must not block it.
+- 3–20 people wanting shared history and provider policy. Out of scope for v1; the data model must not block it.
 
 ---
 
@@ -115,11 +115,8 @@ No managed, search-first, citation-first BYOK product exists.
 
 *beam* + *-ling*: "a small beam of light." Easy in English and Italian, short, distinct from other AI names.
 
-Checks on 2026-10-19:
-
-- Primary domain `beamling.app`; `.ai`, `.co`, `.io`, `.page`, `.dev` available as defensive registrations. `beamling.com` is a parked registration.
-- No BEAMLING trademark found; formal clearance in classes 9 and 42 needed before filing.
-- Only prior use: an informal asset name in the BeamNG.drive/BeamMP modding community.
+- The domain is `beamling.app`; `beamling.com` belongs to someone else.
+- No BEAMLING trademark is known. Formal clearance in classes 9 and 42 comes before filing.
 
 ### Voice and tone
 

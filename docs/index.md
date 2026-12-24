@@ -1,42 +1,49 @@
 # Beamling
 
-An answer engine that uses your own model and search keys. It searches the web and returns cited answers.
+An answer engine that runs on your own model and search keys. It searches the web, works through what it finds and writes an answer with numbered sources you can check.
 
 *Your models. Your search. Your bill.*
 
-Hosted at [beamling.app](https://beamling.app). Source on [GitHub](https://github.com/davidemodolo/beamling), MIT License.
+[Open Beamling](https://beamling.app){ .md-button .md-button--primary }
+[Source on GitHub](https://github.com/davidemodolo/beamling){ .md-button }
+
+![An answer in Beamling, with its numbered sources in the panel on the right](assets/answer.webp)
 
 ## Where to read
 
 | You want to… | Read |
 |---|---|
 | Run, test or release the code | [Development](development.md) |
-| Know what the code does today | [Technical reference](reference/index.md) |
-| Know what the product aims to become | [Product specification](spec/index.md) |
+| Know what the code does | [Technical reference](reference/index.md) |
+| Know what the product aims to be, and what is missing | [Product specification](spec/index.md) |
 | Deploy or operate it | [Deployment and operations](reference/operations.md) |
 | Report a vulnerability | [Security policy](https://github.com/davidemodolo/beamling/blob/main/SECURITY.md) |
 
-Where the reference and the specification disagree, the code wins and the [snapshot](spec/index.md#snapshot) records the gap.
-
 ## Features
 
-- Google sign-in only
-- Your own keys: OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek for models; Brave, Tavily, Exa or DeepSeek for search
-- Keys and conversations encrypted at rest (KMS envelope encryption)
-- Model and search provider chosen in the composer; Brave plan, expiry and budget warnings
+**Asking**
+
+- Quick, Deep and Deeper modes, from one search to an agentic loop of up to 60
 - Search scope per question: focus, time window, up to 5 sites
-- Personal instructions
-- Quick, Deep and Deeper modes (Deeper: up to 60 searches)
-- Streamed answers with numbered citations, sources, search and reasoning panels
-- Charts, diagrams and documents in answers; source pictures loaded through Beamling
-- Pages linked in the question or among the sources are read
-- Image and text-file attachments, never stored on the server
-- Regenerate, edit the latest question, retry with another model
-- Markdown export of an answer or chat, and print
-- History with pinning, search and bulk delete; 60-day retention, 100 chats per account, usage on `/limits`
-- Terms acceptance with 18+ confirmation
-- JSON export, analytics opt-out, sign out everywhere, account deletion
-- Unused accounts deleted after 24 months (7 days if terms never accepted)
-- Legal pages, `security.txt` and DSA contact
-- Optional server-side analytics, metadata only
-- Production-parity local stack
+- Links in the question are read; images and text files can be attached and are never stored on the server
+- Personal instructions for language, tone and format
+
+**Answers**
+
+- Streamed, with numbered citations, a source panel and the searches behind them
+- Charts, diagrams, documents and source pictures
+- Regenerate, edit the latest question, or retry with another model
+- Markdown export of an answer or a whole chat, and print
+
+**Your keys**
+
+- Models from OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral or DeepSeek
+- Search from Brave, Tavily, Exa or DeepSeek
+- With OpenRouter, a choice of the hosts that run your models, or Europe only
+- Brave plan, expiry and budget warnings, and the cost under every answer
+
+**Your data**
+
+- Keys and conversations encrypted at rest with KMS envelope encryption
+- Chats deleted 60 days after their last question, at most 100 per account
+- JSON export, analytics opt-out, sign out everywhere and immediate account deletion

@@ -24,7 +24,7 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm db:migrate` | Applies migrations in `packages/web/drizzle` |
 | `pnpm --filter @beamling/web db:generate` | New migration file from `lib/server/schema.ts` (drizzle-kit) |
 | `pnpm --filter @beamling/web db:studio` | Drizzle Studio on `DATABASE_URL` |
-| `pnpm web:prepare` | Mascot build and license inventory; needed once before `typecheck`, `lint` or a direct web build |
+| `pnpm web:prepare` | Mascot build, license inventory and model list; needed once before `typecheck`, `lint` or a direct web build |
 
 ## Tests and checks
 
@@ -46,9 +46,9 @@ CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for
 The three `package.json` versions must match. Release through a pull request:
 
 ```sh
-git switch -c release/0.19.0
-pnpm version:set 0.19.0
-git commit -am "chore: release 0.19.0"
+git switch -c release/x.y.z
+pnpm version:set x.y.z
+git commit -am "chore: release x.y.z"
 gh pr create --fill
 ```
 
@@ -63,4 +63,6 @@ python3 -m venv .venv-docs && .venv-docs/bin/pip install -r docs/requirements.tx
 .venv-docs/bin/mkdocs serve      # http://127.0.0.1:8000
 ```
 
-Update the [reference](reference/index.md) with the code; planned behavior goes in the [specification](spec/index.md).
+- The [reference](reference/index.md) changes in the same pull request as the code; planned behavior goes in the [specification](spec/index.md).
+- Pages state what is true now. History belongs to Git.
+- Colors and fonts are in `docs/stylesheets/brand.css`; the README and home pictures are in `docs/assets/`.

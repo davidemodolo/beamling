@@ -12,17 +12,17 @@ Error codes are stable strings. The UI maps each to a title, message and action.
 | `INVALID_INPUT` | Schema failure, empty or oversized question | 400 |
 | `INVALID_ID` | Non-UUID route id | 400 |
 | `INVALID_CURSOR` | Bad pagination cursor | 400 |
-| `PAYLOAD_TOO_LARGE` | Body over 64 KB | 413 |
+| `PAYLOAD_TOO_LARGE` | Body over 64 KB, or over the `/api/chat` upload limit | 413 |
 | `INVALID_ORIGIN` | Cross-origin mutation (`Origin` or `Sec-Fetch-Site`) | 403 |
 | `TERMS_REQUIRED` | Current `LEGAL_VERSION` not accepted | 403 |
 | `TERMS_OUTDATED` | `POST /api/account/terms` with a non-current version | 409 |
 | `INVALID_PROVIDER` | Plan or limits for a provider without them; revalidating a key whose provider left the catalog | 400 |
-| `MODEL_NOT_ALLOWED` | Model outside the allowlist | 400 |
+| `MODEL_NOT_ALLOWED` | Malformed model id | 400 |
 | `CREDENTIAL_MISSING` | No key for the selected model or search provider | 400 |
 | `CREDENTIAL_INVALID` | Provider rejected the key | 400 |
 | `CREDENTIAL_UNREADABLE` | Stored key cannot be decrypted | 400 |
-| `INSUFFICIENT_CREDITS` | Provider `402`; DeepSeek key without balance at validation | 402 |
-| `MODEL_NOT_FOUND` | Model provider `404` | 400 |
+| `INSUFFICIENT_CREDITS` | Provider `402`, or a message naming spent credit or quota; DeepSeek key without balance at validation | 402 |
+| `MODEL_NOT_FOUND` | Model provider `404`, or no allowed OpenRouter host runs the model | 400 |
 | `MODEL_NO_VISION` | Images sent to a model without `vision` | 400 |
 | `MODEL_PRIVACY_SETTING` | OpenRouter `404` naming the data policy (free models blocked) | 400 |
 | `FREE_LIMIT_REACHED` | OpenRouter `429` `free-models-per-day` | 429 |

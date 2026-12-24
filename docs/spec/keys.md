@@ -1,6 +1,6 @@
-# Key Management
+# Key management
 
-Credentials use KMS-backed envelope encryption; workspace content uses per-account keys. Current boundary: [Snapshot](index.md#snapshot) and [Credentials](../reference/credentials.md).
+Credentials use KMS-backed envelope encryption; workspace content uses per-account keys. How it works today is in [Credentials](../reference/credentials.md).
 
 ## Scheme
 
@@ -18,18 +18,13 @@ Envelope encryption with a pluggable master key provider, selected by `KMS_PROVI
 4. Store wrapped DEK, nonce, ciphertext and tag in `credentials`.
 5. Decrypt only in the request that needs it; zeroize buffers after use.
 
-Steps 1–4 are implemented. Step 5 is target hardening (no explicit zeroization yet).
+Explicit zeroization (step 5) is planned; plaintext lives only for the request.
 
 `AAD = "beamling:v1:" || userId || ":" || credentialId || ":" || kind || ":" || provider` prevents ciphertext swaps.
 
-The format must allow re-wrapping without bulk decryption. A cloud KMS is required before public launch. Docs and UI state the key-storage assurance level.
+The format must allow re-wrapping without bulk decryption. Outside localhost a cloud KMS is required. Docs and UI state the key-storage assurance level.
 
-Key validation:
-
-- OpenRouter: `GET https://openrouter.ai/api/v1/key`. Reject `401`; record label, limits, usage. Never validate with a paid completion.
-- Brave: one search, `count=1`. Reject `401`; surface `402` and `429` distinctly.
-- Tavily: `GET /usage` (free). Reject `401`; usage at or above a non-null limit → `QUOTA_EXCEEDED`; `429` → rate limited.
-- Exa: one `POST /search`, `numResults=1`, `type=auto`, `contents={highlights:true}`. Reject `401`/`403`; `402` → insufficient credits; `429` → rate limited.
+Keys are validated with the cheapest call each provider has, never with a paid completion ([Accepted credentials](../reference/credentials.md#accepted-credentials)).
 
 ## Fingerprint and display
 
@@ -45,7 +40,7 @@ Key validation:
 | Validate | Minimal provider call. Limits: 20 credential operations/user/hour, 50 key checks/user/day, 120/IP/hour. KMS or network failure leaves status unchanged |
 | Replace | New record; old one deleted immediately |
 | Delete | Hard delete; no recovery |
-| Rotation warning | After 30 days without validation |
+| Rotation warning (planned) | After 30 days without validation |
 
 ## Rules
 
@@ -73,7 +68,7 @@ Key validation:
 
 ## Workspace data encryption
 
-Implemented. Each workspace has a 256-bit workspace data key (WDK), stored wrapped in `user_data_keys`. Content is encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise shows only ciphertext. Credentials use [Scheme](#scheme).
+Each workspace has a 256-bit workspace data key (WDK), stored wrapped in `user_data_keys`. Content is encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise shows only ciphertext. Credentials use [Scheme](#scheme).
 
 **Encrypted:** conversation titles; messages; attachment ids and names; personal instructions; source URL, title, domain, snippet, picture URL; search trace (query, status, result count); model reasoning; stored errors that may echo user content.
 
@@ -86,7 +81,7 @@ Implemented. Each workspace has a 256-bit workspace data key (WDK), stored wrapp
 3. Encrypt each payload with AES-256-GCM and a fresh 96-bit nonce; store nonce, ciphertext, tag and key version with the row (one JSON payload per row is fine).
 4. `AAD = userId || table || rowId || field || keyVersion`.
 5. Decrypt per row, only for the authenticated owner. Lists decrypt only returned rows.
-6. Zeroize keys and plaintext. Never write plaintext to logs, analytics, error trackers or temp files.
+6. Never write plaintext to logs, analytics, error trackers or temp files.
 7. Never filter, order, index or hash on content columns. Content checks (e.g. default title) run after decryption or use a non-content boolean.
 
 **Boundary**
@@ -102,9 +97,9 @@ Implemented. Each workspace has a 256-bit workspace data key (WDK), stored wrapp
 - Workspace deletion removes rows and the wrapped WDK in one transaction ([Delete account and data](scope.md#delete-account-and-data)). Backups expire within `LEGAL_BACKUP_RETENTION_DAYS` (default 7) ([Retention](data-model.md#retention)).
 - If a key is unavailable, fail closed; never write or return plaintext.
 
-**Migration and verification**
+**Verification**
 
-- No plaintext content at public launch. A one-off migration creates WDKs, encrypts existing rows and checks a raw dump. This check is a release gate.
+- No plaintext content, ever. Checking a raw dump is a release gate.
 - Tests: raw `pg_dump` has no question/answer/source strings; workspace A ciphertext fails under B; master-key change re-wraps without changing content ciphertext; account deletion removes WDK and rows.
 
 **Privacy copy**

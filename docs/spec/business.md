@@ -29,7 +29,7 @@ The chosen support mechanism if fixed costs need help. Never gates a feature.
 - "Support Beamling" in the footer and on `/support`; no modals, banners or nags in chat.
 - `/support` lists what donations cover (domain, hosting, Neon, KMS, monitoring), shows the monthly target, and says donations are voluntary and buy no features, priority, influence or data.
 - No billing code, card data or payment webhooks.
-- Don't promise automatic funding; payouts and cloud bills are separate. Hard caps stay in [Spend guardrails, alerts and killswitch](quality-ops.md#spend-guardrails-alerts-and-killswitch-target). Surplus goes to a reserve, not higher caps.
+- Don't promise automatic funding; payouts and cloud bills are separate. Hard caps stay in [Spend guardrails, alerts and killswitch](quality-ops.md#spend-guardrails-alerts-and-killswitch). Surplus goes to a reserve, not higher caps.
 - **No ads at launch.** Ads later need a separate privacy, CMP, security and UX review.
 
 **Supporters page**
@@ -41,7 +41,7 @@ The chosen support mechanism if fixed costs need help. Never gates a feature.
 
 ---
 
-## Metrics (target)
+## Metrics
 
 | Metric | Definition | Target |
 |---|---|---|
@@ -62,13 +62,13 @@ The chosen support mechanism if fixed costs need help. Never gates a feature.
 
 Guardrails: credential validation failures, decryption errors, rate-limit incidents, support tickets per 100 users.
 
-### Usage analytics service (target)
+### Usage analytics
 
-**PostHog Cloud EU (Frankfurt)**, free plan, for internal product analytics. The event contract is implemented; project, dashboards and alerts are operator setup. Beamling runs no analytics service of its own.
+**PostHog Cloud EU (Frankfurt)**, free plan, for internal product analytics. The event contract is in the code; the project, dashboards and alerts are operator setup. Beamling runs no analytics service of its own.
 
 **Scope**
 
-- Internal only. A personal `/usage` page is P1 and reads the app database, not PostHog.
+- Internal only. A personal usage page (FR-53, planned) reads the app database, not PostHog.
 - Server-side events only: no browser SDK, autocapture, replay, heatmaps, surveys or flags.
 - Best-effort: never blocks, delays or fails a chat. Short timeout, dropped on failure. `ANALYTICS_ENABLED=false` is the kill switch.
 - Local, test and preview send nothing by default.
@@ -97,7 +97,7 @@ Rules:
 **Dashboards and alerts**
 
 - DAU/WAU/MAU, activation, questions/day, Quick vs Deep, provider share, model mix, errors by code, p50/p95 latency, tokens and cost per answer, cost per workspace, D1/D7 retention, event volume.
-- PostHog alerts on activation, error-rate and usage anomalies. Exceptions and uptime: Sentry or Better Stack. Spend: Google Cloud budget alert, Cloud Run instance cap, Neon plan limits. PostHog is not a billing or SLO source.
+- PostHog alerts on activation, error-rate and usage anomalies. Spend: Google Cloud budget alert, Cloud Run instance cap, Neon plan limits. PostHog is not a billing or SLO source.
 - Stay on the free plan or set a **$0 billing limit** so excess events are dropped. Near the free limit, reduce cardinality or sample before upgrading.
 - EU project, 2FA, least-privilege members, no shared logins; quarterly member review.
 
@@ -107,6 +107,6 @@ Rules:
 - No cookies. Any future browser SDK or replay needs consent first.
 - Never send special-category or user content.
 - Account deletion deletes the PostHog person/events for the hashed `distinctId` (derived from the user id; no mapping table).
-- Legal review of DPA, retention and consent basis before public launch.
+- Lawyer review of DPA, retention and legal basis before public launch.
 
 PostHog was chosen because page analytics (Google Analytics, Plausible, Umami) can't answer funnel, retention or cost questions, and Metabase, Grafana or a custom dashboard would need an always-on service.

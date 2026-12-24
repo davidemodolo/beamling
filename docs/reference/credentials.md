@@ -6,7 +6,8 @@ One key per provider. `lib/provider-catalog.ts` holds each provider's name, key 
 
 | Kind | Provider | Validation call |
 |---|---|---|
-| `llm` | `openrouter` | `GET https://openrouter.ai/api/v1/key`, 15 s timeout |
+| `llm` | `openrouter` | `GET https://openrouter.ai/api/v1/key`; free; 15 s timeout |
+| `llm` | `anthropic`, `openai`, `google`, `mistral` | The provider's model list; free ([Provider behavior](providers.md#anthropic-openai-google-gemini-mistral)) |
 | `llm` (also serves search) | `deepseek` | `GET https://api.deepseek.com/user/balance`; free; no balance → `INSUFFICIENT_CREDITS` |
 | `search` | `brave` | `GET https://api.search.brave.com/res/v1/web/search?q=Beamling%20connectivity%20test&count=1` |
 | `search` | `tavily` | `GET https://api.tavily.com/usage`; free; rejects a key at its usage limit |
@@ -17,7 +18,7 @@ One key per provider. `lib/provider-catalog.ts` holds each provider's name, key 
 - `kind` is derived, not sent: `llm` if the provider has models, else `search`. It is stored because the AAD binds it. Unknown fields are ignored.
 - Brave and Exa checks spend one search, so only they accept `validate: false` (others: `INVALID_INPUT`). The key is saved `unverified`, without `last_validated_at`, and works for answers; the UI offers a "Validate the key now" checkbox and a later Validate button.
 - Plan, expiry and budget are accepted only for Brave.
-- A key whose provider left the catalog shows as unsupported and can only be deleted; revalidation returns `INVALID_PROVIDER`.
+- A key whose provider is not in the catalog shows as unsupported and can only be deleted; revalidation returns `INVALID_PROVIDER`.
 
 ## Envelope encryption
 
@@ -76,7 +77,7 @@ AWS/GCP unwrap with the stored `key_id`, so a new `KMS_KEY_NAME`/`KMS_KEY_ID` ap
 | Provider API keys | AES-256-GCM envelope ciphertext; DEK wrapped by the configured KMS |
 | Workspace data key | 32 random bytes, wrapped by the configured KMS |
 | Session token | SHA-256 hash only |
-| Titles, message content, source fields, search trace, reasoning | AES-256-GCM under the account's workspace key |
+| Titles, message content, attachment names, source fields, search trace, reasoning, personal instructions | AES-256-GCM under the account's workspace key |
 | Stored provider error messages | AES-256-GCM; fixed `INTERRUPTED` text is plaintext |
 | Usage counters and costs | Plaintext metadata |
 | Request logs | JSON; no bodies, credentials or SQL parameters |
