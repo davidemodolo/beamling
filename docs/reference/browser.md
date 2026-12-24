@@ -152,7 +152,7 @@ An upside-down light bulb, drawn as flat SVG by `packages/mascot`. It reacts bri
 
 ## Settings and account
 
-Settings is a modal with four keyboard-navigable tabs:
+Settings is a modal with four keyboard-navigable tabs. Its size is the same on every view: the content scrolls between the tabs and the foot. Changing tab, opening a provider and going back play the site's wave inside the modal (`components/ui/panel-wave.ts`), about half a second and none with reduced motion.
 
 | Tab | Behavior |
 |---|---|
@@ -172,7 +172,7 @@ Deleting the account hard-deletes server data and the wrapped workspace key, cle
 - `SiteShell` frames every public page: a "Star us on GitHub" bar with a smaller LinkedIn link (its logo alone on phones), the nav (Features, How it works, Privacy, FAQ), the page, and a dark footer with every public page, the source and the author.
 - **Home** (`hero.tsx`, `field.ts`): the hero and the footer, nothing else. Each block of the canvas is a page on the web. Three scripted examples (`demos.ts`) play when chosen: the bulb jumps to three raised blocks (the sources), then back, and the answer grows with numbered citations, tied to its three sources by dotted lines. Pointing at (or tapping) a source lights its number, and the other way round. On phones the sources stand below the answer, and the bulb searches right under it, in view, before it jumps down to them. The question box wraps: it keeps room for the longest example and grows with the visitor's own question. No live provider call. Every claim in `demos.ts` must be on the page its number points to.
 - A question typed on the home is never sent: "Sign in to ask" carries it to `/search` in the URL fragment, and it waits in the composer ([Address-bar search](#address-bar-search)).
-- **Page change** (`wave.tsx`): one wave of blocks crosses the screen and uncovers the next page. Not with Back or Forward, nor with reduced motion.
+- **Page change** (`wave.tsx`, drawn by `sweep.ts`): one wave of blocks crosses the screen and uncovers the next page. Not with Back or Forward, nor with reduced motion.
 - On the inner pages every point is fully visible and its picture moves from the start. The search filters picture (`filter-row.tsx`) redraws its pages while they rise and sink. It offers papers, discussions and chosen sites; News is left out because it changes nothing with Brave or DeepSeek.
 - `Sea` (`sea.tsx`) is the still version of the field: page headers, sign-in, terms, setup, 404 and the empty chat. Screens where answers are read stay plain.
 

@@ -434,6 +434,43 @@ test("changing page on the site plays one wave and cleans up after itself", asyn
   expect(problems).toEqual([]);
 });
 
+test("settings keep their size on every view, and a wave leads from one to the next", async ({ page }) => {
+  const problems = watchConsole(page);
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await settled(dialog);
+  const size = await box(dialog);
+  const wave = page.locator(".wave-canvas, .wave-ghost");
+  const steps = [
+    dialog.getByRole("tab", { name: "Models" }),
+    dialog.getByRole("button", { name: /^OpenRouter/ }),
+    dialog.getByRole("button", { name: "All providers" }),
+    dialog.getByRole("tab", { name: "Search" }),
+    dialog.getByRole("tab", { name: "Account" }),
+  ];
+  for (const step of steps) {
+    await step.click();
+    await expect(wave).toHaveCount(0);
+    expect(await box(dialog)).toEqual(size);
+  }
+  // It starts at once, a second change replaces it, and closing the settings ends it.
+  const count = () => page.evaluate(() => document.querySelectorAll(".wave-canvas").length);
+  const press = (name: string) => dialog.getByRole("tab", { name }).evaluate((tab: HTMLElement) => tab.click());
+  await press("General");
+  await press("Models");
+  expect(await count()).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(wave).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  await press("Search");
+  expect(await count()).toBe(0);
+  expect(problems).toEqual([]);
+});
+
 test("with reduced motion the site changes page at once and the example is ready", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

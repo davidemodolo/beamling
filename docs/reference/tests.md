@@ -22,7 +22,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 105 | 15 API checks, 43 UI flows, 32 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 106 | 15 API checks, 43 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 

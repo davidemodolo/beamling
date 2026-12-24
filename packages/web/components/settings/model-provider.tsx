@@ -39,7 +39,7 @@ export function ModelProvider({
 }: {
   provider: ProviderInfo & { id: LlmProvider };
   keyed: boolean;
-  onBack: () => void;
+  onBack: (button: Element) => void;
   onToast: (message: string) => void;
 }) {
   const { settings, updateSettings } = useAccount();
@@ -48,12 +48,12 @@ export function ModelProvider({
   const back = useRef<HTMLButtonElement>(null);
   const titleId = `${provider.id}-models-title`;
 
-  useEffect(() => back.current?.focus(), []);
+  useEffect(() => back.current?.focus({ preventScroll: true }), []);
 
   return (
     <section className="settings-stack" aria-labelledby={titleId}>
       <div>
-        <button type="button" className="btn btn-ghost btn-sm provider-back" ref={back} onClick={onBack}>
+        <button type="button" className="btn btn-ghost btn-sm provider-back" ref={back} onClick={(event) => onBack(event.currentTarget)}>
           <Icon name="chevron-down" size={13} /> All providers
         </button>
         <div className="provider-title">

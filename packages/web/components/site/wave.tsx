@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, type ComponentProps, type MouseEvent } from "react";
-import { CREST, FLAT, grid, prepare, seaUnit, water } from "./iso";
+import { seaUnit } from "./iso";
+import { clipTo, sweep } from "./sweep";
 
 /*
  * Page change on the site: one wave of the sea leaves the click, with the old page ahead of it and
@@ -70,7 +71,7 @@ function play() {
   const canvas = document.createElement("canvas");
   if (!head || !live) return ghost.remove();
   window.scrollTo({ top: 0, behavior: "instant" });
-  const [W, H, U] = [window.innerWidth, window.innerHeight, seaUnit()];
+  const [W, H] = [window.innerWidth, window.innerHeight];
   const root = document.documentElement;
   const moving = keep ? [live] : [head, live];
   canvas.className = "site-wave";
@@ -79,44 +80,30 @@ function play() {
   root.classList.add("site-waving");
   root.classList.toggle("site-keeps-top", keep);
 
-  const distance = (x: number, y: number) => Math.hypot(x - ox, (y - oy) * FLAT);
-  const far = Math.max(distance(0, 0), distance(W, 0), distance(0, H), distance(W, H));
   const [gx, gy] = origin ?? heroOrigin() ?? [W / 2, H * 0.62];
-  const view = { U, ox: gx, oy: gy };
-  const cells = grid(view, W + H + Math.abs(gy), (x, y) => x > -U && x < W + U && y > -U && y < H + U * 2).map((c) => ({ ...c, d: distance(c.sx, c.sy) }));
   const boxes = moving.map((el) => {
     const r = el.getBoundingClientRect();
     return { el, x: ox - r.left, y: oy - r.top };
   });
-  let raf = 0;
-  let start = 0;
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    canvas.remove();
-    ghost.remove();
-    for (const el of moving) el.style.clipPath = "";
-    root.classList.remove("site-waving", "site-keeps-top");
-    running = null;
-  };
-  running = stop;
-  const frame = (now: number) => {
-    start ||= now;
-    const front = (now - start) * SPEED;
-    const edge = Math.max(0, front - BAND * 0.48);
-    for (const { el, x, y } of boxes) el.style.clipPath = `ellipse(${edge}px ${edge / FLAT}px at ${x}px ${y}px)`;
-    const ctx = prepare(canvas, W, H);
-    if (ctx)
-      for (const c of cells) {
-        const k = (front - c.d) / BAND;
-        if (k <= 0 || k >= 1) continue;
-        const size = Math.min(1, k / 0.16, (1 - k) / 0.2);
-        const hump = Math.sin(k * Math.PI) ** 2;
-        water(ctx, c, hump * 0.85 - 0.1, now / 1000, { ...view, size: size * (2 - size) * 1.02, depth: -0.7, top: hump > 0.8 ? CREST : undefined });
-      }
-    if (front < far + BAND) raf = requestAnimationFrame(frame);
-    else stop();
-  };
-  frame(performance.now());
+  running = sweep(canvas, {
+    W,
+    H,
+    x: ox,
+    y: oy,
+    view: { U: seaUnit(), ox: gx, oy: gy },
+    speed: SPEED,
+    band: BAND,
+    uncover: (radius) => {
+      for (const { el, x, y } of boxes) el.style.clipPath = clipTo(radius, x, y);
+    },
+    done: () => {
+      canvas.remove();
+      ghost.remove();
+      for (const el of moving) el.style.clipPath = "";
+      root.classList.remove("site-waving", "site-keeps-top");
+      running = null;
+    },
+  });
 }
 
 /** Starts the wave once the new page is in place. Rendered by every site page. */

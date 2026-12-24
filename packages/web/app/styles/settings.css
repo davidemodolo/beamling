@@ -451,8 +451,6 @@
   border-radius: 10px;
   background: var(--surface-2);
   color: var(--text);
-  font-size: 17px;
-  font-weight: 650;
 }
 .provider-grid {
   display: grid;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ProviderLogo } from "@/components/provider-logo";
 import { Icon } from "@/components/ui/icon";
+import { changeWithWave } from "@/components/ui/panel-wave";
 import { isCredentialProvider, type LlmProvider } from "@/lib/contracts";
 import { useModels } from "@/lib/hooks/use-models";
 import { useToast } from "@/lib/hooks/use-toast";
@@ -22,10 +23,12 @@ export function ModelsPanel() {
   const keyed = usableProviders(credentials);
   const opened = LLM_PROVIDERS.find((provider) => provider.id === openId);
 
+  const show = (id: LlmProvider | null, from: Element) => changeWithWave(from.closest(".wave-stage"), from, () => setOpenId(id));
+
   // Back in the list, the keyboard is where it was.
   useEffect(() => {
     if (openId) cameFrom.current = openId;
-    else if (cameFrom.current) cards.current.get(cameFrom.current)?.focus();
+    else if (cameFrom.current) cards.current.get(cameFrom.current)?.focus({ preventScroll: true });
   }, [openId]);
 
   if (opened) {
@@ -35,7 +38,7 @@ export function ModelsPanel() {
           key={opened.id}
           provider={opened}
           keyed={keyed.has(opened.id)}
-          onBack={() => setOpenId(null)}
+          onBack={(from) => show(null, from)}
           onToast={showToast}
         />
         {toast}
@@ -62,7 +65,7 @@ export function ModelsPanel() {
                   if (node) cards.current.set(provider.id, node);
                   else cards.current.delete(provider.id);
                 }}
-                onClick={() => setOpenId(provider.id)}
+                onClick={(event) => show(provider.id, event.currentTarget)}
               >
                 <ProviderLogo provider={provider.id} />
                 <span className="provider-card-text">
