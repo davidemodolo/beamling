@@ -196,6 +196,7 @@ export function Composer({
             keyedProviders={keyedProviders}
             model={model}
             onModelChange={onModelChange}
+            onMoreModels={attach.onChangeModel}
             searchProvider={searchProvider}
             onSearchProviderChange={onSearchProviderChange}
             scope={scope}

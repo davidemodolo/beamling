@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { MODEL_GROUPS } from "@/lib/provider-catalog";
+import { LLM_PROVIDERS, modelInfo, modelProvider, suggestedModels } from "@/lib/provider-catalog";
 import { Icon, type IconName } from "./ui/icon";
 
 export interface PickerOption {
@@ -27,16 +27,25 @@ interface ComposerPickerProps {
   compact?: boolean;
 }
 
-/** Every model by provider, noting the providers without a saved key. */
-export function modelPickerGroups(keyed: ReadonlySet<string>): PickerGroup[] {
-  return MODEL_GROUPS.map((group) => ({
-    label: group.provider.name,
-    options: group.models.map((option) => ({
-      value: option.id,
-      label: option.name,
-      note: keyed.has(option.provider) ? undefined : "no key",
-    })),
-  }));
+/**
+ * The suggested models of every provider with a saved key, plus the selected one. Without any key,
+ * every provider is listed and marked.
+ */
+export function modelPickerGroups(keyed: ReadonlySet<string>, selected: string): PickerGroup[] {
+  const usable = LLM_PROVIDERS.filter((provider) => keyed.has(provider.id));
+  return (usable.length ? usable : LLM_PROVIDERS).map((provider) => {
+    const models = suggestedModels(provider.id);
+    const current = modelProvider(selected) === provider.id ? modelInfo(selected) : undefined;
+    if (current && !models.some((model) => model.id === current.id)) models.unshift(current);
+    return {
+      label: provider.name,
+      options: models.map((model) => ({
+        value: model.id,
+        label: model.name,
+        note: keyed.has(provider.id) ? undefined : "no key",
+      })),
+    };
+  });
 }
 
 /** Closes a menu when the pointer goes down outside it. */

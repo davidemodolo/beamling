@@ -25,6 +25,8 @@ interface AnswerOptionsProps {
   model: string;
   /** Saves the model as the account default: the server reads it from settings. */
   onModelChange: (model: string) => void;
+  /** Opens the full model list in Settings. */
+  onMoreModels: () => void;
   searchProvider: SearchProvider;
   onSearchProviderChange: (provider: SearchProvider) => void;
   /** Where the next answer searches; per question, like the search provider. */
@@ -85,6 +87,7 @@ function OptionsPanel({
   keyedProviders,
   model,
   onModelChange,
+  onMoreModels,
   searchProvider,
   onSearchProviderChange,
   scope,
@@ -119,8 +122,11 @@ function OptionsPanel({
           icon="brain"
           value={model}
           onChange={onModelChange}
-          groups={modelPickerGroups(keyedProviders)}
+          groups={modelPickerGroups(keyedProviders, model)}
         />
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onMoreModels}>
+          More models
+        </button>
       </div>
       <div className="scope-group">
         <div className="scope-legend">Search provider</div>

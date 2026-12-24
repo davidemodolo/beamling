@@ -8,6 +8,7 @@ import { copyText } from "@/lib/clipboard";
 import { answerMarkdown, downloadMarkdown } from "@/lib/export";
 import { imageReferencesAsLinks } from "@/lib/visuals";
 import { useToast } from "@/lib/hooks/use-toast";
+import { useModels } from "@/lib/hooks/use-models";
 import { llmModelName, modelInfo, providerInfo, searchProviderName } from "@/lib/provider-catalog";
 import { FOCUS_LABELS } from "@/lib/search-scope";
 import type { ThreadMessage } from "@/lib/store";
@@ -60,6 +61,7 @@ function AnswerMeta({
   searchFocus?: SearchFocus;
   usage?: Usage;
 }) {
+  useModels();
   const model = selected ? modelInfo(selected) : undefined;
   const provider = model ? providerInfo(model.provider) : undefined;
   const modelTitle = [

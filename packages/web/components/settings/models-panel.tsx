@@ -5,11 +5,11 @@ import { errorMessage } from "@/lib/api";
 import { isCredentialProvider } from "@/lib/contracts";
 import { useToast } from "@/lib/hooks/use-toast";
 import { MODE_HINTS, MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
-import { MODEL_GROUPS, usableProviders } from "@/lib/provider-catalog";
+import { LLM_PROVIDERS, usableProviders } from "@/lib/provider-catalog";
 import { useAccount } from "@/lib/store";
 import { KeysNotice, RetiredKeys } from "./key-notices";
 import { InstructionsCard } from "./instructions-card";
-import { ProviderKey } from "./provider-key";
+import { ModelProviderCard } from "./model-provider-card";
 
 /** The default mode, then each model provider with its key and the models that key runs. */
 export function ModelsPanel() {
@@ -49,38 +49,9 @@ export function ModelsPanel() {
 
       <InstructionsCard onToast={showToast} />
 
-      {MODEL_GROUPS.map(({ provider, models }) => {
-        const usable = keyed.has(provider.id);
-        return (
-          <section className="settings-card" key={provider.id} aria-labelledby={`${provider.id}-models-title`}>
-            <div className="settings-card-head">
-              <div style={{ flex: 1 }}>
-                <h2 id={`${provider.id}-models-title`}>{provider.name}</h2>
-                <p>{models.length === 1 ? "One model" : `${models.length} models`} on one key</p>
-              </div>
-            </div>
-            <div className="settings-card-body tight">
-              <ProviderKey provider={provider} onToast={showToast} />
-              <fieldset className="choice-list" disabled={!usable}>
-                <legend>{usable ? "Model" : "Add a key to use these models"}</legend>
-                {models.map((model) => (
-                  <label className="choice" key={model.id}>
-                    <input
-                      type="radio"
-                      name="llm-model"
-                      value={model.id}
-                      checked={settings.llmModel === model.id}
-                      onChange={() => save({ llmModel: model.id }, `${model.name} is now the default`)}
-                    />
-                    <span>{model.name}</span>
-                  </label>
-                ))}
-              </fieldset>
-              {provider.notice ? <p className="hint provider-notice">{provider.notice}</p> : null}
-            </div>
-          </section>
-        );
-      })}
+      {LLM_PROVIDERS.map((provider) => (
+        <ModelProviderCard key={provider.id} provider={provider} keyed={keyed.has(provider.id)} onToast={showToast} />
+      ))}
 
       <RetiredKeys credentials={credentials.filter((item) => !isCredentialProvider(item.provider))} onToast={showToast} />
       <KeysNotice />

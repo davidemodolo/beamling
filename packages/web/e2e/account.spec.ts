@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { AUTHOR_NAME, AUTHOR_URL, SOURCE_URL } from "../lib/legal";
 import {
   ask,
@@ -10,6 +10,12 @@ import {
   watchConsole,
   openOptions,
 } from "./helpers";
+
+async function expectAccessibleDialog(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  const serious = results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
+  expect(serious.map((violation) => violation.id)).toEqual([]);
+}
 
 test("the free setup connects OpenRouter and Brave, then setup is over", async ({ page }) => {
   const problems = watchConsole(page);
@@ -32,6 +38,7 @@ test("the free setup connects OpenRouter and Brave, then setup is over", async (
     defaultMode: "quick",
     analyticsOptOut: false,
     instructions: "",
+    openRouter: { europe: false, hosts: "any", list: [] },
   });
   expect(state.credentials.find((credential: { provider: string }) => credential.provider === "brave").plan).toBe("free");
 
@@ -222,19 +229,30 @@ test("settings pick a model under its key and a search provider by card", async 
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await expect(dialog.getByRole("tab", { name: "Models" })).toHaveAttribute("aria-selected", "true");
 
-  // OpenRouter is keyed, so its models can be picked; DeepSeek has no key, so its model cannot.
-  await dialog.getByRole("radio", { name: "Claude Haiku 5.5" }).check();
-  await expect(page.getByText("Claude Haiku 5.5 is now the default")).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "DeepSeek V4.1 Flash · direct" })).toBeDisabled();
-  expect((await (await page.request.get("/api/state")).json()).settings.llmModel).toBe("anthropic/claude-haiku-5.5");
+  // OpenRouter is keyed: its suggested models, a search over all of them, and any exact name.
+  const savedModel = async () => (await (await page.request.get("/api/state")).json()).settings.llmModel;
+  const openRouter = dialog.getByRole("region", { name: "OpenRouter" });
+  await expect(openRouter.getByRole("radio", { name: /Nemotron 3.5 Super/ })).toBeChecked();
+  const search = openRouter.getByRole("searchbox", { name: "Search OpenRouter models" });
+  await search.fill("haiku 5.5");
+  await openRouter.locator('input[value="anthropic/claude-haiku-5.5"]').check();
+  await expect(page.getByText(/Haiku 5.5.* is now the default/)).toBeVisible();
+  expect(await savedModel()).toBe("anthropic/claude-haiku-5.5");
+  await search.fill("vendor/brand-new-model");
+  await openRouter.getByRole("radio", { name: /Use “vendor\/brand-new-model”/ }).check();
+  await expect(page.getByText("vendor/brand-new-model is now the default")).toBeVisible();
+  expect(await savedModel()).toBe("vendor/brand-new-model");
+  await search.fill("");
+  await expect(openRouter.getByRole("radio", { name: /vendor\/brand-new-model/ })).toBeChecked();
 
-  // Adding a DeepSeek key unlocks its model here and its search on the Search tab.
+  // DeepSeek has no key yet, so no models. Its key adds them, and its search on the Search tab.
   const deepseek = dialog.getByRole("region", { name: "DeepSeek" });
+  await expect(deepseek.getByRole("radio")).toHaveCount(0);
   await deepseek.getByRole("button", { name: "Add key" }).click();
   await deepseek.getByLabel("DeepSeek API key").fill("test-deepseek-key");
   await deepseek.getByRole("button", { name: "Save key" }).click();
   await expect(page.getByText("DeepSeek key saved")).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "DeepSeek V4.1 Flash · direct" })).toBeEnabled();
+  await expect(deepseek.getByRole("radio").first()).toBeEnabled();
 
   await dialog.getByRole("tab", { name: "Search" }).click();
   await expect(dialog.getByRole("radio", { name: /Brave Search/ })).toBeChecked();
@@ -243,9 +261,30 @@ test("settings pick a model under its key and a search provider by card", async 
   await expect(page.getByText("DeepSeek is now the default")).toBeVisible();
   expect((await (await page.request.get("/api/state")).json()).settings.defaultSearchProvider).toBe("deepseek");
 
-  const results = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
-  const serious = results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
-  expect(serious.map((violation) => violation.id)).toEqual([]);
+  await expectAccessibleDialog(page);
+  expect(problems).toEqual([]);
+});
+
+test("OpenRouter can be kept in Europe and on chosen hosts", async ({ page }) => {
+  const problems = watchConsole(page);
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).first().click();
+  const openRouter = page.getByRole("dialog", { name: "Settings" }).getByRole("region", { name: "OpenRouter" });
+  await openRouter.locator("summary").click();
+  await openRouter.getByRole("checkbox", { name: "Europe only" }).check();
+  await openRouter.getByRole("button", { name: "Only these" }).click();
+  await openRouter.getByRole("button", { name: "Save hosts" }).click();
+  await expect(openRouter.getByRole("alert")).toHaveText("Pick at least one host.");
+  await openRouter.getByRole("searchbox", { name: "Search hosts" }).fill("germany");
+  await expect(openRouter.getByRole("checkbox", { name: /Fixture America/ })).toHaveCount(0);
+  await openRouter.getByRole("checkbox", { name: /Fixture Europe/ }).check();
+  await openRouter.getByRole("button", { name: "Save hosts" }).click();
+  await expect(page.getByText("Hosts saved")).toBeVisible();
+  await expect(openRouter.getByText("Europe, only 1 host")).toBeVisible();
+  expect((await (await page.request.get("/api/state")).json()).settings.openRouter).toEqual({ europe: true, hosts: "only", list: ["fixture-eu"] });
+
+  await expectAccessibleDialog(page);
   expect(problems).toEqual([]);
 });
 

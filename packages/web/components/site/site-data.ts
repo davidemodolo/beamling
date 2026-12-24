@@ -1,8 +1,8 @@
 import { CONVERSATION_RETENTION_DAYS } from "@/lib/legal";
-import { MODEL_GROUPS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
+import { LLM_PROVIDERS, SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import { orList } from "@/lib/utils";
 
-const MODELS = orList(MODEL_GROUPS.map((group) => group.provider.shortName));
+const MODELS = orList(LLM_PROVIDERS.map((provider) => provider.shortName));
 const SEARCHES = orList(SEARCH_PROVIDERS.map((provider) => provider.shortName));
 
 export const MORE_FEATURES = [
@@ -34,7 +34,7 @@ export const FAQ = [
   { q: "Is it free?", a: "Beamling charges nothing. Providers bill you under their own plans." },
   { q: "How is it different from a search engine?", a: "A search engine gives you links to read. Beamling works through them and writes the answer, with numbered sources next to what they support." },
   { q: "Why my own keys?", a: "You choose the providers and deal with them directly. Beamling adds no markup." },
-  { q: "Can I use Claude, GPT or Gemini?", a: `Yes, through OpenRouter. Search runs on ${SEARCHES}.` },
+  { q: "Can I use Claude, GPT or Gemini?", a: `Yes, with a key from OpenRouter or from the provider itself. Search runs on ${SEARCHES}.` },
   { q: "Can answers be wrong?", a: "Yes. They are written by an AI model, so check the sources: that is why they are there." },
   { q: "Where is my data?", a: "In the EU. Chats, instructions and keys are encrypted. What reaches a provider follows its terms." },
 ];

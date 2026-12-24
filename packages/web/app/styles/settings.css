@@ -368,6 +368,62 @@
 .choice:has(input:checked) {
   font-weight: 600;
 }
+.choice small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.choice-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choice-name small {
+  display: block;
+}
+.choice-list .hint {
+  margin: 0;
+  padding: 4px 8px;
+}
+.model-search {
+  padding: 0 8px 6px;
+}
+.host-rules {
+  border-top: 1px solid var(--line);
+}
+.host-rules summary {
+  padding: 14px 18px;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.host-rules-link svg {
+  display: inline;
+}
+.host-rules summary span {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.host-rules-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 18px 18px;
+}
+.host-rules-body .choice {
+  padding-inline: 0;
+}
+.host-rules-body .segmented {
+  width: fit-content;
+}
+.host-list {
+  max-height: 280px;
+  padding: 4px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
 .choice-head {
   flex: 1;
   padding: 0;
