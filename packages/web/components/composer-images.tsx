@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { Icon } from "./ui/icon";
-import type { PreparedFile, PreparedImage } from "@/lib/images";
+import type { DraftFile } from "./chat/use-image-draft";
+import type { PreparedImage } from "@/lib/images";
 
 function Preview({ image, index, onRemove }: { image: PreparedImage; index: number; onRemove: (id: string) => void }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -23,7 +24,7 @@ function Preview({ image, index, onRemove }: { image: PreparedImage; index: numb
   );
 }
 
-/** The images and text files picked for the next question, each removable. */
+/** The images and files picked for the next question, each removable. A file that cannot be sent says why. */
 export function ComposerImages({
   images,
   files,
@@ -31,7 +32,7 @@ export function ComposerImages({
   onRemove,
 }: {
   images: PreparedImage[];
-  files: PreparedFile[];
+  files: DraftFile[];
   adding: boolean;
   onRemove: (id: string) => void;
 }) {
@@ -42,12 +43,26 @@ export function ComposerImages({
         <Preview key={image.id} image={image} index={index} onRemove={onRemove} />
       ))}
       {files.map((file) => (
-        <li key={file.id} className="composer-file">
-          <Icon name="file" size={13} />
-          <span title={file.name}>{file.name}</span>
-          <button type="button" onClick={() => onRemove(file.id)} aria-label={`Remove ${file.name}`}>
-            <Icon name="x" size={11} />
-          </button>
+        <li key={file.id} className="composer-file-slot">
+          {/* Focusable when it failed, so the reason also shows with the keyboard and on touch. */}
+          <span
+            className={`composer-file${file.error ? " composer-file-failed" : ""}`}
+            tabIndex={file.error ? 0 : undefined}
+            role={file.error ? "group" : undefined}
+            aria-label={file.error ? `${file.name}, cannot be sent` : undefined}
+            aria-describedby={file.error ? `why-${file.id}` : undefined}
+          >
+            <Icon name={file.error ? "alert" : "file"} size={13} />
+            <span title={file.error ? undefined : file.name}>{file.name}</span>
+            <button type="button" onClick={() => onRemove(file.id)} aria-label={`Remove ${file.name}`}>
+              <Icon name="x" size={11} />
+            </button>
+          </span>
+          {file.error ? (
+            <span id={`why-${file.id}`} className="composer-file-why" role="alert">
+              {file.error}
+            </span>
+          ) : null}
         </li>
       ))}
       {adding ? (

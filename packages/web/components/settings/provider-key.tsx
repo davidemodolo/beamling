@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { SecretKeyInput } from "@/components/secret-key-input";
 import { Icon } from "@/components/ui/icon";
+import { Reveal } from "@/components/ui/reveal";
 import { errorMessage } from "@/lib/api";
 import { credentialInput, EMPTY_LIMITS, limitsPayload, type CredentialLimitDraft } from "@/lib/credential-form";
 import type { ProviderInfo } from "@/lib/provider-catalog";
@@ -125,7 +126,7 @@ export function ProviderKey({ provider, onToast }: { provider: ProviderInfo; onT
           onLimits={provider.keyLimits ? () => open("limits") : undefined}
           onReplace={form ? undefined : () => open("key")}
         />
-      ) : form !== "key" ? (
+      ) : (
         <div className="key-card">
           <div className="key-main">
             <strong>No key yet</strong>
@@ -135,47 +136,49 @@ export function ProviderKey({ provider, onToast }: { provider: ProviderInfo; onT
               </a>
             </span>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => open("key")}>
-            <Icon name="plus" size={13} /> Add key
-          </button>
+          {form ? null : (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => open("key")}>
+              <Icon name="plus" size={13} /> Add key
+            </button>
+          )}
         </div>
-      ) : null}
+      )}
 
-      {form === "key" ? (
-        <form className="key-form" onSubmit={saveKey}>
-          <label className="label" htmlFor={id}>
-            {provider.name} API key
-          </label>
-          <SecretKeyInput id={id} value={key} onChange={setKey} placeholder={provider.placeholder} invalid={!!error} />
-          {provider.keyLimits ? <KeyLimitFields id={id} provider={provider} value={limits} onChange={setLimits} /> : null}
-          {provider.freeValidation ? null : <ValidateNowField id={id} checked={validateNow} onChange={setValidateNow} />}
-          {errorLine}
-          <div className="key-form-actions">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={pending || !key.trim()}>
-              {pending ? <Icon name="loader" size={13} className="spin" /> : <Icon name="check" size={13} />}
-              {pending ? (provider.freeValidation || validateNow ? "Validating…" : "Saving…") : "Save key"}
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {form === "limits" ? (
-        <form className="key-form" onSubmit={saveLimits}>
-          <KeyLimitFields id={`${provider.id}-limits`} provider={provider} value={limits} onChange={setLimits} />
-          {errorLine}
-          <div className="key-form-actions">
-            <button type="submit" className="btn btn-primary btn-sm">
-              Save limits
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : null}
+      <Reveal>
+        {form === "key" ? (
+          <form className="key-form" onSubmit={saveKey}>
+            <label className="label" htmlFor={id}>
+              {provider.name} API key
+            </label>
+            <SecretKeyInput id={id} value={key} onChange={setKey} placeholder={provider.placeholder} invalid={!!error} />
+            {provider.keyLimits ? <KeyLimitFields id={id} provider={provider} value={limits} onChange={setLimits} /> : null}
+            {provider.freeValidation ? null : <ValidateNowField id={id} checked={validateNow} onChange={setValidateNow} />}
+            {errorLine}
+            <div className="key-form-actions">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={pending || !key.trim()}>
+                {pending ? <Icon name="loader" size={13} className="spin" /> : <Icon name="check" size={13} />}
+                {pending ? (provider.freeValidation || validateNow ? "Validating…" : "Saving…") : "Save key"}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : form === "limits" ? (
+          <form className="key-form" onSubmit={saveLimits}>
+            <KeyLimitFields id={`${provider.id}-limits`} provider={provider} value={limits} onChange={setLimits} />
+            {errorLine}
+            <div className="key-form-actions">
+              <button type="submit" className="btn btn-primary btn-sm">
+                Save limits
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={close}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </Reveal>
     </div>
   );
 }

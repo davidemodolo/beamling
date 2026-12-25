@@ -31,7 +31,7 @@ Most hosted answer engines pick the model, the search index and the price for yo
 <tr><td><b>Three depths</b></td><td>Quick runs one search. Deep plans several and writes a report. Deeper keeps searching, up to 60 times, and opens full pages.</td></tr>
 <tr><td><b>Sources first</b></td><td>Every number in the answer opens its source. No reliable source, no answer.</td></tr>
 <tr><td><b>Your scope</b></td><td>Limit a question to papers, discussions or news, to a time window, or to the sites you name.</td></tr>
-<tr><td><b>Links and files</b></td><td>Paste links to have them read. Attach images and text files: they stay in your browser, not on the server.</td></tr>
+<tr><td><b>Links and files</b></td><td>Paste links to have them read. Attach images, PDFs and text files: they are never stored on the server.</td></tr>
 <tr><td><b>More than text</b></td><td>Charts, diagrams and documents to copy, download or print.</td></tr>
 <tr><td><b>Private by design</b></td><td>Keys and chats are encrypted at rest. No ads, no analytics cookies. Export or delete everything at any time.</td></tr>
 </table>

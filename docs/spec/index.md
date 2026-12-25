@@ -47,6 +47,6 @@ Everything in this specification is implemented except:
 | Usage | Personal usage page (FR-53), provider health page (FR-42) |
 | Public site | Key-safety page (FR-76), `/support` and `/supporters` (FR-58, FR-59), links to docs and support in the footer |
 | Legal | Review by a lawyer; a consent platform if a non-essential script is ever added |
-| Files and sharing | PDF upload, share links, public API |
+| Files and sharing | Scanned and long PDFs, share links, public API |
 | Quality | 100-question evaluation set, load tests, parity-stack smoke test in CI, preview deploys |
 | Operations | Error tracking and external uptime alerts, PostHog project and dashboards, weekly database dumps, metric-driven killswitch |

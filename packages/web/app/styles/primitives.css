@@ -124,3 +124,30 @@
   font-family: var(--font-code);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- content that slides open and closed (Reveal) ---------- */
+
+.reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: reveal 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-closing] {
+  animation: reveal-close 0.18s ease-in forwards;
+}
+.reveal > div {
+  min-height: 0;
+  overflow: hidden;
+}
+@keyframes reveal {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@keyframes reveal-close {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}

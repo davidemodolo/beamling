@@ -82,7 +82,7 @@ Provider keys, key ciphertext and session tokens are never included.
 | Login start | `LOGINS_PER_IP_PER_HOUR` per hashed IP, default 60/hour |
 | OIDC callback | `AUTH_CALLBACKS_PER_IP_PER_HOUR` per hashed IP, default 120/hour |
 | New accounts | `NEW_ACCOUNTS_PER_HOUR` per deployment, default 200/hour; `SIGNUPS_PER_IP_PER_HOUR` per hashed IP, default 10/hour |
-| Request body | 64 KB; `/api/chat` with images and text files up to about 17.3 MB ([Images](answer-pipeline.md#images)) |
+| Request body | 64 KB; `/api/chat` with images and files up to about 17.3 MB ([Images](answer-pipeline.md#images)) |
 | Question | 4,000 characters after control-character cleanup |
 | Global active streams | `MAX_CONCURRENT_CHATS`, default 50; at most half (at least 1) in Deeper |
 | Active streams per account | `MAX_CONCURRENT_CHATS_PER_USER`, default 2 |

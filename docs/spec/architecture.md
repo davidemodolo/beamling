@@ -15,7 +15,7 @@ One Next.js app holds the interface, the API and the answer pipeline. No separat
 | Auth | Google OIDC + Drizzle sessions | Google only; opaque cookie token, hashed. No passwords or guests |
 | Email | Google identity email | For display and legal contact. No Beamling email except the optional SMTP shutdown notice |
 | Payments | None at launch | Only if monetization starts |
-| Object storage | None | Exports built on demand; images and text files are sent per question, bytes never stored |
+| Object storage | None | Exports built on demand; images and the text of files are sent per question, bytes never stored |
 | Cryptography | AES-256-GCM envelopes, KMS-wrapped keys | GCP/AWS/env adapters, per-account content keys. Production: GCP Cloud KMS |
 | LLM | OpenRouter, Anthropic, OpenAI, Google Gemini, Mistral and DeepSeek, streaming | One AI SDK model layer behind a provider registry |
 | Search | Brave, Tavily, Exa or DeepSeek | One provider per answer; snippets, plus pages read from allowed links |

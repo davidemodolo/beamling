@@ -43,7 +43,7 @@ const scope = z.object({
 const images = (max: number, message: string) => z.array(imageUpload).max(max, message).optional();
 const files = (max: number, message: string) => z.array(fileUpload).max(max, message).optional();
 
-// Images and text files make the body larger than other routes allow; this is the most a valid
+// Images and files make the body larger than other routes allow; this is the most a valid
 // request can carry (each image's base64 plus room for its id and type, and each file's text).
 const CHAT_BODY_BYTES =
   MAX_BODY_BYTES +
@@ -60,7 +60,7 @@ const schema = z
     question: question.optional(),
     attachments: images(MAX_IMAGES_PER_QUESTION, `Attach at most ${MAX_IMAGES_PER_QUESTION} images.`),
     context: images(MAX_CONTEXT_IMAGES, "Too many earlier images."),
-    files: files(MAX_FILES_PER_QUESTION, `Attach at most ${MAX_FILES_PER_QUESTION} text files.`),
+    files: files(MAX_FILES_PER_QUESTION, `Attach at most ${MAX_FILES_PER_QUESTION} files.`),
     contextFiles: files(MAX_CONTEXT_FILES, "Too many earlier files."),
     retryOf: z.string().uuid().optional(),
     llmModel: z.string().refine(isModelId, "Unknown model.").optional(),

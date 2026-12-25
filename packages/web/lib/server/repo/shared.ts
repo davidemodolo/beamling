@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { isImageMediaType, isTextFileName, MAX_FILE_NAME_CHARS, type Attachment } from "../../attachments";
+import { isImageMediaType, isFileName, MAX_FILE_NAME_CHARS, type Attachment } from "../../attachments";
 import { DEFAULT_SETTINGS } from "../../data";
 import { DEFAULT_ROUTING, isSearchFocus, isSearchProvider } from "../../contracts";
 import { DEFAULT_SEARCH_PROVIDER } from "../../provider-catalog";
@@ -155,7 +155,7 @@ export async function readAttachments(userId: string, row: MessageRow): Promise<
       if (item.kind === "image" && typeof item.mediaType === "string" && isImageMediaType(item.mediaType)) {
         return [{ id: item.id, kind: "image", mediaType: item.mediaType }];
       }
-      if (item.kind === "text" && typeof item.name === "string" && isTextFileName(item.name)) {
+      if (item.kind === "text" && typeof item.name === "string" && isFileName(item.name)) {
         return [{ id: item.id, kind: "text", name: item.name.slice(-MAX_FILE_NAME_CHARS) }];
       }
       return [];

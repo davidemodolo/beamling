@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   IMAGE_MEDIA_TYPES,
-  isTextFileName,
+  isFileName,
   MAX_FILE_BYTES,
   MAX_FILE_NAME_CHARS,
   MAX_IMAGE_BYTES,
@@ -32,13 +32,13 @@ export const imageUpload: z.ZodType<ImageUpload> = z
 /** Upper bound of one file's share of a request body: its text, with room for JSON escaping. */
 export const MAX_FILE_BODY_BYTES = MAX_FILE_BYTES * 2;
 
-/** A text file in a chat request: a .md or .txt name and at most MAX_FILE_BYTES characters of text. */
+/** A file in a chat request: a .md, .txt or .pdf name and at most MAX_FILE_BYTES characters of text. */
 export const fileUpload: z.ZodType<FileUpload> = z.object({
   id: z.string().uuid(),
   name: z
     .string()
     .transform((name) => cleanText(name).replace(/[\\/\n\r"<>]/g, "_").trim().slice(-MAX_FILE_NAME_CHARS))
-    .refine(isTextFileName, "Attach a .md or .txt file."),
+    .refine(isFileName, "Attach a .md, .txt or .pdf file."),
   text: z
     .string()
     .max(MAX_FILE_BYTES, "An attached file is too large.")

@@ -25,7 +25,7 @@ An answer engine that runs on your own model and search keys. It searches the we
 
 - Quick, Deep and Deeper modes, from one search to an agentic loop of up to 60
 - Search scope per question: focus, time window, up to 5 sites
-- Links in the question are read; images and text files can be attached and are never stored on the server
+- Links in the question are read; images, PDFs and text files can be attached and are never stored on the server
 - Personal instructions for language, tone and format
 
 **Answers**

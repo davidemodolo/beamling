@@ -7,7 +7,7 @@
 | **Private alpha** (current) | Invited users run real questions in every mode without a key leak | The 100-question evaluation, a run with real keys on the beta providers |
 | **Public launch** | Anyone can sign in, service levels hold for a week | Legal review, key-safety page (FR-76), error tracking and alerts, opening sign-ups |
 | **Support** (optional) | Voluntary donations | `/support`, `/supporters`, footer link |
-| **v1** | Research that outlives the chat | PDF upload, share links, public API |
+| **v1** | Research that outlives the chat | Scanned and long PDFs, share links, public API |
 
 ## Open questions
 
