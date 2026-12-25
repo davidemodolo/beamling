@@ -17,7 +17,7 @@ const entry = (id: string, family: string, release_date: string, more: object = 
   [id]: { id, name: id, family, release_date, tool_call: true, modalities: { input: ["text"], output: ["text"] }, ...more },
 });
 
-test("a family suggests its newest stable release, never a variant", () => {
+test("a family suggests its newest stable releases, never a variant", () => {
   const source: SourceProviders = {
     anthropic: {
       models: {
@@ -30,12 +30,22 @@ test("a family suggests its newest stable release, never a variant", () => {
       },
     },
     google: {
-      models: { ...entry("gemini-3.8-flash", "gemini-flash", "2026-09-02"), ...entry("gemini-flash-latest", "gemini-flash", "2026-09-02") },
+      models: {
+        ...entry("gemini-flash-latest", "gemini-flash", "2026-12-20"),
+        ...Object.assign({}, ...["argon", "carbon", "hydrogen", "neon", "helium"].map((name, month) => entry(`gemini-4-${name}`, "gemini", `2026-0${month + 1}-01`))),
+      },
+    },
+    mistral: {
+      models: { ...entry("mistral-small-4", "mistral-small", "2026-09-02"), ...entry("mistral-small-latest", "mistral-small", "2026-09-02") },
     },
   };
   const models = modelsFrom(source);
   const suggested = models.filter((model) => model.suggested).map((model) => model.id);
-  assert.deepEqual(suggested, ["anthropic:claude-sonnet-5-6", "google:gemini-flash-latest"]);
+  assert.deepEqual(suggested, [
+    "anthropic:claude-sonnet-5-6",
+    ...["helium", "neon", "hydrogen", "carbon"].map((name) => `google:gemini-4-${name}`),
+    "mistral:mistral-small-latest",
+  ]);
   const ids = models.map((model) => model.id);
   assert.ok(ids.includes("anthropic:claude-sonnet-6"), "a beta can still be found");
   assert.ok(!ids.includes("anthropic:claude-sonnet-4") && !ids.includes("anthropic:claude-voice"));

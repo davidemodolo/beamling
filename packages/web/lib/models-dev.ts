@@ -21,10 +21,10 @@ interface SourceModel {
 export type SourceProviders = Record<string, { models?: Record<string, SourceModel> } | undefined>;
 
 /**
- * What is suggested before a search. A model family resolves to its newest release, and OpenRouter's
- * `~…-latest` ids follow new releases by themselves, so neither list goes stale.
+ * What is suggested before a search. A model family resolves to its newest release, or to its newest
+ * few when each has a name of its own, and OpenRouter's `~…-latest` ids follow new releases.
  */
-const SUGGESTED: Record<LlmProvider, { families: string[] } | { ids: string[] }> = {
+const SUGGESTED: Record<LlmProvider, { families: string[] } | { ids: string[] } | { family: string; newest: number }> = {
   openrouter: {
     ids: [
       "nvidia/nemotron-3.5-super-vl:free",
@@ -32,7 +32,7 @@ const SUGGESTED: Record<LlmProvider, { families: string[] } | { ids: string[] }>
       "~deepseek/deepseek-flash-latest",
       "~openai/gpt-luna-latest",
       "~anthropic/claude-haiku-latest",
-      "~google/gemini-flash-latest",
+      "~google/gemini-helium-latest",
       "~z-ai/glm-latest",
       "~openai/gpt-sol-latest",
       "~anthropic/claude-sonnet-latest",
@@ -40,7 +40,7 @@ const SUGGESTED: Record<LlmProvider, { families: string[] } | { ids: string[] }>
   },
   anthropic: { families: ["claude-haiku", "claude-sonnet", "claude-opus"] },
   openai: { families: ["gpt-luna", "gpt-terra", "gpt-sol"] },
-  google: { families: ["gemini-flash-lite", "gemini-flash", "gemini"] },
+  google: { family: "gemini", newest: 4 },
   mistral: { families: ["mistral-small", "mistral-large"] },
   deepseek: { families: ["deepseek-flash", "deepseek-pro"] },
 };
@@ -48,20 +48,21 @@ const SUGGESTED: Record<LlmProvider, { families: string[] } | { ids: string[] }>
 const usable = (model: SourceModel): model is SourceModel & { id: string } =>
   Boolean(model.id && model.tool_call && model.modalities?.output?.includes("text") && model.status !== "deprecated");
 
-/** The newest stable model of a family. On a tie the provider's own "latest" id wins: it follows new releases. */
-function newest(models: (SourceModel & { id: string })[], family: string): string | undefined {
+/** The stable models of a family, newest first. On a tie the provider's own "latest" id wins: it follows new releases. */
+function newest(models: (SourceModel & { id: string })[], family: string): string[] {
   const stable = models.filter((model) => model.family === family && !model.status);
   // Another model's id plus a word or a date is a variant (-healthcare, -20251001); plus a number, a newer version.
   const isVariant = (id: string, base: string) => id.startsWith(`${base}-`) && /^(?:[a-z]|\d{6})/.test(id.slice(base.length + 1));
   const main = stable.filter((model) => !stable.some((other) => isVariant(model.id, other.id)));
   const latest = (id: string) => Number(id.endsWith("-latest"));
-  return main.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? "") || latest(b.id) - latest(a.id))[0]?.id;
+  return main.sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? "") || latest(b.id) - latest(a.id)).map((model) => model.id);
 }
 
 function modelList(provider: LlmProvider, source: SourceProviders): ModelInfo[] {
   const models = Object.values(source[provider]?.models ?? {}).filter(usable);
   const rule = SUGGESTED[provider];
-  const suggested = "ids" in rule ? rule.ids : rule.families.map((family) => newest(models, family));
+  const suggested =
+    "ids" in rule ? rule.ids : "family" in rule ? newest(models, rule.family).slice(0, rule.newest) : rule.families.flatMap((family) => newest(models, family).slice(0, 1));
   const rank = (id: string) => (suggested.includes(id) ? suggested.indexOf(id) : suggested.length);
   return models
     .sort((a, b) => rank(a.id) - rank(b.id) || (b.release_date ?? "").localeCompare(a.release_date ?? "") || a.id.localeCompare(b.id))

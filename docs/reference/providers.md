@@ -11,7 +11,7 @@ Models are data, not code: the list comes from [models.dev](https://models.dev) 
 - Build: `pnpm models:generate` (`scripts/models.mjs`, part of `web:prepare`) writes `packages/web/lib/generated/models.json` from the pinned `@opencode-ai/models` snapshot. Not committed. It fails if a provider has no suggested model.
 - Running server: `currentModels()` (`lib/server/models.ts`) fetches `https://models.dev/api.json` at most every 6 hours, only when the list is asked for, and keeps the previous list on failure (next try after 10 minutes). The browser never waits more than 1.5 seconds for it. Off with fixture providers. No user data is sent.
 - `lib/models-dev.ts` keeps models that write text and call tools, without deprecated ones. Each has a name, vision flag, list price and whether it accepts a temperature.
-- Suggested models are a family's newest stable release (direct providers) or OpenRouter's `~…-latest` aliases, so new releases need no code change.
+- Suggested models are a family's newest stable release (direct providers; for Gemini the newest four, since each has a name of its own) or OpenRouter's `~…-latest` aliases, so new releases need no code change.
 - Ids: `provider:model`, or a bare `vendor/model` for OpenRouter. Any well-formed id is accepted, listed or not; an unlisted one is assumed not to read images and has no price.
 
 A model adapter (`LlmAdapter` in `providers/llm.ts`) supplies only:
