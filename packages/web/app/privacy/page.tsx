@@ -67,7 +67,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Content:</strong> conversations, messages, retrieved sources and your personal instructions, encrypted at rest with a key specific to
-            your workspace. Images and text files you attach are not stored on the server, only the fact that a message had them (and a
+            your workspace. Images and files you attach are not stored on the server, only the fact that a message had them (and a
             file&apos;s name). They stay in your browser for 7 days, or until you delete the chat or sign out, so follow-up questions can
             use them. Used to provide the answer service. Legal basis: contract.
           </li>
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
         <p>
           When you ask a question, the model provider you chose, OpenRouter, Anthropic, OpenAI, Google,
           Mistral or DeepSeek, receives your key, the question, the
-          latest messages of the chat, your personal instructions, any images and text files you attach, and the text found on
+          latest messages of the chat, your personal instructions, any images and the text of any files you attach, and the text found on
           the web. OpenRouter may route the request to an upstream model provider. The search provider, Brave, Tavily, Exa or
           DeepSeek, receives your key and the search queries, which are written from your question and the chat. Checking a key,
           and opening your model settings with an OpenRouter key saved, also contacts its provider. These requests run under your own account with those providers, at

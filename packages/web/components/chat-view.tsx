@@ -196,7 +196,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
     const question = collapseWhitespace(asked?.question ?? input);
     const askedMode = asked?.mode ?? mode;
     const { images, files } = imageDraft;
-    if ((!question && !images.length && !files.length) || imageDraft.adding || live || followStored || creatingRef.current) return;
+    if ((!question && !images.length && !files.length) || imageDraft.adding || files.some((file) => file.error) || live || followStored || creatingRef.current) return;
     if (setupMissing) {
       askForKey();
       return;

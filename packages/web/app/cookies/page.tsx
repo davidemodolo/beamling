@@ -44,7 +44,7 @@ export default function CookiesPage() {
 
       <h2>Other browser storage</h2>
       <p>
-        Your browser keeps the images and text files you attach for 7 days, or until you delete the chat or sign out. It
+        Your browser keeps the images you attach and the text of your files for 7 days, or until you delete the chat or sign out. It
         also holds a question you typed before signing in, until you send it or close the tab, and a copy of the page
         shown when you are offline. This is needed for features you ask for and is not used to track you.
       </p>

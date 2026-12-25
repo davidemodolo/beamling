@@ -28,7 +28,7 @@ Source pictures are fetched by source id under narrower rules: `https` on port 4
 - Pin the resolved IP (no DNS rebinding).
 - Max three redirects, each re-validated.
 - 10 s timeout, 5 MB cap.
-- Only HTML and plain text. PDF is planned.
+- Only HTML and plain text.
 - Never forward user credentials, cookies or headers.
 
 ## Prompt injection policy

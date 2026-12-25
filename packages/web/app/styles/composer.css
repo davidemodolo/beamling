@@ -333,6 +333,7 @@
   cursor: not-allowed;
 }
 .composer-images {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -386,7 +387,40 @@
 }
 .composer-file {
   position: relative;
+}
+.composer-file-slot {
   align-self: center;
+}
+.composer-file-failed {
+  border-color: color-mix(in oklab, var(--error) 55%, transparent);
+  color: var(--error);
+}
+.composer-file.composer-file-failed button {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--surface);
+}
+/* Read out at once; seen above the attachments when the file is hovered, focused or tapped. */
+.composer-file-why {
+  position: absolute;
+  z-index: 5;
+  left: 14px;
+  bottom: calc(100% - 6px);
+  width: max-content;
+  max-width: min(360px, calc(100% - 28px));
+  padding: 8px 12px;
+  border: 1px solid color-mix(in oklab, var(--error) 55%, transparent);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.composer-file:is(:hover, :focus, :focus-within) + .composer-file-why {
+  opacity: 1;
 }
 .composer-file > span,
 .message-file > span:not(.sr-only) {

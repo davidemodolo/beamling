@@ -23,8 +23,7 @@ What Beamling does, and what it does not do yet. The full list of missing work i
 | Analytics | Server-side PostHog Cloud EU events and usage dashboards; metadata only | P0 | Done; dashboards are operator setup |
 | Errors | Invalid key, insufficient credits, rate limit, provider outage, no sources | P0 | Done |
 | Account | Delete account and data; sign out | P0 | Done |
-| Attachments | Images and `.md`/`.txt` files per question; bytes never stored on the server | P0 | Done |
-| Files | PDF upload and Q&A over the document | P2 | Planned |
+| Attachments | Images and `.md`, `.txt` or PDF files per question; bytes never stored on the server | P0 | Done |
 | Teams | Shared workspaces and roles | P3 | Planned |
 | API | Public API for programmatic queries | P3 | Planned |
 

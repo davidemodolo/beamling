@@ -39,6 +39,7 @@
     "next": "16.5.3",
     "nodemailer": "10.6.8",
     "openid-client": "6.9.1",
+    "pdfjs-dist": "6.5.438",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

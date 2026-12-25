@@ -53,7 +53,7 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Retrieval | Per-answer provider, freshness filter, Brave per-key spacing, 429 retry |
 | Search scope | Per question: focus (Web, Academic, Discussions, News with Tavily or Exa), time window, up to 5 sites; only the focus is stored |
 | Page reading | Links in the question and, in Deeper, source pages, under SSRF rules; text never stored |
-| Attachments | Up to 4 images and 3 `.md`/`.txt` files per question, kept in the browser for 7 days, never stored on the server |
+| Attachments | Up to 4 images and 3 `.md`, `.txt` or PDF files per question, kept in the browser for 7 days, never stored on the server |
 | Answer pictures | Source pictures served through `/api/sources/:id/image`, at most 2 per answer |
 | Sources | URL validation, snippet required, canonical dedupe, site diversity, stable numbering |
 | Citations | Streamed `[n]` parsing, sanitization, click-to-source, uncited warning |

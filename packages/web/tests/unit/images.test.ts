@@ -49,12 +49,13 @@ test("every catalog model declares whether it reads images; unknown ids follow t
   assert.equal(modelReadsImages("vendor/unlisted"), false);
 });
 
-test("a text file upload needs a .md or .txt name and non-empty text within the size limit", async () => {
+test("a file upload needs a .md, .txt or .pdf name and non-empty text within the size limit", async () => {
   const { fileUpload } = await import("../../lib/server/image-upload");
   const { MAX_FILE_BYTES } = await import("../../lib/attachments");
   const parse = (name: string, text: string) => fileUpload.safeParse({ id: ID, name, text });
   assert.equal(parse("notes.md", "# Notes").success, true);
   assert.equal(parse("NOTES.TXT", "hello").success, true);
+  assert.equal(parse("report.pdf", "# Text read on the device").success, true);
   assert.equal(parse("script.js", "alert(1)").success, false);
   assert.equal(parse("empty.txt", " \n ").success, false);
   assert.equal(parse("big.txt", "a".repeat(MAX_FILE_BYTES + 1)).success, false);

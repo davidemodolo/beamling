@@ -1,6 +1,6 @@
 "use client";
 
-import { IMAGE_MAX_EDGE, isTextFileName, MAX_FILE_BYTES, MAX_FILE_NAME_CHARS, MAX_IMAGE_BYTES, type ImageMediaType } from "./attachments";
+import { IMAGE_MAX_EDGE, isPdfName, isTextFileName, MAX_FILE_BYTES, MAX_IMAGE_BYTES, type ImageMediaType } from "./attachments";
 
 /** A picked image after resizing, ready to show, keep on the device and send. */
 export interface PreparedImage {
@@ -9,30 +9,39 @@ export interface PreparedImage {
   mediaType: ImageMediaType;
 }
 
-/** A picked text file, read on the device, ready to show, keep and send. */
+/** A picked file, read as text on the device, ready to show, keep and send. */
 export interface PreparedFile {
   id: string;
   name: string;
   text: string;
 }
 
-export class ImageError extends Error {}
+export class FileError extends Error {}
 
-export const isTextFile = (file: File): boolean =>
-  isTextFileName(file.name) && (!file.type || file.type.startsWith("text/"));
+const isTextFile = (file: File): boolean => isTextFileName(file.name) && (!file.type || file.type.startsWith("text/"));
+
+/** A file that can be read as text on the device. */
+export const isReadable = (file: File): boolean => isTextFile(file) || isPdfName(file.name);
 
 /** Reads a .md or .txt file as UTF-8. Empty, oversized and binary files are refused. */
-export async function prepareTextFile(file: File): Promise<PreparedFile> {
-  if (file.size > MAX_FILE_BYTES) throw new ImageError(`Text files are limited to ${MAX_FILE_BYTES / 1000} KB.`);
+async function readTextFile(file: File): Promise<string> {
+  if (file.size > MAX_FILE_BYTES) throw new FileError(`Text files are limited to ${MAX_FILE_BYTES / 1000} KB.`);
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
   } catch {
-    throw new ImageError("This file is not plain text.");
+    throw new FileError("This file is not plain text.");
   }
-  if (text.includes("\u0000")) throw new ImageError("This file is not plain text.");
-  if (!text.trim()) throw new ImageError("This file is empty.");
-  return { id: crypto.randomUUID(), name: file.name.slice(-MAX_FILE_NAME_CHARS), text };
+  if (text.includes("\u0000")) throw new FileError("This file is not plain text.");
+  if (!text.trim()) throw new FileError("This file is empty.");
+  return text;
+}
+
+/** The file's text: a PDF becomes Markdown. */
+export async function readFile(file: File): Promise<string> {
+  if (!isPdfName(file.name)) return readTextFile(file);
+  const { pdfToMarkdown } = await import("./pdf");
+  return pdfToMarkdown(file);
 }
 
 // Smaller and smaller until the image fits MAX_IMAGE_BYTES.
@@ -57,7 +66,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new ImageError("This image could not be read. Try a JPEG, PNG or WebP.");
+    throw new FileError("This image could not be read. Try a JPEG, PNG or WebP.");
   }
   try {
     for (const { edge, quality } of ATTEMPTS) {
@@ -83,7 +92,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   } finally {
     bitmap.close();
   }
-  throw new ImageError("This image is too large to attach.");
+  throw new FileError("This image is too large to attach.");
 }
 
 /** Base64 of a blob, without the data URL prefix. */

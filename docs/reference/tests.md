@@ -16,7 +16,8 @@
 | `packages/web/tests/integration/conversations.test.ts` | 7 | Pinned ordering, mode and pin changes are not activity, pagination, 100-conversation cap, 60-day expiry, per-chat and storage caps, per-chat sizes |
 | `packages/web/tests/integration/isolation.test.ts` | 5 | Row-level security: nothing outside an account scope, no cross-account reads or writes, no nested foreign scope; one workspace-key load per scope, key kept after a rollback |
 | `packages/web/tests/integration/accounts.test.ts` | 14 | Sessions, account cleanup, export, personal instructions, analytics opt-out and erasure, sign-up cap, rate limits, Brave spacing, keys, shutdown |
-| `packages/web/tests/unit/images.test.ts` | 7 | Image type and signature checks, image markers in prompts, single entity decoding, model vision flags, text file validation, `<file>` blocks and their budget, address-bar fragment and auto-send rule |
+| `packages/web/tests/unit/images.test.ts` | 7 | Image type and signature checks, image markers in prompts, single entity decoding, model vision flags, file validation, `<file>` blocks and their budget, address-bar fragment and auto-send rule |
+| `packages/web/tests/unit/pdf-markdown.test.ts` | 5 | PDF text to Markdown: headings, paragraphs, lists, cells, columns, links drawn late, running headers, pages without text |
 | `packages/web/tests/unit/visuals.test.ts` | 5 | Fence language, chart validation and limits, pie, stack, horizontal and scatter rules, document markers and file names |
 | `packages/web/tests/unit/scope.test.ts` | 8 | Site validation, `site:`/`domain:` tokens, scope label, News per provider, scope line in prompts, per-provider site, focus and length rules |
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
@@ -66,6 +67,7 @@ UI:
 - Sidebar pinning (showing a row's actions does not change its height) and title search; older conversations load on demand; several chats are selected and deleted in one request, in a dialog centred in the window.
 - Images: only the image id and type are stored; a follow-up re-sends the image from the browser; after 7 days, or in another browser, a placeholder shows and the model does not get it; an image-only question is titled "Image question" and deleting it clears the device copy.
 - Text files: a binary file is refused; only the file id and name are stored; the model gets the text, also with a follow-up.
+- PDFs: only the text read on the device is sent; one that is too long, a scan, damaged or without room beside the others is marked, says why on hover and holds the question back.
 - Personal instructions are saved, kept after a reload and cleared.
 - Search filters (radio chips and sites) filter the next answer and the answer's **N sources** button hides and shows its sources; a scope with no sources offers **Search the whole web**.
 - **Retry with another model** replaces the answer without changing the default model.

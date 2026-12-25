@@ -18,18 +18,20 @@ export const IMAGE_MAX_EDGE = 1568;
 /** How long the browser keeps an image or a text file; after that the model can no longer see it. */
 export const IMAGE_RETENTION_DAYS = 7;
 
-/** Text files (.md, .txt) on one question. */
+/** Files (.md, .txt, .pdf) on one question. A PDF is turned into text on the device. */
 export const MAX_FILES_PER_QUESTION = 3;
-/** Earlier text files re-sent with one request, newest first. */
+/** Earlier files re-sent with one request, newest first. */
 export const MAX_CONTEXT_FILES = 3;
-/** Size of one text file, in bytes on the device and in characters on the server. */
+/** Size of one .md or .txt file in bytes on the device, and of any file's text in characters on the server. */
 export const MAX_FILE_BYTES = 100_000;
+/** Size of one PDF on the device; only its text is sent. */
+export const MAX_PDF_BYTES = 30_000_000;
 /** Characters of file text one prompt reads, over all files; the rest is cut with a note. */
 export const MAX_FILE_PROMPT_CHARS = 60_000;
 export const MAX_FILE_NAME_CHARS = 120;
 export const TEXT_FILE_EXTENSIONS = [".md", ".txt"] as const;
-/** What the file picker offers: images and text files. */
-export const ATTACH_ACCEPT = `image/*,${TEXT_FILE_EXTENSIONS.join(",")},text/plain,text/markdown`;
+/** What the file picker offers: images, text files and PDFs. */
+export const ATTACH_ACCEPT = `image/*,${TEXT_FILE_EXTENSIONS.join(",")},.pdf,text/plain,text/markdown,application/pdf`;
 
 /** A stored image reference on a question: id and type, never the bytes. */
 export interface ImageAttachment {
@@ -50,7 +52,7 @@ export type Attachment = ImageAttachment | FileAttachment;
 export const isImage = (item: Attachment): item is ImageAttachment => item.kind === "image";
 export const isFile = (item: Attachment): item is FileAttachment => item.kind === "text";
 
-/** A text file sent with a chat request. */
+/** A file's text sent with a chat request. */
 export interface FileUpload {
   id: string;
   name: string;
@@ -59,6 +61,11 @@ export interface FileUpload {
 
 export const isTextFileName = (name: string): boolean =>
   TEXT_FILE_EXTENSIONS.some((extension) => name.toLowerCase().endsWith(extension));
+
+export const isPdfName = (name: string): boolean => name.toLowerCase().endsWith(".pdf");
+
+/** A name the server accepts for a file's text. */
+export const isFileName = (name: string): boolean => isTextFileName(name) || isPdfName(name);
 
 /** Image bytes sent with a chat request, base64 without a data URL prefix. */
 export interface ImageUpload {
@@ -77,7 +84,7 @@ export const toAttachment = (image: { id: string; mediaType: ImageMediaType }): 
   mediaType: image.mediaType,
 });
 
-/** The stored reference for a text file, without its content. */
+/** The stored reference for a file, without its content. */
 export const toFileAttachment = (file: { id: string; name: string }): FileAttachment => ({
   id: file.id,
   kind: "text",

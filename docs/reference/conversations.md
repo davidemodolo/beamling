@@ -37,7 +37,7 @@ messages
   role, content, status, mode,
   uncited, no_sources, truncated, degraded,
   searches (encrypted JSON trace), reasoning (encrypted),
-  attachments (encrypted JSON: image ids and types, text file ids and names; never content),
+  attachments (encrypted JSON: image ids and types, file ids and names; never content),
   llm_model, resolved_model, upstream_provider,
   search_requests, search_failures,
   search_provider, search_focus (the scope focus; sites and time are not stored),

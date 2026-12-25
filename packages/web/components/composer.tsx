@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { AnswerOptions } from "./answer-options";
 import { ComposerImages } from "./composer-images";
+import type { DraftFile } from "./chat/use-image-draft";
 import { Icon } from "./ui/icon";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
-import type { PreparedFile, PreparedImage } from "@/lib/images";
+import type { PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
 import type { SearchScope } from "@/lib/search-scope";
 import type { Mode, SearchProvider } from "@/lib/types";
 
-/** Images and text files for the next question. */
+/** Images and files for the next question. */
 export interface ComposerAttach {
   images: PreparedImage[];
-  files: PreparedFile[];
+  files: DraftFile[];
   adding: boolean;
   add: (files: File[]) => void;
   remove: (id: string) => void;
-  /** The selected model reads images; when it does not, sending images is blocked. Text files always work. */
+  /** The selected model reads images; when it does not, sending images is blocked. Files always work. */
   modelReadsImages: boolean;
   onChangeModel: () => void;
 }
@@ -77,7 +78,8 @@ export function Composer({
   const hasImages = attach.images.length > 0;
   const blockedByModel = hasImages && !attach.modelReadsImages;
   const hasAttachments = hasImages || attach.files.length > 0;
-  const canSubmit = !busy && !disabled && !attach.adding && !blockedByModel && (!!value.trim() || hasAttachments);
+  const blockedByFile = attach.files.some((file) => file.error);
+  const canSubmit = !busy && !disabled && !attach.adding && !blockedByModel && !blockedByFile && (!!value.trim() || hasAttachments);
   const canAttach = !disabled;
   useEffect(() => {
     const el = inputRef.current;
@@ -125,8 +127,8 @@ export function Composer({
             className="attach"
             onClick={() => fileRef.current?.click()}
             disabled={!canAttach}
-            aria-label="Attach images or text files"
-            title={attach.modelReadsImages ? "Attach images or .md and .txt files" : `Attach .md or .txt files (${modelLabel} cannot read images)`}
+            aria-label="Attach images or files"
+            title={attach.modelReadsImages ? "Attach images, PDFs or .md and .txt files" : `Attach PDFs or .md and .txt files (${modelLabel} cannot read images)`}
           >
             <Icon name="paperclip" size={16} />
           </button>
@@ -173,7 +175,13 @@ export function Composer({
               <Icon name="stop" size={15} />
             </button>
           ) : (
-            <button type="submit" className="send" disabled={!canSubmit} aria-label="Send question">
+            <button
+              type="submit"
+              className="send"
+              disabled={!canSubmit}
+              aria-label="Send question"
+              title={blockedByFile ? "Remove the file that cannot be read first" : undefined}
+            >
               <Icon name="arrow-up" size={17} />
             </button>
           )}
