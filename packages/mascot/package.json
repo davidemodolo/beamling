@@ -1,6 +1,6 @@
 {
   "name": "@beamling/mascot",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "license": "MIT",
   "description": "Beamling's mascot: an upside-down light bulb that reacts to each answer.",
   "type": "module",
