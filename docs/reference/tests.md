@@ -18,6 +18,7 @@
 | `packages/web/tests/integration/accounts.test.ts` | 14 | Sessions, account cleanup, export, personal instructions, analytics opt-out and erasure, sign-up cap, rate limits, Brave spacing, keys, shutdown |
 | `packages/web/tests/unit/images.test.ts` | 7 | Image type and signature checks, image markers in prompts, single entity decoding, model vision flags, file validation, `<file>` blocks and their budget, address-bar fragment and auto-send rule |
 | `packages/web/tests/unit/pdf-markdown.test.ts` | 5 | PDF text to Markdown: headings, paragraphs, lists, cells, columns, links drawn late, running headers, pages without text |
+| `packages/web/tests/unit/cleanup.test.ts` | 2 | A failed cleanup is tried again after five minutes, not at once; nothing runs at boot on Cloud Run |
 | `packages/web/tests/unit/visuals.test.ts` | 5 | Fence language, chart validation and limits, pie, stack, horizontal and scatter rules, document markers and file names |
 | `packages/web/tests/unit/scope.test.ts` | 8 | Site validation, `site:`/`domain:` tokens, scope label, News per provider, scope line in prompts, per-provider site, focus and length rules |
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
