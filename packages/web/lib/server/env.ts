@@ -18,6 +18,9 @@ function isProduction(): boolean {
   return process.env.NODE_ENV === "production";
 }
 
+/** Cloud Run, which sets K_SERVICE, stops the CPU between requests unless configured otherwise. */
+export const cpuOnlyDuringRequests = (): boolean => Boolean(process.env.K_SERVICE);
+
 function configuredAppUrl(): string | undefined {
   return process.env.APP_URL ?? process.env.OPENROUTER_APP_URL ?? process.env.NEXT_PUBLIC_APP_URL;
 }

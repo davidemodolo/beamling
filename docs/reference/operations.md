@@ -127,7 +127,7 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
   4. smoke-tests `/api/health`.
   Deploys never change IAM; `allUsers` → `run.invoker` is granted once by setup.
 - **GitHub settings:** environment `production` with variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `OIDC_CLIENT_ID`; repository variables `GCP_DEPLOY_ENABLED` and optional `PUBLIC_APP_URL` (default `https://beamling.app`). The GHCR package must be public.
-- **Background work:** idle instances have no CPU, so [cleanup](conversations.md#cleanup) completes inside the watchdog's hourly `/api/health` request.
+- **Background work:** idle instances have no CPU, so [cleanup](conversations.md#cleanup) runs only inside the watchdog's `/api/health` requests. If the watchdog stops, so does cleanup.
 - **Logs:** JSON on stdout with `severity`; `_Default` sink to EU bucket `beamling-eu` (`europe-west1`, 30 days), matching `LEGAL_LOG_RETENTION_DAYS=30`. Cloud Run request logs with status below 500 are excluded (`run-requests-ok`).
 - **Monitoring:** Log Analytics on `beamling-eu` (no extra cost). `deploy/gcp/log-analytics.sql` holds saved queries over the `answer` lines and errors: answers per day by mode and status, failures by code and model, server errors and 5xx, weekly accounts, chats, answers per chat and tokens. Database load is on the Neon Monitoring page.
 - **Spend:** max one instance, plus `deploy/gcp/budgets.sh`: a €5 Cloud Run spend cap (pauses new requests until the 1st or a manual lift) and a €5 account email alert.
@@ -187,9 +187,9 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
 - **Rollback:** `gcloud run revisions list --service beamling --region europe-west1`, then `gcloud run services update-traffic beamling --region europe-west1 --to-revisions <revision>=100`. The next deploy takes traffic again. Migrations are forward-only; undo schema changes from a backup.
 - **Shutting the service down:**
   1. Set `SMTP_URL` (`smtps://` or `smtp://` with STARTTLS), `MAIL_FROM` and `LEGAL_MAIL_PROVIDER` and deploy. `GET /api/internal/shutdown` reports `mailConfigured`.
-  2. `POST /api/internal/shutdown` with `Authorization: Bearer $KILL_SWITCH_SECRET` and `{ "action": "schedule", "days": 14, "reason": "..." }` (`days` ≥ 14). Without mail: `MAIL_NOT_CONFIGURED`; `notify: false` skips email (banner only). Sign-ups stop and the banner appears at once; notices are sent immediately and resumed by the hourly cleanup.
+  2. `POST /api/internal/shutdown` with `Authorization: Bearer $KILL_SWITCH_SECRET` and `{ "action": "schedule", "days": 14, "reason": "..." }` (`days` ≥ 14). Without mail: `MAIL_NOT_CONFIGURED`; `notify: false` skips email (banner only). Sign-ups stop and the banner appears at once; notices are sent immediately and resumed by cleanup.
   3. Poll `GET /api/internal/shutdown` until `notified` equals `accounts`; `Shutdown notice could not be sent` logs are SMTP failures, retried next tick. `{ "action": "cancel" }` cancels; rescheduling re-sends notices.
   4. After the date cleanup deletes every account (`shutdown_account_deleted` audit events, `Service shutdown deleted accounts` warning); wait for `accounts` 0 and an empty PostHog erasure queue.
   5. Destroy the KMS key (all versions), crypto-shredding content and keys in backups.
   6. Delete GCP project `beamling-prod`, the Neon project and backups, and DNS records.
-- **Watchdog:** `.github/workflows/watchdog.yml` probes `/api/live` every five minutes, `/api/health` and `/` hourly (so Neon can scale to zero). Failures notify GitHub and `WATCHDOG_WEBHOOK_URL` if set.
+- **Watchdog:** `.github/workflows/watchdog.yml` probes `/api/live` every five minutes, `/api/health` and `/` hourly (so Neon can scale to zero). GitHub delays and skips scheduled runs: expect a full check a few times a day, not every hour. Failures notify GitHub and `WATCHDOG_WEBHOOK_URL` if set.
