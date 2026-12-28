@@ -8,6 +8,7 @@ import { useAccount, useConversations } from "@/lib/store";
 import type { ConversationSummary } from "@/lib/types";
 import { dayGroup } from "@/lib/utils";
 import { versionLabel } from "@/lib/version";
+import { AnswerMark } from "./answer-mark";
 import { DeleteChatsDialog, SelectBar, useChatSelection, useDeleteChats } from "./history-selection";
 import { useSidebar } from "./sidebar-context";
 import { Icon } from "./ui/icon";
@@ -175,6 +176,7 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
                       </Link>
                     </>
                   )}
+                  <AnswerMark conversationId={conversation.id} />
                   <div className="history-actions" hidden={selection.active}>
                     <button
                       type="button"

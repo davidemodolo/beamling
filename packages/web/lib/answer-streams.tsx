@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Attachment } from "./attachments";
 import { streamAnswer, type StreamError, type StreamHandle } from "./api";
@@ -56,6 +57,9 @@ export interface LiveAnswer {
   answering: boolean;
 }
 
+/** How an answer ended while its conversation was not on screen. */
+export type UnseenAnswer = "ready" | "unfinished";
+
 export interface StartAnswer {
   conversationId: string;
   mode: Mode;
@@ -82,6 +86,8 @@ export interface StartAnswer {
 
 interface StreamsValue {
   live: Record<string, LiveAnswer>;
+  /** Answers that ended in another conversation, until it is opened. Kept in this tab only. */
+  unseen: Record<string, UnseenAnswer>;
   /** Latest screen-reader announcement per conversation. */
   announcements: Record<string, string>;
   /** Starts an answer; false when one is already running in that conversation. */
@@ -108,6 +114,11 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
   const { addMessages, updateMessage, removeMessages, loadThread, titleFromFirstQuestion, dropFailedMessages, forgetConversations, threads } = useConversations();
   const [live, setLive] = useState<Record<string, LiveAnswer>>({});
   const [announcements, setAnnouncements] = useState<Record<string, string>>({});
+  const [unseen, setUnseen] = useState<Record<string, UnseenAnswer>>({});
+  const pathname = usePathname();
+  const viewed = pathname.startsWith("/chat/") ? decodeURIComponent(pathname.slice(6)) : null;
+  // Opening a conversation, or being in it when its answer ends, marks the answer as seen.
+  if (viewed && unseen[viewed]) setUnseen(withoutKey(unseen, viewed));
   const handles = useRef(new Map<string, StreamHandle>());
   const alive = useRef(false);
   const latest = useRef({ threads, settings });
@@ -148,6 +159,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
       let searches: SearchTrace[] = [];
       let sources: Source[] = [];
       let finished = false;
+      let stopRequested = false;
       // Deltas arrive per token; batch React updates to at most one animation frame so Markdown
       // does not re-parse the whole answer for every token.
       let pendingContent = "";
@@ -212,6 +224,8 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
         flushBuffered();
         handles.current.delete(conversationId);
         announce(message);
+        if (stage === "done" || stage === "no-sources") setUnseen((current) => ({ ...current, [conversationId]: "ready" }));
+        else if (!stopRequested) setUnseen((current) => ({ ...current, [conversationId]: "unfinished" }));
         const now = new Date().toISOString();
 
         if (!messageId) {
@@ -366,7 +380,13 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
           onStopped: () => void finish("stopped", "Answer stopped. Partial text was kept."),
         },
       );
-      handles.current.set(conversationId, handle);
+      handles.current.set(conversationId, {
+        ...handle,
+        stop: () => {
+          stopRequested = true;
+          handle.stop();
+        },
+      });
       return true;
     },
     [addMessages, updateMessage, removeMessages, loadThread, titleFromFirstQuestion, dropFailedMessages, forgetConversations],
@@ -395,7 +415,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const value = useMemo(() => ({ live, announcements, start, stop, answerNow }), [live, announcements, start, stop, answerNow]);
+  const value = useMemo(() => ({ live, unseen, announcements, start, stop, answerNow }), [live, unseen, announcements, start, stop, answerNow]);
   return <StreamsContext.Provider value={value}>{children}</StreamsContext.Provider>;
 }
 

@@ -228,6 +228,35 @@ test("client-side navigation keeps the other answer streaming", async ({ page })
   await expect(answers(page).last().getByText("Generation stopped")).toHaveCount(0);
 });
 
+test("two chats answer at once, and a dot shows the one that ended unseen", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "First parallel question");
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  const first = sidebarItem(page, "First parallel question");
+  await expect(first.getByRole("img", { name: "Answer in progress" })).toBeVisible();
+
+  await page.getByRole("link", { name: "New question" }).click();
+  await expect(page.getByText("Ask anything.")).toBeVisible();
+  await ask(page, "Second parallel question");
+  const second = sidebarItem(page, "Second parallel question");
+  await expect(second.getByRole("img", { name: "Answer in progress" })).toBeVisible();
+  await expect(first.getByRole("img", { name: "Answer in progress" })).toBeVisible();
+
+  await expect(first.getByRole("img", { name: "Answer ready" })).toBeVisible({ timeout: 20_000 });
+  await expect(answers(page).last().locator(".answer-footer")).toBeVisible({ timeout: 20_000 });
+  await expect(second.getByRole("img"), "the open chat needs no dot").toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByRole("button", { name: "Open conversations, new answers" })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await first.getByRole("link").click();
+  await expect(answers(page).last()).toContainText("fixture answer");
+  await expect(first.getByRole("img")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open conversations, new answers" })).toHaveCount(0);
+});
+
 test("stop keeps the partial answer, and Ask again replaces it without repeating the question", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");

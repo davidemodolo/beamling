@@ -24,7 +24,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 106 | 15 API checks, 43 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 109 | 15 API checks, 46 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 
@@ -62,6 +62,7 @@ UI:
 - The license page lists production packages and its footer links resolve.
 - Onboarding: free setup (OpenRouter, Brave, free model), DeepSeek with one key, resuming at the search step, defaults following saved keys; model search, exact model name, OpenRouter hosts; the public home follows the session. Setup can be skipped; without keys a question opens the missing key's settings and stays in the composer.
 - Quick answers show citations, costs, sources, search details, reasoning and tables; Deeper works; Answer now ends Deeper research; a link in the question is read and shown as a page in the trace.
+- Two chats answer at once; the sidebar dot marks the one that ended unseen and goes away when it is opened.
 - Per-question Tavily selection keeps its badge after reload; providers without a key are marked; an Exa key is saved unvalidated and checked later.
 - Settings: a model is picked under its keyed provider, an unkeyed provider's models stay disabled until its key is added, a search provider is picked by card, and the dialog has no serious axe violations.
 - Install: the manifest is linked and standalone, its icons load, the service worker activates, and a page load offline shows the offline page.

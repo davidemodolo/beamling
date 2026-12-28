@@ -85,7 +85,7 @@ Provider keys, key ciphertext and session tokens are never included.
 | Request body | 64 KB; `/api/chat` with images and files up to about 17.3 MB ([Images](answer-pipeline.md#images)) |
 | Question | 4,000 characters after control-character cleanup |
 | Global active streams | `MAX_CONCURRENT_CHATS`, default 50; at most half (at least 1) in Deeper |
-| Active streams per account | `MAX_CONCURRENT_CHATS_PER_USER`, default 2 |
+| Active streams per account | `MAX_CONCURRENT_CHATS_PER_USER`, default 4 |
 
 Rate limits are atomic fixed-window counters in PostgreSQL (no sliding windows, no Redis). Over the limit: `RATE_LIMITED` (429); the process then refuses that key from memory until its window ends, without another write.
 

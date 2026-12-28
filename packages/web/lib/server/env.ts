@@ -213,7 +213,7 @@ export function maxConcurrentChats(): number {
 
 /** Fairness guard: one account cannot occupy every global answer slot. */
 export function maxConcurrentChatsPerUser(): number {
-  return positiveInt("MAX_CONCURRENT_CHATS_PER_USER", 2);
+  return positiveInt("MAX_CONCURRENT_CHATS_PER_USER", 4);
 }
 
 /** Database size at which new questions pause for everyone, below the hosting plan's storage cap. */

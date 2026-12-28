@@ -164,6 +164,37 @@
 .history-item.is-pinned .history-title {
   color: var(--text);
 }
+.answer-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-text);
+}
+.answer-mark.is-working {
+  background: none;
+  border: 1.5px solid var(--brand-text);
+  animation: answer-mark-pulse 1.4s ease-in-out infinite;
+}
+.answer-mark.is-unfinished {
+  background: var(--error);
+}
+@keyframes answer-mark-pulse {
+  50% { opacity: 0.35; }
+}
+.has-unseen {
+  position: relative;
+}
+.has-unseen::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-text);
+}
 .history-actions {
   display: none;
   align-items: center;
