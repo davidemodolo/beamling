@@ -48,7 +48,7 @@ export function VoicePanel({ voice }: { voice: Voice }) {
     <div className="voice-panel" role="group" aria-label="Voice input">
       <p role="status">
         <span className="voice-dot" aria-hidden="true" />
-        {voice.phase === "finishing" ? "Writing the last words" : `Listening in ${VOICE_LANG_NAMES[voice.lang]}`}
+        {voice.phase === "finishing" ? "Writing the last words" : voice.lang ? `Listening in ${VOICE_LANG_NAMES[voice.lang]}` : "Listening, detecting the language"}
         {voice.behind && voice.phase === "listening" ? ". The text will appear when you stop" : ""}
       </p>
       <div className="segmented" role="group" aria-label="Spoken language">

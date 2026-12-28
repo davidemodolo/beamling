@@ -17,6 +17,8 @@ export const MAX_RECORDING_MS = 5 * 60_000;
 export interface VoiceText {
   text: string;
   lang: VoiceLang;
+  /** False while the language is still being detected; `lang` is then the last one spoken. */
+  known: boolean;
   /** The device is too slow for live text: the rest arrives when the recording stops. */
   behind: boolean;
 }

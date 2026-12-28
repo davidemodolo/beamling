@@ -5,8 +5,10 @@ import { AnswerOptions } from "./answer-options";
 import { ComposerImages } from "./composer-images";
 import type { DraftFile } from "./chat/use-image-draft";
 import { Icon } from "./ui/icon";
+import { Reveal } from "./ui/reveal";
 import { VoicePanel } from "./voice-panel";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
+import { useHoldToTalk } from "@/lib/hooks/use-hold-to-talk";
 import { useVoice } from "@/lib/hooks/use-voice";
 import type { PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
@@ -77,8 +79,14 @@ export function Composer({
 }: ComposerProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const voice = useVoice(value, onChange);
+  const voice = useVoice(inputRef, onChange);
   const listening = voice.phase === "listening";
+  const talk = useHoldToTalk({
+    enabled: voice.supported && !disabled && voice.phase === "idle",
+    onChange,
+    start: voice.press,
+    release: voice.release,
+  });
   // The transcript rewrites the question until the recording ends.
   const dictating = listening || voice.phase === "finishing";
   const hasImages = attach.images.length > 0;
@@ -127,7 +135,11 @@ export function Composer({
             </button>
           </p>
         ) : null}
-        <VoicePanel voice={voice} />
+        <Reveal>
+          {voice.phase !== "idle" || voice.error ? (
+            <VoicePanel voice={voice} />
+          ) : null}
+        </Reveal>
         <div className="composer-row">
           <button
             type="button"
@@ -161,7 +173,10 @@ export function Composer({
               event.preventDefault();
               attach.add(pasted);
             }}
+            onKeyUp={talk.onKeyUp}
+            onBlur={talk.onBlur}
             onKeyDown={(event) => {
+              talk.onKeyDown(event);
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 if (canSubmit) onSubmit();
@@ -179,7 +194,7 @@ export function Composer({
               onClick={voice.press}
               disabled={disabled || (voice.phase !== "idle" && !listening)}
               aria-label={listening ? "Stop voice input" : "Start voice input"}
-              title={listening ? "Stop voice input" : "Start voice input"}
+              title={listening ? "Stop voice input" : "Start voice input, or hold Space while you speak"}
             >
               <Icon name={listening ? "stop" : "mic"} size={16} />
             </button>

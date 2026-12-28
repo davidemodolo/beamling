@@ -222,10 +222,11 @@ function transcribeAll() {
 function report(type = "text") {
   const words = [...recording.done, ...recording.open];
   const transcript = words.map((word, i) => (i && !word.join ? " " : "") + word.text).join("");
-  const key = `${type} ${recording.lang} ${recording.behind} ${transcript}`;
+  const known = recording.mode !== "auto" || recording.settled;
+  const key = `${type} ${recording.lang} ${known} ${recording.behind} ${transcript}`;
   if (key === recording.reported) return;
   recording.reported = key;
-  postMessage({ type, id: recording.id, text: transcript, lang: recording.lang, behind: recording.behind });
+  postMessage({ type, id: recording.id, text: transcript, lang: recording.lang, known, behind: recording.behind });
 }
 
 function end() {
