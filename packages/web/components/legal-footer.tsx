@@ -14,7 +14,8 @@ export function LegalFooter() {
         <Link href="/licenses">Licenses</Link>
       </nav>
       <span>
-        Beamling is open source under the <a href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT License</a>.
+        Beamling is open source under the <a href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT License</a>, except{" "}
+        <a href="/licenses#voice">voice input</a> (GPL-3.0).
       </span>
     </footer>
   );

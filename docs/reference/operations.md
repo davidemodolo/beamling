@@ -161,7 +161,9 @@ Cloud Run in `europe-west1`, Neon Postgres in Frankfurt, Cloud KMS key in `europ
 - Entries keep name, versions, license, homepage and copyright/NOTICE; the page shows one full text per license.
 - An unreviewed license fails the script, so CI and the image build fail too.
 - Sharp is excluded and Next image optimization disabled (no `next/image`), keeping LGPL libvips out of the image.
-- Beamling is MIT (root `LICENSE`, all three `package.json` files); public pages' footer says so.
+- Beamling is MIT (root `LICENSE`, all three `package.json` files), except `packages/web/public/voice`.
+- Voice input is GPL-3.0-or-later and is not an npm package, so the script does not see it. `/licenses`, the terms, the README and `public/voice/NOTICE.txt` name it, its license and its source commit. `scripts/voice.mjs` pins that commit and every file's SHA-256: to update tinyasr, change the commit and sums there, the folder name in `worker.js`, `NOTICE.txt` and `VOICE_SOURCE_URL`.
+- Voice files are served by the app with a one-year immutable cache. The largest is 30.7 MiB; Cloud Run refuses HTTP/1 responses over 32 MiB.
 
 ## Production checklist
 

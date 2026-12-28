@@ -11,6 +11,7 @@ import {
   SHUTDOWN_NOTICE_DAYS,
   SOURCE_URL,
   STORAGE_LIMIT_MB,
+  VOICE_SOURCE_URL,
 } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Terms" };
@@ -82,7 +83,8 @@ export default function TermsPage() {
       <p>
         Answers are generated automatically by third-party AI models chosen by you and are marked as AI-generated in the
         interface. They may be wrong, incomplete, outdated or biased. Citations help you verify claims; they are not a
-        guarantee of correctness. Check important information against the sources before relying on it.
+        guarantee of correctness. Check important information against the sources before relying on it. Voice input can
+        also mishear you: read the text before you send it.
       </p>
 
       <h2>Your content and intellectual property</h2>
@@ -90,8 +92,15 @@ export default function TermsPage() {
         You retain ownership of the questions, answers, sources and other content you submit or receive, to the extent
         rights exist in them. You grant the operator a limited licence to store, process and transmit that content only to
         operate the service, including sending it to the providers you selected. The Beamling source code is open source
-        under the <a href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT License</a>. The Beamling name and logo are not licensed
-        for use in other services. Third-party components are listed on the <Link href="/licenses">licenses page</Link>.
+        under the <a href={`${SOURCE_URL}/blob/main/LICENSE`}>MIT License</a>, except voice input. The Beamling name and
+        logo are not licensed for use in other services. Third-party components are listed on the{" "}
+        <Link href="/licenses">licenses page</Link>.
+      </p>
+      <p>
+        Voice input is free software under the <a href="/voice/LICENSE.txt">GNU General Public License</a>, version 3 or
+        later. It includes <a href={VOICE_SOURCE_URL}>tinyasr</a>, which your browser downloads when you first use the
+        microphone. You may use, study, share and change it under that license, and nothing in these terms limits those
+        rights. The <a href="/voice/NOTICE.txt">notice</a> lists its parts and where to get their source code.
       </p>
 
       <h2>No warranty</h2>

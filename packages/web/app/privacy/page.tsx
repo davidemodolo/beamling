@@ -72,6 +72,11 @@ export default function PrivacyPage() {
             use them. Used to provide the answer service. Legal basis: contract.
           </li>
           <li>
+            <strong>Voice input:</strong> when you use the microphone, your browser turns your speech into text on your
+            device. The audio is not sent to Beamling or to any provider and is not stored: it is dropped when the
+            recording ends. The text is handled like a typed question once you send it.
+          </li>
+          <li>
             <strong>Credentials:</strong> your provider keys, encrypted with a managed key-management service, a keyed
             fingerprint, the last four characters, plan, budget settings and last validation time. Plaintext keys are never
             stored or returned to the browser. Legal basis: contract and security.

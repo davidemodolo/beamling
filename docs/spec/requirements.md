@@ -72,6 +72,8 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-79 (P0):** Retry the latest answer with another model, without changing settings; the answer stores the model it ran with.
 - **FR-80 (P0):** Attach up to 4 images and 3 `.md`, `.txt` or PDF files to a question. PDFs become text on the device.
   - Acceptance: the bytes are never stored on the server; the browser keeps them for 7 days; images go only to models that read images; a PDF longer than one question reads is refused with the reason.
+- **FR-89 (P0):** Speak a question in Italian or English, with the language found automatically; the text appears while speaking.
+  - Acceptance: the audio never leaves the device and is never stored; the text is sent only by the user; nothing is downloaded before the user agrees; the language can be set by hand.
 - **FR-81 (P0):** Pages linked in the question, and in Deeper pages among the sources, are read by Beamling's server under the SSRF rules; HTML and plain text only.
   - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored.
 - **FR-82 (P0):** Up to 2 source pictures per answer, loaded through Beamling for the owner only.

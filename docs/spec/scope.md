@@ -24,6 +24,7 @@ What Beamling does, and what it does not do yet. The full list of missing work i
 | Errors | Invalid key, insufficient credits, rate limit, provider outage, no sources | P0 | Done |
 | Account | Delete account and data; sign out | P0 | Done |
 | Attachments | Images and `.md`, `.txt` or PDF files per question; bytes never stored on the server | P0 | Done |
+| Voice input | Speech to text on the device, Italian and English, found automatically | P0 | Done |
 | Teams | Shared workspaces and roles | P3 | Planned |
 | API | Public API for programmatic queries | P3 | Planned |
 

@@ -1,0 +1,20 @@
+Voice input
+===========
+
+The files in this folder are not under Beamling's MIT License.
+
+worker.js, mic.js
+  Adapted from the tinyasr web demo for Beamling, 2026.
+  GNU General Public License v3.0 or later (LICENSE.txt).
+
+tinyasr-39021c5/ (added when Beamling is built, unmodified)
+  tinyasr, its WebAssembly builds, speech model (en-es-it-pt) and language model (tinylid).
+  GNU General Public License v3.0 or later (LICENSE.txt).
+  Source code: https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b
+  The models were trained mainly on YODAS (ESPnet, CC BY 3.0):
+  https://huggingface.co/datasets/espnet/yodas3
+
+  silero_vad.onnx: Silero VAD, MIT License, Copyright (c) 2020-present Silero Team.
+  https://github.com/snakers4/silero-vad
+
+Beamling's own source code: https://github.com/davidemodolo/beamling

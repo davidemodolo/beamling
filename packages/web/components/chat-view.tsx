@@ -38,18 +38,29 @@ interface ChatViewProps {
   search?: { auto: boolean };
 }
 
+const chatInPath = (pathname: string) => /^\/chat\/([^/]+)$/.exec(pathname)?.[1] ?? null;
+
 export function ChatView({ conversationId, search }: ChatViewProps) {
   const pathname = usePathname();
   const [session, setSession] = useState(0);
   const [previousPath, setPreviousPath] = useState(pathname);
+  // A new chat rewrites the URL to /chat/{id} without remounting, so Back can bring that URL to this
+  // page, which has no conversation of its own: the chat is then taken from the URL.
+  const [started, setStarted] = useState<string | null>(null);
+  const [returned, setReturned] = useState(() => chatInPath(pathname));
   if (pathname !== previousPath) {
     setPreviousPath(pathname);
-    // A new chat rewrites the URL to /chat/{id} without remounting. Coming back to /
-    // ("New question", or deleting the active conversation) must start from a clean view.
-    if (!conversationId && pathname === "/") setSession((value) => value + 1);
+    const id = chatInPath(pathname);
+    if (!id || id !== started) {
+      setReturned(id);
+      setStarted(null);
+      // Coming back to / ("New question", or deleting the active conversation) starts from a clean view.
+      if (!conversationId && pathname === "/") setSession((value) => value + 1);
+    }
   }
+  const shown = conversationId ?? returned ?? undefined;
   // One pane per conversation, so a view never shows another conversation's state.
-  return <ChatPane key={conversationId ?? `draft-${session}`} conversationId={conversationId} search={search} />;
+  return <ChatPane key={shown ?? `draft-${session}`} conversationId={shown} search={search} onStarted={setStarted} />;
 }
 
 /** Hides the stored rows of the exchange that is streaming; the live answer stands in for them. */
@@ -82,7 +93,7 @@ function latestExchange(messages: ThreadMessage[]): { questionId: string; answer
   return { questionId: question.id, answerId: answer.id, complete: answer.status === "complete" };
 }
 
-function ChatPane({ conversationId, search }: ChatViewProps) {
+function ChatPane({ conversationId, search, onStarted }: ChatViewProps & { onStarted: (id: string) => void }) {
   const { openSettings } = useSidebar();
   const models = useModels();
   const { ready, error, user, settings, credentials, updateSettings, refresh } = useAccount();
@@ -215,6 +226,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       // The user left while the conversation was being created: do not start an answer they cannot see.
       if (!mountedRef.current) return;
       setLocalId(id);
+      onStarted(id);
       if (["/", "/search"].includes(window.location.pathname)) window.history.replaceState(null, "", `/chat/${id}`);
     }
     const ask = { text: question, attachments: [...images.map(toAttachment), ...files.map(toFileAttachment)] };
@@ -223,7 +235,7 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
       imageDraft.clear();
       beforeStart();
     }
-  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, scope, showToast, streams, beforeStart, setupMissing, askForKey]);
+  }, [input, imageDraft, live, followStored, activeId, createConversation, mode, searchProvider, scope, showToast, streams, beforeStart, setupMissing, askForKey, onStarted]);
 
   // A question from the address bar: fill the composer, and send it when the navigation allows.
   const searchHandled = useRef(false);

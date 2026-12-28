@@ -1,3 +1,4 @@
+import { DEFAULT_CONVERSATION_TITLE } from "../data";
 import type { Conversation, ConversationSummary, Message } from "../types";
 
 /**
@@ -21,6 +22,11 @@ export function toSummary(conversation: Conversation): ConversationSummary {
   return { id, title, mode, pinned, createdAt, updatedAt };
 }
 
+/** The server titles a chat with its first stored question; until then the title given here stays. */
+function keepTitle(summary: ConversationSummary, previous: ConversationSummary | null | undefined): ConversationSummary {
+  return previous && summary.title === DEFAULT_CONVERSATION_TITLE ? { ...summary, title: previous.title } : summary;
+}
+
 export function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
   const next = { ...record };
   delete next[key];
@@ -29,7 +35,7 @@ export function withoutKey<T>(record: Record<string, T>, key: string): Record<st
 
 export function upsertSummary(list: ConversationSummary[], summary: ConversationSummary): ConversationSummary[] {
   return list.some((item) => item.id === summary.id)
-    ? list.map((item) => (item.id === summary.id ? summary : item))
+    ? list.map((item) => (item.id === summary.id ? keepTitle(summary, item) : item))
     : [summary, ...list];
 }
 
@@ -52,7 +58,7 @@ export function mergeThread(previous: ThreadState | undefined, conversation: Con
   const failed = previous?.messages.filter((message) => message.local === "failed") ?? [];
   return {
     status: "ready",
-    conversation: toSummary(conversation),
+    conversation: keepTitle(toSummary(conversation), previous?.conversation),
     messages: [...earlier, ...page, ...failed],
     hasMore: earlier.length ? (previous?.hasMore ?? false) : conversation.hasMoreMessages,
     loadingEarlier: false,

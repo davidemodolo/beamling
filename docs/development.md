@@ -24,7 +24,7 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm db:migrate` | Applies migrations in `packages/web/drizzle` |
 | `pnpm --filter @beamling/web db:generate` | New migration file from `lib/server/schema.ts` (drizzle-kit) |
 | `pnpm --filter @beamling/web db:studio` | Drizzle Studio on `DATABASE_URL` |
-| `pnpm web:prepare` | Mascot build, license inventory and model list; needed once before `typecheck`, `lint` or a direct web build |
+| `pnpm web:prepare` | Mascot build, license inventory, model list and voice files; needed once before `typecheck`, `lint` or a direct web build |
 
 ## Tests and checks
 
@@ -37,6 +37,7 @@ Production image behind Caddy, with Dex OIDC and LocalStack KMS. Accept the loca
 | `pnpm check:unused` | knip: unused files, exports and dependencies |
 | `pnpm check:dupes` | jscpd: duplicated code |
 | `pnpm models:generate` | Writes the model list from the pinned models.dev snapshot |
+| `pnpm voice:fetch` | Downloads the pinned voice input files (39 MB) and checks their sums; keeps the ones already there |
 | `pnpm licenses:generate` | Writes the license inventory; fails on a license outside the allowlist |
 
 CI runs these plus `pnpm audit` and Gitleaks on every pull request: `static` for everything but Playwright, four `e2e` machines in parallel, and `check`, the required status, which passes only if all of them do. Suites: [Tests](reference/tests.md).

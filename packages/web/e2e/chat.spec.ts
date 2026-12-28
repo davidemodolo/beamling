@@ -547,3 +547,41 @@ test("answers show source pictures through Beamling, hide failed ones and keep t
   await expect(answers(page).last().locator(".answer-image img")).toHaveCount(1);
   expect(problems).toEqual([]);
 });
+
+for (const chat of ["new", "existing"] as const) {
+  test(`a question refused for lack of space waits in its ${chat} chat until there is room`, async ({ page }) => {
+    await connectKeys(page.request);
+    await page.goto("/");
+    if (chat === "existing") {
+      await ask(page, "Earlier question");
+      await expect(answers(page).last()).toContainText("fixture answer", { timeout: 20_000 });
+    }
+    await page.route("**/api/chat", (route) =>
+      route.fulfill({ status: 403, json: { error: { code: "STORAGE_FULL", message: "Your chats use the full 20 MB." } } }),
+    );
+    await ask(page, "Question without room");
+    const question = page.locator(".message-user").filter({ hasText: "Question without room" });
+    await expect(page.getByText("Storage full")).toBeVisible();
+    const title = chat === "new" ? "Question without room" : "Earlier question";
+
+    // Back to the chat, from the browser and from the sidebar.
+    await page.getByRole("link", { name: "See limits" }).click();
+    await expect(page).toHaveURL(/\/limits$/);
+    await page.goBack();
+    await expect(question).toBeVisible();
+    await page.getByRole("link", { name: "See limits" }).click();
+    await expect(page).toHaveURL(/\/limits$/);
+    await sidebarItem(page, title).getByRole("link").click();
+    await expect(question).toBeVisible();
+    await expect(sidebarItem(page, title)).toBeVisible();
+
+    await page.unroute("**/api/chat");
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(answers(page).last()).toContainText("fixture answer", { timeout: 20_000 });
+    await expect(question).toHaveCount(1);
+
+    // "New question" still opens an empty chat.
+    await page.getByRole("link", { name: "New question" }).click();
+    await expect(page.locator(".message-user")).toHaveCount(0);
+  });
+}

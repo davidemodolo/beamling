@@ -54,6 +54,7 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Search scope | Per question: focus (Web, Academic, Discussions, News with Tavily or Exa), time window, up to 5 sites; only the focus is stored |
 | Page reading | Links in the question and, in Deeper, source pages, under SSRF rules; text never stored |
 | Attachments | Up to 4 images and 3 `.md`, `.txt` or PDF files per question, kept in the browser for 7 days, never stored on the server |
+| Voice input | Italian and English speech to text on the device; audio never sent or stored |
 | Answer pictures | Source pictures served through `/api/sources/:id/image`, at most 2 per answer |
 | Sources | URL validation, snippet required, canonical dedupe, site diversity, stable numbering |
 | Citations | Streamed `[n]` parsing, sanitization, click-to-source, uncited warning |
@@ -71,7 +72,7 @@ The server never crawls. It fetches only source pictures and the pages an answer
 | Account deletion | Immediate hard delete; automatic after 24 months inactive or 7 days without terms acceptance |
 | Data rights | JSON export, analytics objection with erasure, account deletion |
 | Service shutdown | Scheduled with ≥14 days' notice: email, banners, no new sign-ups, then all accounts deleted |
-| Legal | Privacy, terms, cookies, processors, security policy, DSA contact, `security.txt`, MIT license |
+| Legal | Privacy, terms, cookies, processors, security policy, DSA contact, `security.txt`, MIT license (voice input GPL-3.0-or-later) |
 | Rate limits | Per account and per IP on login, chat, conversations, credentials, validation, exports, reads, writes |
 | Concurrency | Global cap, one streaming answer per conversation, DB-enforced |
 | UI | Public site, login, onboarding, chat, source and document panels, settings, `/limits`, address-bar search, installable app |

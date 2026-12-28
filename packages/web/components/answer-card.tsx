@@ -324,7 +324,7 @@ export const AnswerCard = memo(function AnswerCard({
                     <Icon name="chart" size={13} /> See limits
                   </Link>
                 ) : null}
-                {retry && error.action !== "reload" && error.action !== "limits" ? (
+                {retry && error.action !== "reload" && message.errorCode !== "CONVERSATION_FULL" ? (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>
                     <Icon name="refresh" size={13} /> Retry
                   </button>

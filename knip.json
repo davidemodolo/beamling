@@ -12,7 +12,8 @@
         "scripts/*.mjs",
         "tests/**/*.test.ts",
         "e2e/*.spec.ts",
-        "public/sw.js"
+        "public/sw.js",
+        "public/voice/*.js"
       ],
       "ignore": [
         "scripts/*.d.mts"

@@ -144,7 +144,7 @@ Rules are in [Donations](business.md#donations-post-public-optional). On the UI 
 - `/licenses` is generated from the production dependency graph: package, version, license, repository, notices.
 - Allowlist: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, OFL-1.1. GPL, AGPL, SSPL and unknown fail CI until reviewed.
 - Include Gabarito and JetBrains Mono OFL notices and Apache NOTICE files.
-- States that Beamling is MIT, links the repo and `LICENSE`, then lists third-party packages. The name and logo are not licensed.
+- States that Beamling is MIT except voice input (GPL-3.0-or-later, with a link to its source and license), links the repo and `LICENSE`, then lists third-party packages. The name and logo are not licensed.
 - Links the public issue tracker. Reviewed exceptions are listed in [License inventory](../reference/operations.md#license-inventory).
 
 **Consent and the popup**
