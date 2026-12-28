@@ -1,10 +1,9 @@
-import { analytics } from "@/lib/server/analytics";
+import { failedValidation } from "@/lib/server/credential-input";
 import { isDecryptIntegrityError } from "@/lib/server/crypto";
 import { log, summarizeError } from "@/lib/server/log";
 import { ApiError, idParam, json, notFound } from "@/lib/server/http";
 import { isCredentialProvider } from "@/lib/contracts";
 import { validateProviderKey } from "@/lib/server/providers";
-import { credentialStatusFor } from "@/lib/server/providers/errors";
 import {
   consumeRateLimit,
   consumeValidation,
@@ -47,14 +46,7 @@ export const POST = apiRoute<{ params: Promise<{ id: string }> }>(async ({ reque
   try {
     await validateProviderKey(provider, key, row.plan ?? undefined);
   } catch (error) {
-    const status = credentialStatusFor(error);
-    if (status && error instanceof ApiError) {
-      analytics.capture(user.id, "credential_validation_failed", {
-        kind: row.kind,
-        provider,
-        error_code: error.code,
-      });
-    }
+    const status = failedValidation(error, user.id, { kind: row.kind, provider });
     // The response carries the stored credential, so the UI shows the status the server recorded.
     const credential = status ? await updateCredentialValidation(user.id, id, status) : null;
     if (error instanceof ApiError) {

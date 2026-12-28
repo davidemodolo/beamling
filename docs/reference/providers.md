@@ -19,6 +19,7 @@ A model adapter (`LlmAdapter` in `providers/llm.ts`) supplies only:
 - `model({ key, apiModel, routing? })`: an AI SDK language model.
 - `providerOptions`: per-request options (OpenRouter: usage accounting).
 - `reasoning`: the thinking level of research and answer calls, translated by the AI SDK (optional).
+- `answerProviderOptions`, `answerWithoutTemperature`: overrides for the call that writes the answer (optional).
 - `stepUsage(step, model)`: the step's USD cost and upstream host.
 
 Anthropic, OpenAI, Google and Mistral differ only by their AI SDK package and one row in `direct.ts`. The rest is shared. `streamChat` (planner, gap review, final answer) and the research loop call the AI SDK with `maxRetries: 0`; system prompts go in `instructions`.
@@ -34,7 +35,7 @@ Anthropic, OpenAI, Google and Mistral differ only by their AI SDK package and on
 | `401`, `403`, or `400` naming an invalid key (Gemini) | `CREDENTIAL_INVALID` (HTTP 400 to the browser) |
 | `402`, or a message naming spent credit or quota (Anthropic, OpenAI) | `INSUFFICIENT_CREDITS` |
 | `404` | `MODEL_NOT_FOUND`, or `MODEL_PRIVACY_SETTING` when the message names the data policy; with a host rule, the message says no allowed host runs the model |
-| `429` | `PROVIDER_RATE_LIMITED` |
+| `429` | `PROVIDER_RATE_LIMITED`; `FREE_LIMIT_REACHED` for `free-models-per-day`; `MODEL_BUSY` when limited upstream; `INSUFFICIENT_CREDITS` when the message names spent credit (not Google) |
 | `408`, `5xx` | `PROVIDER_UNAVAILABLE` |
 | Other `4xx` | `PROVIDER_ERROR` |
 
@@ -96,7 +97,7 @@ Direct keys, marked **Beta**: requests, streams and errors are tested with mocke
 | Provider | Package | Key check (spends nothing) |
 |---|---|---|
 | Anthropic | `@ai-sdk/anthropic` (Messages API) | `GET https://api.anthropic.com/v1/models` |
-| OpenAI | `@ai-sdk/openai` (Responses API, `store: false`) | `GET https://api.openai.com/v1/models`; a `403` passes, for keys restricted to model calls |
+| OpenAI | `@ai-sdk/openai` (Responses API, `store: false`) | `GET https://api.openai.com/v1/models`; a `403` for missing scopes passes, for keys restricted to model calls |
 | Google Gemini | `@ai-sdk/google` | `GET https://generativelanguage.googleapis.com/v1beta/models` |
 | Mistral | `@ai-sdk/mistral` | `GET https://api.mistral.ai/v1/models` |
 
@@ -179,4 +180,4 @@ Catalog notices show on the provider's card in Settings → Models and under the
 
 ## Fixtures
 
-`lib/server/providers/fake.ts` mirrors the chat, search and validation interfaces. Selected by `isFakeProviders()`; used by local tests and Playwright. Output is deterministic, with marker-triggered failures for planner repair, plan failure, partial search and no sources. The first fixture source has a picture served from memory and the second one that fails; `[fixture:images]` in the question makes the answer show both.
+`lib/server/providers/fake.ts` mirrors the chat, search and validation interfaces. Selected by `isFakeProviders()`; used by local tests and Playwright. Output is deterministic, with failures triggered by [markers in the question](configuration.md#fixture-providers). The first fixture source has a picture served from memory and the second one that fails; `[fixture:images]` in the question makes the answer show both.

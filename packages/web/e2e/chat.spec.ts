@@ -27,6 +27,7 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   const meta = answer.locator(".answer-footer .meta");
   await expect(meta).toContainText("Nemotron 3.5 Super");
   await expect(meta.locator("[title*='1 search']")).toHaveCount(1);
+  await expect(meta.locator("time")).toHaveText(/^\d{1,2} \w+ \d{4}, \d{2}:\d{2}$/);
   await expect(answer.locator("summary").filter({ hasText: "Searches" })).toBeVisible();
   await answer.locator("summary").filter({ hasText: "Searches" }).click();
   await expect(answer.locator(".trace-query")).toContainText("What is Beamling?");
@@ -585,3 +586,21 @@ for (const chat of ["new", "existing"] as const) {
     await expect(page.locator(".message-user")).toHaveCount(0);
   });
 }
+
+test("an answer's date follows the reader's time zone, also after a reload", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, timezoneId: "Pacific/Kiritimati" });
+  const page = await context.newPage();
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "What is Beamling?");
+  const time = answers(page).last().locator(".answer-footer time");
+  await expect(time).toBeVisible({ timeout: 20_000 });
+  const problems = watchConsole(page);
+  await page.reload();
+  await expect(time).toBeVisible();
+  const iso = (await time.getAttribute("datetime"))!;
+  const local = new Date(new Date(iso).getTime() + 14 * 3_600_000).toISOString();
+  await expect(time).toContainText(`${local.slice(0, 4)}, ${local.slice(11, 16)}`);
+  expect(problems).toEqual([]);
+  await context.close();
+});

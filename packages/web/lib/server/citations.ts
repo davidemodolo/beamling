@@ -1,53 +1,50 @@
-const CITATION_RE = /\[(\d{1,2})\]/g;
+import { citedNumbers } from "../citations";
 
-function protectedRanges(text: string): [number, number][] {
-  const ranges: [number, number][] = [];
-  const patterns = [
-    /```[\s\S]*?```/g,
-    /~~~[\s\S]*?~~~/g,
-    /`[^`\n]*`/g,
-    /https?:\/\/[^\s)<>\]]+/g,
-    /\]\([^)]+\)/g,
-  ];
-  for (const pattern of patterns) {
-    let match: RegExpExecArray | null;
-    pattern.lastIndex = 0;
-    while ((match = pattern.exec(text))) {
-      ranges.push([match.index, match.index + match[0].length]);
-    }
-  }
-  return ranges;
-}
+/** One marker or a group: [1], [^1], [1, 2], [1; 2]. The browser reads the same forms (lib/markdown.ts). */
+const CITATION_RE = /\[(\^?\d{1,3}(?:\s*[,;]\s*\^?\d{1,3})*)\]/g;
 
-function isProtected(index: number, ranges: [number, number][]): boolean {
-  return ranges.some(([start, end]) => index >= start && index < end);
-}
+const PROTECTED = [
+  /```[\s\S]*?```/g,
+  /~~~[\s\S]*?~~~/g,
+  /`[^`\n]*`/g,
+  /https?:\/\/[^\s)<>\]]+/g,
+  /\]\([^)]+\)/g,
+];
 
-export function stripCitations(text: string): string {
-  const ranges = protectedRanges(text);
-  return text.replace(CITATION_RE, (marker, _raw: string, offset: number) =>
-    isProtected(offset, ranges) ? marker : "",
+/** Rewrites every citation marker outside code and links. */
+function replaceCitations(text: string, replace: (marker: string, positions: number[]) => string): string {
+  const ranges = PROTECTED.flatMap((pattern) =>
+    [...text.matchAll(pattern)].map((match) => [match.index, match.index + match[0].length] as const),
+  );
+  return text.replace(CITATION_RE, (marker, raw: string, offset: number) =>
+    ranges.some(([start, end]) => offset >= start && offset < end) ? marker : replace(marker, citedNumbers(raw)),
   );
 }
 
-export function sanitizeCitations(text: string, sourceCount: number): string {
-  const ranges = protectedRanges(text);
-  return text.replace(CITATION_RE, (marker, raw: string, offset: number) => {
-    if (isProtected(offset, ranges)) return marker;
-    const position = Number(raw);
-    return position >= 1 && position <= sourceCount ? marker : "";
+/** The markers whose every number is a source. A group with any other number, such as [0, 1], is plain text. */
+function validCitations(text: string, sourceCount: number): number[] {
+  const found: number[] = [];
+  replaceCitations(text, (marker, positions) => {
+    if (positions.every((position) => position >= 1 && position <= sourceCount)) found.push(...positions);
+    return marker;
   });
+  return found;
+}
+
+export function stripCitations(text: string): string {
+  return replaceCitations(text, (marker, positions) => (positions.length > 1 && positions.includes(0) ? marker : ""));
+}
+
+export function sanitizeCitations(text: string, sourceCount: number): string {
+  return replaceCitations(text, (marker, positions) =>
+    positions.length > 1 || (positions[0] >= 1 && positions[0] <= sourceCount) ? marker : "",
+  );
 }
 
 export function newCitations(text: string, sourceCount: number, seen: Set<number>): number[] {
-  const ranges = protectedRanges(text);
   const found: number[] = [];
-  let match: RegExpExecArray | null;
-  CITATION_RE.lastIndex = 0;
-  while ((match = CITATION_RE.exec(text))) {
-    if (isProtected(match.index, ranges)) continue;
-    const position = Number(match[1]);
-    if (position < 1 || position > sourceCount || seen.has(position)) continue;
+  for (const position of validCitations(text, sourceCount)) {
+    if (seen.has(position)) continue;
     seen.add(position);
     found.push(position);
   }
@@ -55,13 +52,5 @@ export function newCitations(text: string, sourceCount: number, seen: Set<number
 }
 
 export function hasValidCitation(text: string, sourceCount: number): boolean {
-  const ranges = protectedRanges(text);
-  CITATION_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = CITATION_RE.exec(text))) {
-    if (isProtected(match.index, ranges)) continue;
-    const position = Number(match[1]);
-    if (position >= 1 && position <= sourceCount) return true;
-  }
-  return false;
+  return validCitations(text, sourceCount).length > 0;
 }

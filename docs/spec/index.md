@@ -42,10 +42,10 @@ Everything in this specification is implemented except:
 |---|---|
 | Providers | A run with real keys for Anthropic, OpenAI, Google Gemini and Mistral (beta) |
 | Answers | Per-question cost ceiling (FR-36), "sources conflict" note (FR-26), 10-minute search cache (FR-41), token-based context budget, ranking by recency and coverage |
-| Keys | Several keys per provider with labels (FR-12), warning after 30 days without validation (FR-13), zeroizing decrypted buffers |
+| Keys | Several keys per provider with labels (FR-12), warning after 30 days without validation (FR-13), zeroizing decrypted buffers, chat banner and dismissal for budget and expiry warnings (they show on the key row) |
 | History | Search over the whole history (FR-70 covers loaded pages) |
 | Usage | Personal usage page (FR-53), provider health page (FR-42) |
-| Public site | Key-safety page (FR-76), `/support` and `/supporters` (FR-58, FR-59), links to docs and support in the footer |
+| Public site | Key-safety page (FR-76), `/support` and `/supporters` (FR-58, FR-59), links to docs and support in the footer, "not end-to-end encrypted" and "What Beamling is not" |
 | Legal | Review by a lawyer; a consent platform if a non-essential script is ever added |
 | Files and sharing | Scanned and long PDFs, share links, public API |
 | Quality | 100-question evaluation set, load tests, parity-stack smoke test in CI, preview deploys |

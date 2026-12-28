@@ -7,6 +7,7 @@ import { streamAnswer, type StreamError, type StreamHandle } from "./api";
 import { chatUploads, historyAttachments } from "./chat-images";
 import { attachmentQuestionTitle } from "./data";
 import type { PreparedFile, PreparedImage } from "./images";
+import { chatInPath } from "./paths";
 import { useAccount, useConversations, withoutKey, type ThreadMessage } from "./store";
 import { isDefaultScope, type SearchScope } from "./search-scope";
 import type { ChatStage, DoneEvent, Mode, SearchProvider, SearchTrace, Source } from "./types";
@@ -116,7 +117,7 @@ export function AnswerStreamsProvider({ children }: { children: ReactNode }) {
   const [announcements, setAnnouncements] = useState<Record<string, string>>({});
   const [unseen, setUnseen] = useState<Record<string, UnseenAnswer>>({});
   const pathname = usePathname();
-  const viewed = pathname.startsWith("/chat/") ? decodeURIComponent(pathname.slice(6)) : null;
+  const viewed = chatInPath(pathname);
   // Opening a conversation, or being in it when its answer ends, marks the answer as seen.
   if (viewed && unseen[viewed]) setUnseen(withoutKey(unseen, viewed));
   const handles = useRef(new Map<string, StreamHandle>());

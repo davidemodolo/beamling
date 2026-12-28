@@ -1,13 +1,14 @@
 import { sql } from "drizzle-orm";
 import { isImageMediaType, isFileName, MAX_FILE_NAME_CHARS, type Attachment } from "../../attachments";
 import { DEFAULT_SETTINGS } from "../../data";
-import { DEFAULT_ROUTING, isSearchFocus, isSearchProvider } from "../../contracts";
+import { DEFAULT_ROUTING, MODES, isSearchFocus, isSearchProvider } from "../../contracts";
 import { DEFAULT_SEARCH_PROVIDER } from "../../provider-catalog";
 import { decryptText } from "../workspace-key";
 import type {
   ConversationSummary,
   Credential,
   Message,
+  Mode,
   SearchTrace,
   Settings,
   Source,
@@ -58,13 +59,17 @@ export function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
   return groups;
 }
 
+function asMode(value: string | null): Mode | undefined {
+  return MODES.find((mode) => mode === value);
+}
+
 export async function mapSettings(row: SettingsRow | undefined): Promise<Settings> {
   if (!row) return { ...DEFAULT_SETTINGS };
   return {
     instructions: row.instructions ? await decryptText(row.userId, "settings", row.userId, "instructions", row.instructions) : "",
     llmModel: row.llmModel,
     defaultSearchProvider: isSearchProvider(row.defaultSearchProvider) ? row.defaultSearchProvider : DEFAULT_SEARCH_PROVIDER,
-    defaultMode: row.defaultMode === "deeper" ? "deeper" : row.defaultMode === "deep" ? "deep" : "quick",
+    defaultMode: asMode(row.defaultMode) ?? "quick",
     analyticsOptOut: row.analyticsOptOut,
     openRouter: row.openRouter ?? DEFAULT_ROUTING,
   };
@@ -123,7 +128,7 @@ export async function mapMessage(userId: string, row: MessageRow, sourceRows: So
         ? status
         : "complete",
     createdAt: iso(row.createdAt),
-    mode: row.mode === "deeper" ? "deeper" : row.mode === "deep" ? "deep" : row.mode === "quick" ? "quick" : undefined,
+    mode: asMode(row.mode),
     searchProvider: isSearchProvider(row.searchProvider) ? row.searchProvider : DEFAULT_SEARCH_PROVIDER,
     searchFocus: isSearchFocus(row.searchFocus) ? row.searchFocus : undefined,
     sources: await Promise.all(sourceRows.map((source) => mapSource(userId, source))),
@@ -186,7 +191,7 @@ export async function mapSummary(userId: string, row: ConversationRow): Promise<
   return {
     id: row.id,
     title: await decryptText(userId, "conversations", row.id, "title", row.title),
-    mode: row.mode === "deeper" ? "deeper" : row.mode === "deep" ? "deep" : "quick",
+    mode: asMode(row.mode) ?? "quick",
     pinned: row.pinned,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),

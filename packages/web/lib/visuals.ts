@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { citedNumbers } from "./citations";
+import { collapseWhitespace } from "./utils";
 
 /** Limits on what an answer can draw. Over a limit, the block is shown as a collapsed error. */
 export const VISUAL_LIMITS = {
@@ -90,8 +92,7 @@ export const DOCUMENT_CLOSE = /^<\/document>\s*$/;
 
 /** Plain title for a document, with a fallback. */
 export function documentTitle(raw: string | undefined): string {
-  const title = (raw ?? "").replace(/\s+/g, " ").trim();
-  return title || "Document";
+  return collapseWhitespace(raw ?? "") || "Document";
 }
 
 /** File name for downloading a document as Markdown. */
@@ -116,6 +117,11 @@ export interface DocumentSource {
   hasImage?: boolean;
 }
 
+/** A source title that can stand inside a Markdown link. */
+export function sourceLabel(title: string): string {
+  return collapseWhitespace(title.replace(/[[\]]/g, "")) || "Source";
+}
+
 /** Markdown with each picture reference replaced by a link to its source, for copies and downloads. */
 export function imageReferencesAsLinks(markdown: string, sources: readonly DocumentSource[]): string {
   return markdown.replace(IMAGE_REFERENCE, (_match, caption: string, raw: string) => {
@@ -129,7 +135,7 @@ export function imageReferencesAsLinks(markdown: string, sources: readonly Docum
 export function documentBody(title: string, markdown: string): string {
   const lines = markdown.replace(/^\s*\n/, "").split("\n");
   const first = /^ {0,3}#\s+(.*?)\s*#*\s*$/.exec(lines[0] ?? "");
-  const same = (value: string) => value.replace(/[*_`]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const same = (value: string) => collapseWhitespace(value.replace(/[*_`]/g, "")).toLowerCase();
   if (first && same(first[1]) === same(title)) lines.shift();
   return lines.join("\n").trim();
 }
@@ -139,7 +145,7 @@ export function citedPositions(markdown: string, sources: readonly DocumentSourc
   const prose = markdown.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[ \t]*$|(?![\s\S]))/gm, "").replace(/`[^`\n]+`/g, "");
   const cited = new Set<number>();
   for (const match of prose.matchAll(/\[\^?(\d{1,3}(?:\s*[,;]\s*\^?\d{1,3})*)\](?!\()/g)) {
-    for (const value of match[1].split(/[,;]/)) cited.add(Number(value.replace(/[\s^]/g, "")));
+    for (const position of citedNumbers(match[1])) cited.add(position);
   }
   return sources.filter((source) => cited.has(source.position)).sort((a, b) => a.position - b.position);
 }
@@ -153,10 +159,9 @@ export function documentMarkdown(doc: { title: string; markdown: string }, sourc
   const cited = citedPositions(body, sources);
   const parts = [`# ${doc.title}`, body];
   if (cited.length) {
-    const label = (value: string) => value.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim() || "Source";
     parts.push(
-      `## Sources\n\n${cited.map((source) => `- [${source.position}] [${label(source.title)}](<${source.url}>)`).join("\n")}`,
-      cited.map((source) => `[${source.position}]: <${source.url}> "${label(source.title).replace(/"/g, "'")}"`).join("\n"),
+      `## Sources\n\n${cited.map((source) => `- [${source.position}] [${sourceLabel(source.title)}](<${source.url}>)`).join("\n")}`,
+      cited.map((source) => `[${source.position}]: <${source.url}> "${sourceLabel(source.title).replace(/"/g, "'")}"`).join("\n"),
     );
   }
   return `${parts.filter(Boolean).join("\n\n")}\n`;

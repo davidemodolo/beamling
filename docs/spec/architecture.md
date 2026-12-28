@@ -28,7 +28,7 @@ One Next.js app holds the interface, the API and the answer pipeline. No separat
 1. Browser sends `POST /api/chat` with session cookie and abort signal.
 2. Handler authenticates and loads the conversation.
 3. It decrypts the selected model and search credentials in memory and starts the pipeline.
-4. It returns SSE: `meta`, `stage`, `plan`, `progress`, `sources`, `delta`, `citation`, `usage`, `done`, `error` ([Streaming protocol](../reference/streaming.md)).
+4. It returns SSE: `meta`, `stage`, `plan`, `search`, `progress`, `sources`, `reasoning`, `delta`, `citation`, `usage`, `done`, `error` ([Streaming protocol](../reference/streaming.md)).
 5. Quick: one search. Deep: planner, 3–5 searches at concurrency 2, optional gap pass of at most two.
 6. Results are normalized, deduplicated, trimmed and numbered; pages are read only from links the user gave or among the sources.
 7. Model deltas are forwarded, accumulated and parsed for citations.

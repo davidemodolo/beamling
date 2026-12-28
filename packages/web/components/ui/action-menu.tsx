@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useOutsidePointer } from "@/lib/hooks/use-outside-pointer";
 import { Icon, type IconName } from "./icon";
 
 export interface MenuAction {
@@ -17,14 +18,9 @@ export function ActionMenu({ label, icon, actions }: { label: string; icon: Icon
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  useOutsidePointer(open, rootRef, () => setOpen(false));
   useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    itemRefs.current[0]?.focus();
-    return () => document.removeEventListener("pointerdown", onPointer);
+    if (open) itemRefs.current[0]?.focus();
   }, [open]);
 
   const close = () => {

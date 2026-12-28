@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { open, seal } from "./aes";
 import { currentMasterKey, gcpCredentials, kmsProvider, masterKeyById } from "./env";
 
 export interface WrappedKey {
@@ -6,25 +7,6 @@ export interface WrappedKey {
   wrappedKey: string;
   nonce?: string;
   tag?: string;
-}
-
-function plaintextAad(aad: string): Buffer {
-  return Buffer.from(aad, "utf8");
-}
-
-function sealEnv(key: Buffer, plaintext: Buffer, aad: Buffer) {
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, nonce);
-  cipher.setAAD(aad);
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  return { ciphertext, nonce, tag: cipher.getAuthTag() };
-}
-
-function openEnv(key: Buffer, wrapped: string, nonce: string, tag: string, aad: Buffer): Buffer {
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(nonce, "base64"));
-  decipher.setAAD(aad);
-  decipher.setAuthTag(Buffer.from(tag, "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(wrapped, "base64")), decipher.final()]);
 }
 
 // AWS stores the key ARN even when KMS_KEY_ID is an alias; the resolved ARN is what rows are
@@ -60,13 +42,8 @@ export async function wrapKey(plaintext: Buffer, aad: string): Promise<WrappedKe
   switch (kmsProvider()) {
     case "env": {
       const master = currentMasterKey();
-      const sealed = sealEnv(master.key, plaintext, plaintextAad(aad));
-      return {
-        keyId: master.id,
-        wrappedKey: sealed.ciphertext.toString("base64"),
-        nonce: sealed.nonce.toString("base64"),
-        tag: sealed.tag.toString("base64"),
-      };
+      const { ciphertext, nonce, tag } = seal(master.key, plaintext, aad);
+      return { keyId: master.id, wrappedKey: ciphertext, nonce, tag };
     }
     case "aws": {
       const { EncryptCommand } = await import("@aws-sdk/client-kms");
@@ -98,7 +75,7 @@ export async function unwrapKey(wrapped: WrappedKey, aad: string): Promise<Buffe
   switch (kmsProvider()) {
     case "env": {
       if (!wrapped.nonce || !wrapped.tag) throw new Error("The environment-wrapped key is incomplete.");
-      return openEnv(masterKeyById(wrapped.keyId), wrapped.wrappedKey, wrapped.nonce, wrapped.tag, plaintextAad(aad));
+      return open(masterKeyById(wrapped.keyId), { ciphertext: wrapped.wrappedKey, nonce: wrapped.nonce, tag: wrapped.tag }, aad);
     }
     case "aws": {
       const { DecryptCommand } = await import("@aws-sdk/client-kms");

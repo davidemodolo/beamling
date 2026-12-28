@@ -2,11 +2,9 @@ import { api } from "./api";
 import { llmModelName, searchProviderName } from "./provider-catalog";
 import { FOCUS_LABELS } from "./search-scope";
 import type { Message } from "./types";
-import { documentFileName, imageReferencesAsLinks } from "./visuals";
+import { documentFileName, imageReferencesAsLinks, sourceLabel } from "./visuals";
 
 /** Markdown export of answers and whole chats, built in the browser from loaded messages. */
-
-const label = (value: string) => value.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim() || "Source";
 
 function answerDetails(answer: Message): string {
   const focus = answer.searchFocus ?? answer.usage?.searchFocus;
@@ -27,7 +25,7 @@ function answerSection(answer: Message, headingLevel: number): string {
   if (sources.length) {
     const list = [...sources].sort((a, b) => a.position - b.position);
     parts.push(
-      `${"#".repeat(headingLevel)} Sources\n\n${list.map((source) => `${source.position}. [${label(source.title)}](<${source.url}>)`).join("\n")}`,
+      `${"#".repeat(headingLevel)} Sources\n\n${list.map((source) => `${source.position}. [${sourceLabel(source.title)}](<${source.url}>)`).join("\n")}`,
     );
   }
   return parts.filter(Boolean).join("\n\n");

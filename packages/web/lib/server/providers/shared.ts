@@ -1,5 +1,5 @@
 import type { BravePlan, SearchFocus } from "../../contracts";
-import { isSafeHttpUrl } from "../../url";
+import { displayHost, isSafeHttpUrl } from "../../url";
 
 export interface RetrievedSource {
   title: string;
@@ -124,7 +124,6 @@ export function retryWaitMs(headers: Headers, now = Date.now()): number {
   return DEFAULT_RETRY_WAIT_MS;
 }
 
-
 /** One shared 429 policy: read the body, wait, then retry once. */
 export async function retryOnceOn429(
   response: Response,
@@ -145,7 +144,7 @@ export function normalizedSource(fields: SearchResultFields): RetrievedSource | 
   if (!url || !isSafeHttpUrl(url) || url.length > 2048) return null;
   const snippet = plainText(typeof fields.snippet === "string" ? fields.snippet : "").slice(0, 1800);
   if (!snippet) return null;
-  const domain = new URL(url).hostname.replace(/^www\./, "").slice(0, 255);
+  const domain = displayHost(url).slice(0, 255);
   const imageUrl = normalizedImageUrl(fields.image);
   return {
     ...(imageUrl ? { imageUrl } : {}),

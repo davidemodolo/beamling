@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
-import { isSafeHttpUrl } from "@/lib/url";
+import { displayHost, isSafeHttpUrl } from "@/lib/url";
 import { downloadMarkdown } from "@/lib/export";
 import { citedPositions, documentBody, documentMarkdown, type AnswerDocument, type DocumentSource } from "@/lib/visuals";
 import { Markdown } from "../markdown";
@@ -70,14 +70,6 @@ function download(doc: OpenDocument) {
   downloadMarkdown(doc.title, documentMarkdown(doc, doc.sources));
 }
 
-function domain(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
-
 /** The rendered document: title, text with citations linking to their sources, and the cited sources. */
 function DocumentPage({ doc }: { doc: OpenDocument }) {
   const body = useMemo(() => documentBody(doc.title, doc.markdown), [doc.title, doc.markdown]);
@@ -94,9 +86,9 @@ function DocumentPage({ doc }: { doc: OpenDocument }) {
               <li key={source.position}>
                 <span className="document-source-n">{source.position}</span>
                 <a href={source.url} target="_blank" rel="noopener noreferrer">
-                  {source.title || domain(source.url)}
+                  {source.title || displayHost(source.url)}
                 </a>
-                <span className="document-source-domain">{domain(source.url)}</span>
+                <span className="document-source-domain">{displayHost(source.url)}</span>
               </li>
             ))}
           </ol>

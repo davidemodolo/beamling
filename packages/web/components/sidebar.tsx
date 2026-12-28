@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useState, type Ref } from "react";
 import { CONVERSATION_RETENTION_DAYS, CONVERSATION_WARNING_THRESHOLD, MAX_CONVERSATIONS, SOURCE_URL } from "@/lib/legal";
+import { chatInPath } from "@/lib/paths";
 import { useAccount, useConversations } from "@/lib/store";
 import type { ConversationSummary } from "@/lib/types";
 import { dayGroup } from "@/lib/utils";
@@ -44,7 +45,7 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
     }
   };
 
-  const activeId = pathname.startsWith("/chat/") ? decodeURIComponent(pathname.slice(6)) : null;
+  const activeId = chatInPath(pathname);
 
   const term = deferredSearch.trim().toLocaleLowerCase();
   const groups = useMemo(() => {

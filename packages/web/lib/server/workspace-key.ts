@@ -1,5 +1,6 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
+import { open, seal } from "./aes";
 import { asUser, asUserCommitted, db } from "./db";
 import { currentKmsKeyId, unwrapKey, wrapKey, type WrappedKey } from "./kms";
 import { userDataKeys } from "./schema";
@@ -129,16 +130,8 @@ export async function encryptText(
   plaintext: string,
 ): Promise<string> {
   const key = await ensureWorkspaceKey(userId);
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, nonce);
-  cipher.setAAD(Buffer.from(aad(userId, table, rowId, field), "utf8"));
-  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
-  const envelope: Envelope = {
-    n: nonce.toString("base64"),
-    c: ciphertext.toString("base64"),
-    t: cipher.getAuthTag().toString("base64"),
-    k: "wdk1",
-  };
+  const { nonce, ciphertext, tag } = seal(key, Buffer.from(plaintext, "utf8"), aad(userId, table, rowId, field));
+  const envelope: Envelope = { n: nonce, c: ciphertext, t: tag, k: "wdk1" };
   return `${PREFIX}${Buffer.from(JSON.stringify(envelope), "utf8").toString("base64url")}`;
 }
 
@@ -166,8 +159,6 @@ export async function decryptText(
   } catch {
     throw new Error("Stored content is not a valid envelope.");
   }
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(envelope.n, "base64"));
-  decipher.setAAD(Buffer.from(aad(userId, table, rowId, field), "utf8"));
-  decipher.setAuthTag(Buffer.from(envelope.t, "base64"));
-  return Buffer.concat([decipher.update(Buffer.from(envelope.c, "base64")), decipher.final()]).toString("utf8");
+  const sealed = { nonce: envelope.n, ciphertext: envelope.c, tag: envelope.t };
+  return open(key, sealed, aad(userId, table, rowId, field)).toString("utf8");
 }

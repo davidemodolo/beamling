@@ -13,7 +13,7 @@ import { llmModelName, modelInfo, providerInfo, searchProviderName } from "@/lib
 import { FOCUS_LABELS } from "@/lib/search-scope";
 import type { ThreadMessage } from "@/lib/store";
 import type { SearchFocus, SearchProvider, SearchTrace, Source, Usage } from "@/lib/types";
-import { formatCost, formatNumber, plural } from "@/lib/utils";
+import { dateTime, formatCost, formatNumber, plural } from "@/lib/utils";
 import { ComposerPicker, type PickerGroup } from "./composer-picker";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
@@ -47,7 +47,7 @@ interface AnswerCardProps {
 }
 
 /**
- * One quiet line under the answer: model, search provider, total cost and time. Details (the model
+ * One quiet line under the answer: model, search provider, total cost, time taken and date. Details (the model
  * and host the provider actually used, tokens, the cost split) are in the tooltips.
  */
 function AnswerMeta({
@@ -55,11 +55,13 @@ function AnswerMeta({
   searchProvider,
   searchFocus,
   usage,
+  createdAt,
 }: {
   selected?: string;
   searchProvider?: SearchProvider;
   searchFocus?: SearchFocus;
   usage?: Usage;
+  createdAt: string;
 }) {
   useModels();
   const model = selected ? modelInfo(selected) : undefined;
@@ -109,6 +111,8 @@ function AnswerMeta({
           <span>{(usage.latencyMs / 1000).toFixed(1)} s</span>
         </>
       ) : null}
+      <span className="dot" />
+      <time dateTime={createdAt}>{dateTime(createdAt)}</time>
     </>
   );
 }
@@ -124,7 +128,6 @@ function Notice({ icon, title, children, tone }: { icon: "alert" | "stop"; title
     </div>
   );
 }
-
 
 export function SearchTraceDetails({ traces }: { traces?: SearchTrace[] }) {
   if (!traces?.length) return null;
@@ -367,6 +370,7 @@ export const AnswerCard = memo(function AnswerCard({
                 searchProvider={message.searchProvider ?? message.usage?.searchProvider}
                 searchFocus={message.searchFocus ?? message.usage?.searchFocus}
                 usage={message.usage}
+                createdAt={message.createdAt}
               />
             </div>
             <div className="actions">

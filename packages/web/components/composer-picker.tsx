@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useOutsidePointer } from "@/lib/hooks/use-outside-pointer";
 import { LLM_PROVIDERS, modelInfo, modelProvider, suggestedModels } from "@/lib/provider-catalog";
 import { Icon, type IconName } from "./ui/icon";
 
@@ -46,18 +47,6 @@ export function modelPickerGroups(keyed: ReadonlySet<string>, selected: string):
       })),
     };
   });
-}
-
-/** Closes a menu when the pointer goes down outside it. */
-export function useOutsidePointer(open: boolean, rootRef: RefObject<HTMLElement | null>, onOutside: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) onOutside();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    return () => document.removeEventListener("pointerdown", onPointer);
-  }, [open, rootRef, onOutside]);
 }
 
 /** A pill that opens a listbox above the composer: native selects cannot be styled. */

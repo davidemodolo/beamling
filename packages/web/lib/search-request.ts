@@ -1,5 +1,6 @@
 import { MODES, type Mode } from "./contracts";
 import { MAX_QUESTION_CHARS } from "./legal";
+import { collapseWhitespace } from "./utils";
 
 /**
  * A question handed to Beamling by the browser's address bar: `/search#q=…&mode=…`. It travels in
@@ -18,7 +19,7 @@ export const searchTemplate = (origin: string, placeholder = "%s"): string => `$
 
 export function parseSearchFragment(fragment: string): SearchRequest | null {
   const params = new URLSearchParams(fragment.replace(/^#/, ""));
-  const question = (params.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION_CHARS);
+  const question = collapseWhitespace(params.get("q") ?? "").slice(0, MAX_QUESTION_CHARS);
   if (!question) return null;
   const mode = MODES.find((value) => value === params.get("mode"));
   return { question, mode };

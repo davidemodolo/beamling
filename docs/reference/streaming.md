@@ -19,7 +19,7 @@ Defined in `lib/stream-events.ts`, shared by server and client. The client ignor
 | `meta` | `{ conversationId, messageId, userMessageId, removed }` | First; `removed` lists conversations trimmed by the [100-conversation cap](conversations.md#pagination-and-deletion) |
 | `stage` | `{ stage, detail? }` | State changes; `detail` is display text |
 | `plan` | `{ queries: string[] }` | Deep, after planning |
-| `search` | `{ query, status: "searching" \| "done" \| "failed", results? }` | Each search start and end; feeds the search trace |
+| `search` | `{ query, status: "searching" \| "done" \| "failed", results?, read? }` | Each search start and end; feeds the search trace. `read` marks a page read, with its link in `query` |
 | `progress` | `{ completed, total }` | After each batch search (not Deep's gap-review searches) |
 | `sources` | `Source[]` (`hasImage` when the result has a picture; never its URL) | Once, before writing |
 | `delta` | `{ text }` | Answer text |

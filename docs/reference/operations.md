@@ -7,7 +7,7 @@
 | Service | Role |
 |---|---|
 | `certs` | Local CA and PostgreSQL server certificate, owned by the Postgres uid |
-| `db` | `postgres:18-alpine`, TLS required, loopback `127.0.0.1:5433`, named volume, `pg_isready` check |
+| `db` | `postgres:18-alpine`, TLS on, loopback `127.0.0.1:5433`, named volume, `pg_isready` check |
 | `localstack` | LocalStack 4.14.0 KMS with `alias/beamling-local`, recreated on each start with a fixed id and key material so saved keys survive restarts. Pinned: later images need an auth token |
 | `dex` | Dex OIDC at `http://auth.localhost:5556`, user `test@beamling.local` / `beamling` |
 | `migrate` | One-shot `node scripts/migrate.mjs` in the production image |
@@ -32,8 +32,8 @@ Integration tests use `DATABASE_URL=postgres://beamling_app:beamling-app@127.0.0
 Multi-stage Dockerfile:
 
 1. `deps`: Node 26 Alpine; installs pnpm via npm at the `packageManager` version (the image has no corepack); installs dependencies with `--ignore-scripts`.
-2. `build`: builds the mascot and runs `next build` (standalone).
-3. `runner`: Node 26 Alpine without npm, non-root `beamling` user, standalone server, static/public assets, Drizzle migrations and both scripts.
+2. `build`: `pnpm web:prepare` (mascot, licenses, model list, voice files), then `next build` (standalone).
+3. `runner`: Node 26 Alpine without npm, non-root `beamling` user, standalone server, static/public assets, Drizzle migrations, and the migration and key-rotation scripts.
 
 ```text
 NODE_ENV=production
@@ -55,14 +55,15 @@ Alpine security updates are applied; `HEALTHCHECK` hits `/api/health`.
 - `0002_message_attachments.sql` adds `messages.attachments` (encrypted image and text-file ids and names).
 - `0003_source_image.sql` adds `sources.image_url` (encrypted).
 - `0004_app_role_rls.sql` adds `user_id` to `sources` and `credential_usage`, creates the `beamling_app` role (no login), and enables [row-level security](security.md#database-access).
-- `0005_beam_light.sql` adds `settings.beam_light` (unused).
+- `0005_beam_light.sql` adds `settings.beam_light`, dropped by `0010`.
 - `0006_answer_now.sql` adds `messages.answer_now_requested` (default `false`) and the owner function `beamling_answer_signal`, which running answers poll.
 - `0007_search_focus.sql` adds `messages.search_focus`.
 - `0008_personal_instructions.sql` adds `settings.instructions` (encrypted).
 - `0009_openrouter_routing.sql` adds `settings.openrouter_routing`.
+- `0010_drop_unused.sql` drops `settings.beam_light` and the function `beamling_answer_should_stop`. Versions up to 0.23.0 read the column and cannot run after it.
 - Connects to `DATABASE_URL_DIRECT`, else `DATABASE_URL`, as the table owner. Not through a transaction-mode pooler: the advisory lock is session-scoped.
 - Clears its session timeouts, takes advisory lock `7314002917` so deploys serialize, creates `beamling_migrations` if absent.
-- Applies unapplied `drizzle/*.sql` files in name order, each in a transaction split on `--> statement-breakpoint`; records the filename after commit; rolls back on error.
+- Applies unapplied `drizzle/*.sql` files in name order, each in a transaction split on `--> statement-breakpoint`; records its name and checksum in the same transaction; rolls back on error.
 - Sets role defaults on the owner and `beamling_app`: `statement_timeout` 15 s, `lock_timeout` 5 s, `idle_in_transaction_session_timeout` 30 s, on every run.
 - With `DATABASE_APP_PASSWORD`, enables the `beamling_app` login with that password (local stack, CI). Production sets it once by hand ([Application role](#application-role)).
 - Releases the lock and closes.
@@ -93,7 +94,7 @@ The app connects as `beamling_app`; connected as the owner it works, but without
 - The root `package.json` version is the source of truth; web and mascot packages are kept in sync.
 - `pnpm version` prints it, `pnpm version:set <x.y.z>` updates all three, `pnpm version:check v<x.y.z>` rejects a mismatched tag.
 - `next.config.ts` injects `NEXT_PUBLIC_APP_VERSION`, `NEXT_PUBLIC_GIT_COMMIT` and `NEXT_PUBLIC_BUILD_TIME`, shown by `/api/health`, the site footer and the sidebar.
-- On a green push to `main`, CI creates tag `v<version>` if missing, builds and pushes `ghcr.io/<repo>:v<version>` and `:latest`, records the digest and creates a GitHub release.
+- On a green push to `main`, if tag `v<version>` does not exist, CI builds and pushes `ghcr.io/<repo>:v<version>` and `:latest`, records the digest, then creates the tag and a GitHub release.
 - The deploy job deploys that digest ([Google Cloud Run deployment](#google-cloud-run-deployment)) and smoke-checks `/api/health`.
 - No version bump, no release: the existing tag and image stay.
 

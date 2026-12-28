@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { displayHost } from "../../url";
 import { isFakeProviders } from "../env";
 import { log } from "../log";
 import { readPage, type ReadPage } from "../page-reader";
@@ -61,7 +62,7 @@ function addPage(state: RunState, page: ReadPage, requested: string): RunSource 
     position: state.sources.length + 1,
     title: page.title,
     url,
-    domain: new URL(url).hostname.replace(/^www\./, "").slice(0, 255),
+    domain: displayHost(url).slice(0, 255),
     snippet: page.text.replace(/\s+/g, " ").slice(0, 300),
     publishedAt: page.publishedAt,
     content: page.text,
@@ -80,7 +81,7 @@ export async function readPageInto(ctx: RunContext, state: RunState, url: string
   state.pagesRead += 1;
   const index = state.searches.push({ query: target, status: "searching", read: true }) - 1;
   ctx.emit("search", state.searches[index]);
-  ctx.emit("stage", { stage: "searching", detail: `Reading ${new URL(target).hostname.replace(/^www\./, "")}` });
+  ctx.emit("stage", { stage: "searching", detail: `Reading ${displayHost(target)}` });
   try {
     const page = isFakeProviders() ? await fakeReadPage(target, ctx.signal) : await readPage(target, ctx.signal);
     if (!page.text) throw new SafeFetchError("empty page");

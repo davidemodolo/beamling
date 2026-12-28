@@ -171,10 +171,26 @@ test("the generated license page and public legal footer resolve", async ({ page
   await expect(page.locator("footer").getByRole("link", { name: "Licenses" })).toHaveAttribute("href", "/licenses");
 });
 
+test("an app page opened too early comes back after sign-in or the terms", async ({ page }) => {
+  const chat = "/chat/00000000-0000-4000-8000-000000000000";
+  for (const path of ["/limits", chat]) {
+    const response = await page.goto(path);
+    expect(response!.status()).toBe(200);
+    await expect(page).toHaveURL(`/login?next=${encodeURIComponent(path)}`);
+    const link = page.getByRole("link", { name: "Continue with Google" });
+    await expect(link).toHaveAttribute("href", `/api/auth/login?next=${encodeURIComponent(path)}`);
+  }
+  await signIn(page.request, { pendingTerms: true });
+  for (const path of ["/limits", chat]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(`/welcome?next=${encodeURIComponent(path)}`);
+  }
+});
+
 test("a new account accepts the terms before reaching the app", async ({ page }) => {
   await signIn(page.request, { pendingTerms: true });
   await page.goto("/");
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/welcome\?next=%2F$/);
   const accept = page.getByRole("button", { name: "Accept and continue" });
   await expect(accept).toBeDisabled();
   await page.getByLabel(/at least 18 years old/).check();

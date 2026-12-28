@@ -1,6 +1,7 @@
 import { DEFAULT_ROUTING } from "./contracts";
 import { DEFAULT_LLM_MODEL, DEFAULT_SEARCH_PROVIDER } from "./provider-catalog";
 import type { Settings } from "./types";
+import { collapseWhitespace } from "./utils";
 
 export const DEFAULT_SETTINGS: Settings = {
   llmModel: DEFAULT_LLM_MODEL,
@@ -32,5 +33,5 @@ export const MESSAGE_PAGE_SIZE = 60;
 
 /** Title derived from the first question of a conversation. */
 export function titleFromQuestion(question: string): string {
-  return question.replace(/\s+/g, " ").trim().slice(0, 48) || DEFAULT_CONVERSATION_TITLE;
+  return collapseWhitespace(question).slice(0, 48) || DEFAULT_CONVERSATION_TITLE;
 }

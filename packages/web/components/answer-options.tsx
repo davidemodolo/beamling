@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ComposerPicker, modelPickerGroups, useOutsidePointer } from "./composer-picker";
+import { ComposerPicker, modelPickerGroups } from "./composer-picker";
 import { Icon } from "./ui/icon";
 import { SCOPE_FRESHNESS_DAYS } from "@/lib/contracts";
+import { useOutsidePointer } from "@/lib/hooks/use-outside-pointer";
 import { SEARCH_PROVIDERS } from "@/lib/provider-catalog";
 import {
   DEFAULT_SCOPE,

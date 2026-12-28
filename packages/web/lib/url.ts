@@ -6,3 +6,12 @@ export function isSafeHttpUrl(value: string): boolean {
     return false;
   }
 }
+
+/** The host without `www.`, as sources show it. Empty when the address cannot be read. */
+export function displayHost(value: string): string {
+  try {
+    return new URL(value).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}

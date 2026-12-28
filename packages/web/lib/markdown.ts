@@ -1,3 +1,4 @@
+import { citedNumbers } from "./citations";
 import { DOCUMENT_CLOSE, DOCUMENT_OPEN, documentTitle, fenceLanguage } from "./visuals";
 
 /**
@@ -327,7 +328,7 @@ export function parseInline(text: string): Inline[] {
     else if (g.em !== undefined || g.em2 !== undefined) nodes.push({ type: "em", children: parseInline(g.em ?? g.em2) });
     else if (g.linkText !== undefined) nodes.push({ type: "link", href: g.linkHref, children: parseInline(g.linkText) });
     else if (g.auto !== undefined) nodes.push({ type: "link", href: g.auto, children: [{ type: "text", value: g.auto }] });
-    else if (g.cite !== undefined) nodes.push({ type: "cite", positions: g.cite.split(/[,;]/).map((n) => Number(n.replace(/[\s^]/g, ""))), raw: match[0] });
+    else if (g.cite !== undefined) nodes.push({ type: "cite", positions: citedNumbers(g.cite), raw: match[0] });
     else nodes.push({ type: "break" });
   }
   pushText(text.slice(last));

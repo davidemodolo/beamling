@@ -73,7 +73,7 @@ How each provider is called is in [Provider behavior](../reference/providers.md)
 ### Sign-in and onboarding
 
 1. "Get started" on the home → `/login`, whose only option is **Continue with Google**.
-2. `GET /api/auth/login` sets a short-lived signed OIDC transaction cookie (`state`, `nonce`, PKCE verifier, return path) and redirects to Google with `openid email profile`.
+2. `GET /api/auth/login` sets a short-lived encrypted OIDC transaction cookie (`state`, `nonce`, PKCE verifier, return path) and redirects to Google with `openid email profile`.
 3. `GET /api/auth/callback/google` verifies cookie, `state`, `nonce`, PKCE, ID-token signature, issuer, audience, expiry and `email_verified` (else `AUTH_EMAIL_UNVERIFIED`).
 4. The server upserts the account by Google `sub` (email, name, avatar URL), creates an opaque session with a hashed token, sets the cookie. A returning `sub` resumes its account.
 5. A new account sees `/onboarding` once and can skip it; asking without keys opens the missing one in Settings.

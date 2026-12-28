@@ -1,5 +1,6 @@
 import { hkdfSync } from "node:crypto";
 import { readFileSync } from "node:fs";
+
 // The compose database (TLS, loopback 5433) as the app role, so row-level security applies.
 const DEV_DATABASE_URL = "postgres://beamling_app:beamling-app@127.0.0.1:5433/beamling?sslmode=no-verify";
 const DEV_APP_URL = "http://localhost:3000";
@@ -102,7 +103,6 @@ export function posthogDeletionConfig(): PostHogConfig | null {
   return { apiKey, salt, host, appHost, personalApiKey, projectId };
 }
 
-
 export function databaseUrl(): string | undefined {
   return process.env.DATABASE_URL ?? (isProduction() ? undefined : DEV_DATABASE_URL);
 }
@@ -137,6 +137,11 @@ export function secureCookies(): boolean {
   if (process.env.COOKIE_SECURE === "false") return false;
   if (isProduction()) return !isLocalAppUrl();
   return appUrl().startsWith("https://");
+}
+
+/** Attributes of every cookie the server sets; `maxAge` 0 deletes it. */
+export function privateCookie(maxAge: number) {
+  return { httpOnly: true, sameSite: "lax", secure: secureCookies(), path: "/", maxAge } as const;
 }
 
 // The __Host- prefix makes the browser refuse the cookie unless it is Secure, host-only and on path "/".

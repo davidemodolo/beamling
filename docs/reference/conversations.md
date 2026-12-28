@@ -27,7 +27,7 @@ credential_usage
 
 settings
   user_id → users (primary key), llm_model, default_search_provider, default_mode,
-  analytics_opt_out, beam_light, instructions (encrypted), openrouter_routing, updated_at
+  analytics_opt_out, instructions (encrypted), openrouter_routing, updated_at
 
 conversations
   id, user_id → users, title, mode, pinned, created_at, updated_at
@@ -70,13 +70,13 @@ Indexes and constraints:
 - `conversations(user_id, pinned, updated_at, id)` puts pinned first and supports keyset pagination; `conversations(user_id, updated_at, id)` serves the total count.
 - `messages(conversation_id, created_at, id)` supports message pagination.
 - A partial unique index allows at most one `streaming` message per conversation.
-- Indexed for cleanup: `rate_limits.expires_at`, `provider_slots.next_at`, `analytics_erasures.next_attempt_at`, `users.last_seen_at`.
+- Indexed for cleanup: `rate_limits.expires_at`, `provider_slots.next_at`, `analytics_erasures.next_attempt_at`, `auth_sessions.expires_at`, `users.last_seen_at`.
 - Deleting a user cascades to all their rows.
 
 Columns worth knowing:
 
 - `users.terms_version`: accepted `LEGAL_VERSION` (null until accepted). `users.last_seen_at`: set on sign-in and daily session renewal. `users.shutdown_notified_at`: when the shutdown notice was accepted by SMTP (reset on scheduling).
-- `settings.analytics_opt_out`: default `false`. `settings.beam_light`: unused. `settings.openrouter_routing`: jsonb `{ europe, hosts, list }`, null until changed. `settings.instructions`: personal instructions, encrypted with the workspace key (AAD `settings`, the user id, `instructions`), null when unset.
+- `settings.analytics_opt_out`: default `false`. `settings.openrouter_routing`: jsonb `{ europe, hosts, list }`, null until changed. `settings.instructions`: personal instructions, encrypted with the workspace key (AAD `settings`, the user id, `instructions`), null when unset.
 - `system_flags`: the [killswitch](operations.md#operational-killswitch) and the `shutdown` row ([Scheduled shutdown](#scheduled-shutdown)).
 - `conversations.updated_at`: last activity (a new exchange; mode and pin changes do not count); drives sidebar order, the 100 cap and 60-day expiry.
 
@@ -93,7 +93,7 @@ assistant      → insert row with status streaming
 
 - The assistant row is inserted 1 ms after the question, for stable order. Both store `mode`.
 - Titles and content are encrypted; ids are generated in the app so the AAD can bind to them.
-- A title still `New conversation` becomes the first 48 normalized characters of the first question.
+- A title still `New conversation` becomes the first 48 normalized characters of the first question; one with only attachments is titled `Image question` or `File question`.
 
 ## Starting an exchange
 
@@ -122,7 +122,7 @@ A second concurrent answer in one conversation hits the partial unique index: `G
 
 ## Pagination and deletion
 
-- Conversation summaries: 50 per page, newest first by `(updated_at, id)`.
+- Conversation summaries: 50 per page, pinned first, then newest by `(updated_at, id)`.
 - Messages: 60 per page, selected newest first by `(created_at, id)`, returned oldest first.
 - `GET /api/conversations/:id` returns the newest page plus `hasMoreMessages`.
 - `GET /api/conversations/:id/messages?before=<messageId>` returns the previous page.
@@ -156,7 +156,7 @@ Steps run independently; failures are logged and serving continues.
 Scheduled with `POST /api/internal/shutdown` ([runbook](operations.md#incident-runbook)). State is the `system_flags` row `shutdown` (`scheduled_at`, optional `reason`, `notify`); deleting it cancels.
 
 - `scheduled_at` = now + `days` (min `SHUTDOWN_NOTICE_DAYS = 14`, max 365, default 14). Scheduling clears every `users.shutdown_notified_at`, so a new date is re-announced.
-- While scheduled: new accounts get `SERVICE_CLOSING`; existing users can sign in and export. the app and `/login` show the date (Europe/Rome); the chat banner links to data export.
+- While scheduled: new accounts get `SERVICE_CLOSING`; existing users can sign in and export. The app and `/login` show the date (Europe/Rome); the chat banner links to data export.
 - `processShutdown()` runs after scheduling (if `notify`) and every cleanup tick, under a session advisory lock (other instances skip). Idempotent.
   - Before the date: email unnotified accounts, oldest first, batches of 50, 250 ms apart. A failure stops the run until the next tick. No mail with `notify: false` or without `SMTP_URL`/`MAIL_FROM`.
   - From the date: delete every account in batches of 50 (`shutdown_account_deleted` audit event).

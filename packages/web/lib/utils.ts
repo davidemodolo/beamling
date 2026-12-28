@@ -5,6 +5,11 @@ export function shortDate(iso: string): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+/** "29 Dec 2026, 14:05", in the reader's time zone. */
+export function dateTime(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso));
+}
+
 export function dayGroup(iso: string, now = new Date()): "Today" | "Yesterday" | "Previous" {
   const d = new Date(iso);
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());

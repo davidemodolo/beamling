@@ -6,6 +6,7 @@ import { SOURCE_URL, VOICE_SOURCE_URL } from "@/lib/legal";
 export const metadata: Metadata = { title: "Open-source licenses" };
 
 const groups = [...new Set(licenseData.packages.map((entry) => entry.license))].sort();
+
 export default function LicensesPage() {
   return (
     <SiteShell>
