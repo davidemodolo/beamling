@@ -83,7 +83,7 @@ function latestExchange(messages: ThreadMessage[]): { questionId: string; answer
 }
 
 function ChatPane({ conversationId, search }: ChatViewProps) {
-  const { openSidebar, openSettings } = useSidebar();
+  const { openSettings } = useSidebar();
   const models = useModels();
   const { ready, error, user, settings, credentials, updateSettings, refresh } = useAccount();
   const { conversations, threads, loadThread, loadEarlierMessages, createConversation, setConversationMode, removeMessages } = useConversations();
@@ -354,7 +354,6 @@ function ChatPane({ conversationId, search }: ChatViewProps) {
         title={summary?.title ?? (conversationId ? "Loading…" : "New question")}
         subtitle={`${MODE_LABELS[mode]} · ${modelName} · ${searchProviderName(searchProvider)}`}
         user={user}
-        onOpenSidebar={openSidebar}
         onOpenSettings={() => openSettings()}
         exportActions={exportActions}
       />

@@ -1,7 +1,7 @@
 "use client";
 
+import { SidebarButton } from "../sidebar-button";
 import { ActionMenu, type MenuAction } from "../ui/action-menu";
-import { Icon } from "../ui/icon";
 import { UserAvatar } from "../user-avatar";
 import type { User } from "@/lib/types";
 
@@ -10,17 +10,14 @@ export function ChatTopbar(props: {
   title: string;
   subtitle: string;
   user: User | null;
-  onOpenSidebar: () => void;
   onOpenSettings: () => void;
   /** Export and print, once the chat has an answer. */
   exportActions?: MenuAction[];
 }) {
-  const { title, subtitle, user, onOpenSidebar, onOpenSettings, exportActions } = props;
+  const { title, subtitle, user, onOpenSettings, exportActions } = props;
   return (
     <header className="topbar">
-      <button type="button" className="btn btn-ghost btn-icon mobile-only" onClick={onOpenSidebar} aria-label="Open conversations">
-        <Icon name="menu" size={18} />
-      </button>
+      <SidebarButton />
       <div className="topbar-title">
         <strong>{title}</strong>
         <span>{subtitle}</span>

@@ -15,6 +15,7 @@ import { IMAGE_RETENTION_DAYS, MAX_FILE_BYTES, MAX_FILE_PROMPT_CHARS, MAX_FILES_
 import { useAccount } from "@/lib/store";
 import type { UsageReport } from "@/lib/types";
 import { formatBytes, formatNumber } from "@/lib/utils";
+import { SidebarButton } from "./sidebar-button";
 import { useSidebar } from "./sidebar-context";
 import { StorageChats } from "./storage-chats";
 import { Icon } from "./ui/icon";
@@ -76,12 +77,10 @@ function Meter({
 
 function LimitsTopbar() {
   const { user } = useAccount();
-  const { openSidebar, openSettings } = useSidebar();
+  const { openSettings } = useSidebar();
   return (
     <header className="topbar">
-      <button type="button" className="btn btn-ghost btn-icon mobile-only" onClick={openSidebar} aria-label="Open conversations">
-        <Icon name="menu" size={18} />
-      </button>
+      <SidebarButton />
       <div className="topbar-title">
         <strong>Limits</strong>
         <span>Your usage, visible only to you</span>

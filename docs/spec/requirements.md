@@ -91,6 +91,8 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
   - Acceptance: cleanup deletes chats idle > 60 days; creating the 101st deletes the least recently active unpinned ones first and returns their ids; the sidebar always states the 60-day rule and warns from 90 chats; Terms and Privacy state both limits.
 - **FR-70 (P1):** Search conversations by title in the sidebar.
   - Filters the loaded pages and says older chats must be loaded. Search over the full history is planned.
+- **FR-88 (P0):** Several chats can answer at the same time, up to 4 per account, while Beamling is open in a tab.
+  - Acceptance: switching chats does not stop an answer; the sidebar marks answers in progress and those that ended unseen; closing or reloading the tab stops them.
 - **FR-83 (P0):** Export an answer or a whole chat as Markdown, built in the browser, and print a chat with a print stylesheet.
 
 ## Settings and transparency
