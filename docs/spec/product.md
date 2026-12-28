@@ -56,7 +56,7 @@ No managed, search-first, citation-first BYOK product exists.
 - Native mobile apps.
 - In-house crawler or index.
 - Model hosting or inference resale.
-- Voice.
+- Spoken answers.
 - Agents that act on external systems.
 - General chat platform: no plugin marketplace, multi-model comparison or team chat.
 

@@ -32,12 +32,13 @@
 │  │  ├─ shutdown.ts            Scheduled shutdown
 │  │  ├─ mail.ts                SMTP
 │  │  └─ ...
+│  ├─ public/voice/             Voice input (GPL-3.0-or-later)
 │  ├─ drizzle/                  SQL migrations
 │  ├─ scripts/                  Migration and key-rotation CLIs
 │  ├─ tests/                    Node test runner suites
 │  └─ e2e/                      Playwright
 ├─ packages/mascot/             Mascot engine + React wrapper
-├─ scripts/                     Versions, license inventory, model list
+├─ scripts/                     Versions, license inventory, model list, voice files
 ├─ local/                       Caddy, Dex, LocalStack config
 ├─ deploy/gcp/                  GCP setup, Cloud Run service, migration job
 ├─ docs/                        This site

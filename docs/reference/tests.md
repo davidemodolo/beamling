@@ -24,7 +24,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 109 | 15 API checks, 46 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 111 | 15 API checks, 48 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 
@@ -70,6 +70,7 @@ UI:
 - Images: only the image id and type are stored; a follow-up re-sends the image from the browser; after 7 days, or in another browser, a placeholder shows and the model does not get it; an image-only question is titled "Image question" and deleting it clears the device copy.
 - Text files: a binary file is refused; only the file id and name are stored; the model gets the text, also with a follow-up.
 - PDFs: only the text read on the device is sent; one that is too long, a scan, damaged or without room beside the others is marked, says why on hover and holds the question back.
+- Voice input, with a recorded question as the microphone: nothing is downloaded before the notice is accepted, the text follows what was typed, the language changes from Italian to English by itself, nothing is sent until the user does, a refused microphone is explained.
 - Personal instructions are saved, kept after a reload and cleared.
 - Search filters (radio chips and sites) filter the next answer and the answer's **N sources** button hides and shows its sources; a scope with no sources offers **Search the whole web**.
 - **Retry with another model** replaces the answer without changing the default model.

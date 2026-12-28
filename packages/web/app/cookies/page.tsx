@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
+import { VOICE_DOWNLOAD_MB } from "@/lib/voice";
 
 export const metadata: Metadata = { title: "Cookies" };
 
@@ -46,7 +47,8 @@ export default function CookiesPage() {
       <p>
         Your browser keeps the images you attach and the text of your files for 7 days, or until you delete the chat or sign out. It
         also holds a question you typed before signing in, until you send it or close the tab, and a copy of the page
-        shown when you are offline. This is needed for features you ask for and is not used to track you.
+        shown when you are offline. If you use voice input, it keeps the speech recognizer (about {VOICE_DOWNLOAD_MB} MB) and the
+        language you last spoke, never your voice. This is needed for features you ask for and is not used to track you.
       </p>
 
       <h2>No analytics or advertising cookies</h2>

@@ -5,7 +5,9 @@ import { AnswerOptions } from "./answer-options";
 import { ComposerImages } from "./composer-images";
 import type { DraftFile } from "./chat/use-image-draft";
 import { Icon } from "./ui/icon";
+import { VoicePanel } from "./voice-panel";
 import { ATTACH_ACCEPT } from "@/lib/attachments";
+import { useVoice } from "@/lib/hooks/use-voice";
 import type { PreparedImage } from "@/lib/images";
 import { MODE_ICONS, MODE_LABELS, MODES } from "@/lib/modes";
 import type { SearchScope } from "@/lib/search-scope";
@@ -75,11 +77,15 @@ export function Composer({
 }: ComposerProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const voice = useVoice(value, onChange);
+  const listening = voice.phase === "listening";
+  // The transcript rewrites the question until the recording ends.
+  const dictating = listening || voice.phase === "finishing";
   const hasImages = attach.images.length > 0;
   const blockedByModel = hasImages && !attach.modelReadsImages;
   const hasAttachments = hasImages || attach.files.length > 0;
   const blockedByFile = attach.files.some((file) => file.error);
-  const canSubmit = !busy && !disabled && !attach.adding && !blockedByModel && !blockedByFile && (!!value.trim() || hasAttachments);
+  const canSubmit = !busy && !disabled && !dictating && !attach.adding && !blockedByModel && !blockedByFile && (!!value.trim() || hasAttachments);
   const canAttach = !disabled;
   useEffect(() => {
     const el = inputRef.current;
@@ -121,6 +127,7 @@ export function Composer({
             </button>
           </p>
         ) : null}
+        <VoicePanel voice={voice} />
         <div className="composer-row">
           <button
             type="button"
@@ -146,6 +153,7 @@ export function Composer({
           <textarea
             ref={inputRef}
             value={value}
+            readOnly={dictating}
             onChange={(event) => onChange(event.target.value)}
             onPaste={(event) => {
               const pasted = files(event.clipboardData.files);
@@ -164,6 +172,18 @@ export function Composer({
             aria-label="Your question"
             enterKeyHint="send"
           />
+          {voice.supported ? (
+            <button
+              type="button"
+              className={`attach${listening ? " listening" : ""}`}
+              onClick={voice.press}
+              disabled={disabled || (voice.phase !== "idle" && !listening)}
+              aria-label={listening ? "Stop voice input" : "Start voice input"}
+              title={listening ? "Stop voice input" : "Start voice input"}
+            >
+              <Icon name={listening ? "stop" : "mic"} size={16} />
+            </button>
+          ) : null}
           {busy ? (
             <button
               type="button"

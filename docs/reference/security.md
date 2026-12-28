@@ -21,10 +21,11 @@ frame-ancestors 'none'
 
 - Development adds `'unsafe-eval'` and `ws: wss:` for hot reload; production adds `upgrade-insecure-requests`, except on an `http://localhost` `APP_URL`.
 - Pages render dynamically so Next.js can attach the nonce.
-- The proxy skips `/api`, `/_next/static`, `/_next/image`, the static icons in `public/`, the manifest, `sw.js` and `offline.html`.
+- The proxy skips `/api`, `/_next/static`, `/_next/image`, `/voice`, the static icons in `public/`, the manifest, `sw.js` and `offline.html`.
+- `/voice` has its own policy, set in `next.config.ts`: `default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'`. WebAssembly runs only in the [voice worker](browser.md#voice-input), and the worker can contact only Beamling. The files it loads are checked against pinned SHA-256 sums at build time.
 - The service worker caches only `offline.html`, shown when a page fails to load. Pages, API responses and chat data are never cached.
 - API responses: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
-- Global headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy: strict-origin-when-cross-origin`, restrictive `Permissions-Policy`, HSTS. `poweredByHeader` off.
+- Global headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Origin-Agent-Cluster: ?1`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy: strict-origin-when-cross-origin`, restrictive `Permissions-Policy` (microphone for Beamling's own pages only), HSTS. `poweredByHeader` off.
 - Authenticated API responses are private and vary on Cookie.
 - Mutations reject cross-site `Sec-Fetch-Site` and check Origin (when present) against `APP_URL`, never a client-supplied host.
 - Session cookie: HttpOnly, SameSite=Lax, `__Host-` prefix when Secure. 30-day idle, 90-day absolute; OIDC uses state, nonce and PKCE ([Accounts](accounts.md)).

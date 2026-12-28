@@ -1,13 +1,13 @@
 {
   "name": "beamling",
   "private": true,
-  "version": "0.22.0",
+  "version": "0.23.0",
   "license": "MIT",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "mascot:dev": "pnpm --filter @beamling/mascot dev",
     "mascot:build": "pnpm --filter @beamling/mascot build",
-    "web:prepare": "pnpm mascot:build && pnpm licenses:generate && pnpm models:generate",
+    "web:prepare": "pnpm mascot:build && pnpm licenses:generate && pnpm models:generate && pnpm voice:fetch",
     "web:dev": "pnpm web:prepare && pnpm --filter @beamling/web dev",
     "web:build": "pnpm web:prepare && pnpm --filter @beamling/web build",
     "web:start": "pnpm --filter @beamling/web start",
@@ -21,6 +21,7 @@
     "local:logs": "docker compose logs -f app",
     "licenses:generate": "node scripts/licenses.mjs",
     "models:generate": "node scripts/models.mjs",
+    "voice:fetch": "node scripts/voice.mjs",
     "check:unused": "E2E_DATABASE_URL=postgres://knip@localhost/knip knip",
     "check:dupes": "jscpd"
   },

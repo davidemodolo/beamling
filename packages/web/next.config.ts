@@ -25,7 +25,7 @@ const securityHeaders = [
   { key: "Origin-Agent-Cluster", value: "?1" },
   { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(), usb=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), browsing-topics=(), payment=(), usb=()" },
   // Browsers ignore HSTS on plain-http responses, so this is safe for local Docker runs.
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // API responses are data, never documents: nothing in them may run or be framed.
       { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }] },
+      // The voice worker has its own policy: WebAssembly runs there and nowhere else.
+      {
+        source: "/voice/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'" }],
+      },
+      // The folder is named after its version, so its files never change.
+      { source: "/voice/:version(tinyasr-[^/]+)/:file", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };

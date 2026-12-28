@@ -11,7 +11,7 @@ It searches the web and writes the answer, with numbered sources you can check.
 
 [![CI](https://github.com/davidemodolo/beamling/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidemodolo/beamling/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/davidemodolo/beamling?color=17804f&labelColor=04210f)](https://github.com/davidemodolo/beamling/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-17804f?labelColor=04210f)](LICENSE)
+[![License: MIT, voice input GPL-3.0](https://img.shields.io/badge/license-MIT%20%2B%20GPL--3.0%20voice-17804f?labelColor=04210f)](#license)
 
 [**Open Beamling**](https://beamling.app) · [Documentation](https://davidemodolo.github.io/beamling/) · [Run it locally](#run-it-locally) · [Security](SECURITY.md)
 
@@ -32,6 +32,7 @@ Most hosted answer engines pick the model, the search index and the price for yo
 <tr><td><b>Sources first</b></td><td>Every number in the answer opens its source. No reliable source, no answer.</td></tr>
 <tr><td><b>Your scope</b></td><td>Limit a question to papers, discussions or news, to a time window, or to the sites you name.</td></tr>
 <tr><td><b>Links and files</b></td><td>Paste links to have them read. Attach images, PDFs and text files: they are never stored on the server.</td></tr>
+<tr><td><b>Your voice</b></td><td>Speak your question in Italian or English. The text appears as you talk, and the audio never leaves your device.</td></tr>
 <tr><td><b>More than text</b></td><td>Charts, diagrams and documents to copy, download or print.</td></tr>
 <tr><td><b>Private by design</b></td><td>Keys and chats are encrypted at rest. No ads, no analytics cookies. Export or delete everything at any time.</td></tr>
 </table>
@@ -90,4 +91,10 @@ Bugs and ideas are welcome in the [issues](https://github.com/davidemodolo/beaml
 
 ## License
 
-[MIT](LICENSE). Third-party packages keep their own licenses, listed at [beamling.app/licenses](https://beamling.app/licenses).
+Beamling's code is under the [MIT License](LICENSE), with one exception: **voice input is GPL-3.0-or-later**.
+
+- [`packages/web/public/voice`](packages/web/public/voice/NOTICE.txt) holds the voice worker, adapted from [tinyasr](https://github.com/dkaraush/tinyasr), and its [license](packages/web/public/voice/LICENSE.txt).
+- The build adds tinyasr's WebAssembly and models there, unmodified, from a pinned commit.
+- If you distribute Beamling with voice input, you must also follow the GPL.
+
+Third-party packages keep their own licenses, listed at [beamling.app/licenses](https://beamling.app/licenses).

@@ -40,8 +40,8 @@ export function legalDetails(): LegalDetails {
  * Version of the terms and privacy notice an account must accept. Change it (and the date) whenever
  * either document changes materially; every account is asked to accept again on its next visit.
  */
-export const LEGAL_VERSION = "2026-12-24";
-export const LEGAL_LAST_UPDATED = "24 December 2026";
+export const LEGAL_VERSION = "2026-12-28";
+export const LEGAL_LAST_UPDATED = "28 December 2026";
 
 /** Minimum age to hold an account. */
 export const MINIMUM_AGE = 18;
@@ -82,6 +82,9 @@ export const INACTIVE_ACCOUNT_MONTHS = 24;
 export const UNACCEPTED_ACCOUNT_DAYS = 7;
 
 export const SOURCE_URL = "https://github.com/davidemodolo/beamling";
+
+/** Source code of the speech recognizer, at the commit `scripts/voice.mjs` downloads. */
+export const VOICE_SOURCE_URL = "https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b";
 
 export const AUTHOR_NAME = "Davide Modolo";
 export const AUTHOR_URL = "https://www.linkedin.com/in/davide-modolo/";

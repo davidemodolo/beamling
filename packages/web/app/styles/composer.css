@@ -332,6 +332,48 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+.attach.listening,
+.attach.listening:hover:not(:disabled) {
+  background: var(--error);
+  color: var(--surface);
+}
+.voice-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.voice-panel p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.voice-panel progress {
+  flex: 1 1 120px;
+  height: 6px;
+  accent-color: var(--brand-text);
+}
+.voice-action {
+  padding: 5px 12px;
+  border: 1px solid var(--solid);
+  border-radius: 9px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font: inherit;
+}
+.voice-action:hover {
+  background: var(--solid-hover);
+}
+.voice-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--error);
+}
 .composer-images {
   position: relative;
   display: flex;

@@ -39,6 +39,7 @@ export type IconName =
   | "file"
   | "pencil"
   | "paperclip"
+  | "mic"
   | "brain"
   | "chevron-down"
   | "github"
@@ -68,6 +69,12 @@ const paths: Record<IconName, ReactNode> = {
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   paperclip: <path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.5-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.4l7.9-7.9" />,
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+    </>
+  ),
   linkedin: (
     <path
       fill="currentColor"

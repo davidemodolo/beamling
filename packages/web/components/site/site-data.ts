@@ -7,6 +7,7 @@ const SEARCHES = orList(SEARCH_PROVIDERS.map((provider) => provider.shortName));
 
 export const MORE_FEATURES = [
   { title: "Links and files", body: "Beamling reads up to three links in your question. You can attach images, PDFs and text files." },
+  { title: "Voice input", body: "Speak in Italian or English. Your voice becomes text on your device and is never sent." },
   { title: "Your choice of model", body: "Switch at any time, or retry the latest answer with another one." },
   { title: "Charts and documents", body: "Answers can include charts, diagrams and documents to copy or download." },
   { title: "Personal instructions", body: "Set language, tone and format once." },
