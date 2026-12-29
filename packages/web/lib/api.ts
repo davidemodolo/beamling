@@ -2,7 +2,7 @@
 
 import { createParser } from "eventsource-parser";
 import type { FileUpload, ImageUpload } from "./attachments";
-import type { ChatStage, DoneEvent, Mode, SearchProvider, SearchTrace, Source, Usage } from "./types";
+import type { ChatStage, DoneEvent, Mode, SearchProvider, SearchTrace, Source } from "./types";
 import { parseStreamEvent, type StreamError, type StreamMeta } from "./stream-events";
 import type { SearchScope } from "./search-scope";
 
@@ -181,12 +181,11 @@ export interface StreamEvents {
   onSources?: (sources: Source[]) => void;
   onDelta?: (text: string) => void;
   onReasoning?: (text: string) => void;
-  onCitation?: (position: number) => void;
-  onUsage?: (usage: Usage) => void;
+  onCitation?: () => void;
   onDone?: (result: DoneEvent) => void;
   onError?: (error: StreamError) => void;
   /** The server confirmed the stop ("stopped" stage), or the connection was dropped. */
-  onStopped?: (confirmed: boolean) => void;
+  onStopped?: () => void;
 }
 
 export interface StreamHandle {
@@ -271,7 +270,7 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
               events.onMeta?.(parsed.data);
               break;
             case "stage":
-              if (parsed.data.stage === "stopped") settle(() => events.onStopped?.(true));
+              if (parsed.data.stage === "stopped") settle(() => events.onStopped?.());
               else events.onStage?.(parsed.data.stage, parsed.data.detail);
               break;
             case "plan":
@@ -293,10 +292,7 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
               events.onReasoning?.(parsed.data.text);
               break;
             case "citation":
-              events.onCitation?.(parsed.data.position);
-              break;
-            case "usage":
-              events.onUsage?.(parsed.data);
+              events.onCitation?.();
               break;
             case "done":
               settle(() => events.onDone?.(parsed.data));
@@ -305,7 +301,7 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
               settle(() => events.onError?.(parsed.data));
               break;
             default:
-              // Unknown events are ignored, so the server can add new ones safely.
+              // Usage is read from the stored answer. Unknown events are ignored, so the server can add new ones safely.
               break;
           }
         },
@@ -319,11 +315,11 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
         parser.feed(decoder.decode(value, { stream: true }));
       }
       reader = undefined;
-      if (stopRequested) settle(() => events.onStopped?.(false));
+      if (stopRequested) settle(() => events.onStopped?.());
       else settle(() => events.onError?.({ code: "STREAM_ENDED", message: "The connection closed before the answer finished." }));
     } catch {
       if (controller.signal.aborted || stopRequested) {
-        settle(() => events.onStopped?.(false));
+        settle(() => events.onStopped?.());
         return;
       }
       settle(() => events.onError?.({ code: "NETWORK", message: GENERIC_COPY.NETWORK }));

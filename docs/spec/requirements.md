@@ -11,7 +11,7 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-03 (P0):** OIDC uses code + PKCE, `state` and `nonce`; ID tokens are checked for signature, issuer, audience, expiry and verified email.
   - Acceptance: replayed state, wrong nonce, wrong audience and unverified email are rejected; the transaction cookie expires within 10 minutes.
 - **FR-04 (P0):** Opaque database sessions, 30-day sliding, 90-day absolute, revoked on sign-out, account deletion or a new sign-in from the same browser.
-  - Acceptance: HttpOnly, SameSite=Lax, Secure outside localhost; only a SHA-256 hash stored; sign-out and deletion remove every session.
+  - Acceptance: HttpOnly, SameSite=Lax, Secure outside localhost; only a SHA-256 hash stored; sign-out removes the session; **Sign out everywhere** and deletion remove all of them.
 - **FR-05 (P0):** Users can sign out and immediately delete the account and all data.
   - Acceptance: sign-out clears the cookie and session; deletion completes in the request and revokes all sessions; confirmed in the UI, no email.
 - **FR-71 (P0):** Every account confirms 18+ and accepts the current Terms and Privacy notice; material changes require re-acceptance.
@@ -72,7 +72,7 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-79 (P0):** Retry the latest answer with another model, without changing settings; the answer stores the model it ran with.
 - **FR-80 (P0):** Attach up to 4 images and 3 `.md`, `.txt` or PDF files to a question. PDFs become text on the device.
   - Acceptance: the bytes are never stored on the server; the browser keeps them for 7 days; images go only to models that read images; a PDF longer than one question reads is refused with the reason.
-- **FR-89 (P0):** Speak a question in Italian or English, with the language found automatically; the text appears while speaking.
+- **FR-89 (P0):** Speak a question in Italian or English, with the language found automatically; the text appears while speaking. Holding Space talks too.
   - Acceptance: the audio never leaves the device and is never stored; the text is sent only by the user; nothing is downloaded before the user agrees; the language can be set by hand.
 - **FR-81 (P0):** Pages linked in the question, and in Deeper pages among the sources, are read by Beamling's server under the SSRF rules; HTML and plain text only.
   - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored.

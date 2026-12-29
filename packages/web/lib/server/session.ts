@@ -2,7 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "./db";
 import { hashToken, newSessionToken } from "./crypto";
-import { SESSION_MAX_AGE_DAYS, SESSION_TTL_DAYS, secureCookies, sessionCookieName } from "./env";
+import { SESSION_MAX_AGE_DAYS, SESSION_TTL_DAYS, privateCookie, sessionCookieName } from "./env";
 import { ApiError } from "./http";
 import { deleteSessions } from "./repo";
 import { authSessions, users } from "./schema";
@@ -28,24 +28,12 @@ function expiry(createdAt: Date = new Date()): Date {
 
 async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
   const store = await cookies();
-  store.set(sessionCookieName(), token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies(),
-    path: "/",
-    maxAge: Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)),
-  });
+  store.set(sessionCookieName(), token, privateCookie(Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000))));
 }
 
 export async function clearSessionCookie(): Promise<void> {
   const store = await cookies();
-  store.set(sessionCookieName(), "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies(),
-    path: "/",
-    maxAge: 0,
-  });
+  store.set(sessionCookieName(), "", privateCookie(0));
 }
 
 async function readSession(token: string) {

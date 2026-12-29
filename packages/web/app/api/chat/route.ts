@@ -186,7 +186,9 @@ export const POST = apiRoute(async ({ request, user }) => {
       const emit: ChatEmit = (name, data) => write(event(name, data));
 
       heartbeat = setInterval(() => write(encoder.encode(": ping\n\n")), 15_000);
-      request.signal.addEventListener("abort", shutdown, { once: true });
+      // The browser may have left while the question was being stored: that abort is already past.
+      if (request.signal.aborted) shutdown();
+      else request.signal.addEventListener("abort", shutdown, { once: true });
 
       void runChat(prepared, { signal, emit, answerNow: answerNow.signal })
         .catch((error) => {

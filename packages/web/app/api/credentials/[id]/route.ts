@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { BRAVE_PLANS, isCredentialProvider } from "@/lib/contracts";
+import { isCredentialProvider } from "@/lib/contracts";
 import { PROVIDERS } from "@/lib/provider-catalog";
+import { credentialLimits } from "@/lib/server/credential-input";
 import { ApiError, idParam, json, notFound, parseBody } from "@/lib/server/http";
 import { alignDefaults, deleteCredential, getCredentialById, updateCredentialLimits } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
@@ -9,11 +10,7 @@ import { audit } from "@/lib/server/audit";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z.object({
-  plan: z.enum(BRAVE_PLANS).optional(),
-  expiresOn: z.string().date().optional().nullable(),
-  budgetUsd: z.number().positive().max(1_000_000).optional().nullable(),
-});
+const schema = z.object(credentialLimits);
 
 export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async ({ request, context, user }) => {
   const id = await idParam(context);
@@ -25,12 +22,6 @@ export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async ({ requ
     (input.plan !== undefined || input.expiresOn !== undefined || input.budgetUsd !== undefined)
   ) {
     throw new ApiError("INVALID_PROVIDER", "Plan and limits do not apply to this key.", 400);
-  }
-  if (input.expiresOn) {
-    const expiry = new Date(`${input.expiresOn}T23:59:59Z`);
-    if (expiry.getTime() <= Date.now()) {
-      throw new ApiError("INVALID_INPUT", "The expiry date must be in the future.", 400);
-    }
   }
   const credential = await updateCredentialLimits(user.id, id, {
     plan: input.plan ?? existing.plan,

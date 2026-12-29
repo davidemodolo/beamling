@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newCitations, sanitizeCitations, stripCitations } from "../../lib/server/citations";
+import { hasValidCitation, newCitations, sanitizeCitations, stripCitations } from "../../lib/server/citations";
 import { configureUnitEnv } from "./helpers";
 
 configureUnitEnv();
@@ -15,6 +15,15 @@ test("citation parsing only reports valid new positions", () => {
 test("citation sanitization removes invalid markers and preserves code", () => {
   assert.equal(sanitizeCitations("One [1], bad [4], code `[9]`.", 3), "One [1], bad , code `[9]`.");
   assert.equal(stripCitations("Answer [1][2]."), "Answer .");
+});
+
+test("grouped citations count like single ones, and other bracketed numbers stay text", () => {
+  assert.equal(hasValidCitation("Only grouped [1, 2].", 3), true);
+  assert.equal(hasValidCitation("Footnote style [^2].", 3), true);
+  assert.equal(hasValidCitation("Between [0, 1], or [1, 9].", 3), false);
+  assert.deepEqual(newCitations("A [1; 3] and [3, 2].", 3, new Set()), [1, 3, 2]);
+  assert.equal(sanitizeCitations("Kept [1, 2], interval [0, 1], bad [9].", 3), "Kept [1, 2], interval [0, 1], bad .");
+  assert.equal(stripCitations("Old [1, 2], interval [0, 1]."), "Old , interval [0, 1].");
 });
 
 test("search freshness applies only to questions about recent events", async () => {

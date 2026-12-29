@@ -11,7 +11,7 @@ Configuration is environment variables only.
 | `AUTH_SECRET` | 32 bytes, base64. HKDF root for OIDC transaction encryption, IP hashes, credential fingerprints and provider-slot keys. |
 | `OIDC_CLIENT_ID` | Google OAuth client id. |
 | `OIDC_CLIENT_SECRET` | Google OAuth client secret. |
-| `KMS_PROVIDER` | `gcp` in production, `aws` in the parity stack, `env` only on localhost/tests. |
+| `KMS_PROVIDER` | `gcp` in production, `aws` in the parity stack, `env` (the default) only on localhost/tests. |
 | `KMS_KEY_NAME` | GCP Cloud KMS key resource name (`gcp`). |
 | `GCP_KMS_CREDENTIALS` | Optional service-account JSON; otherwise Application Default Credentials. |
 | `KMS_KEY_ID` | AWS KMS key id or alias (`aws`). |
@@ -25,7 +25,7 @@ Configuration is environment variables only.
 - `APP_URL` is missing or invalid (see above).
 - Outside localhost: `COOKIE_SECURE=false`, or `TRUSTED_PROXY_HOPS` missing.
 - `AUTH_SECRET` is invalid, or an `OIDC_CLIENT_*` value is missing.
-- Outside localhost: `OIDC_ISSUER` is not `https://accounts.google.com`; `LEGAL_ENTITY` or a valid `LEGAL_CONTACT_EMAIL` is missing; `LEGAL_VAT_ID` lacks `LEGAL_ADDRESS`; a `LEGAL_*_RETENTION_DAYS` is not a positive integer; `SMTP_URL` is invalid or lacks `MAIL_FROM`/`LEGAL_MAIL_PROVIDER`.
+- Outside localhost: `OIDC_ISSUER` is not `https://accounts.google.com`; `LEGAL_ENTITY` or a valid `LEGAL_CONTACT_EMAIL` is missing; `LEGAL_VAT_ID` lacks `LEGAL_ADDRESS`; a `LEGAL_*_RETENTION_DAYS` is not a positive integer; `LEGAL_INFO_EMAIL` is not an email address; `SMTP_URL` is invalid or lacks `MAIL_FROM`/`LEGAL_MAIL_PROVIDER`.
 - `SIGNUP_MODE` is not `open`, `allowlist` or `paused`.
 - `KMS_PROVIDER=env` outside localhost, or the selected KMS key setting is missing.
 - `GCP_KMS_CREDENTIALS` is not service-account JSON with `client_email` and `private_key`.
@@ -43,7 +43,7 @@ Configuration is environment variables only.
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `KMS_ENDPOINT` | AWS KMS adapter (LocalStack in the parity stack). |
 | `CREDENTIAL_MASTER_KEY` | Required with `KMS_PROVIDER=env`: 32 bytes, base64 (`openssl rand -base64 32`). |
 | `CREDENTIAL_MASTER_KEY_ID` | `k1`; env-KMS only. |
-| `CREDENTIAL_PREVIOUS_MASTER_KEYS` | Env-KMS rotation list. |
+| `CREDENTIAL_PREVIOUS_MASTER_KEYS` | Env-KMS rotation list: `id:base64key,id:base64key`. |
 | `DATABASE_URL_DIRECT` | Non-pooled connection for session advisory locks (migrations as the owner, shutdown worker as `beamling_app`). Defaults to `DATABASE_URL`. |
 | `DATABASE_APP_PASSWORD` | Migrations only: enables the `beamling_app` login with this password. |
 | `DATABASE_SSL` | `false` unless exactly `true`. |
@@ -89,7 +89,7 @@ Configuration is environment variables only.
 | `POSTHOG_PROJECT_ID` | Numeric project id; required with analytics. |
 | `ANALYTICS_SALT` | HMAC-SHA256 salt for the distinct id; ≥ 32 bytes, required with analytics. |
 
-Production warnings (non-fatal):
+Production warnings (non-fatal, not on localhost):
 
 - `DATABASE_SSL` off for a remote database, or certificate verification disabled.
 - Default database password `beamling`.
@@ -108,6 +108,8 @@ With `BEAMLING_FAKE_PROVIDERS=1` (tests and offline dev, no network calls):
 - `[fixture:broken-plan]` in a Deep question forces planner fallback.
 - `[fixture:bad-plan]` fails the first plan to exercise repair.
 - `[fixture:partial-search]` makes one Deep search fail.
+- `[fixture:slow-search]` makes the third research search hang until research is cut.
 - `[fixture:images]` makes the answer show the first two sources' pictures (one loads, one fails).
-- `[fixture:visuals]` appends a code block, a chart, a diagram, a broken chart and a document to the answer.
+- `[fixture:visuals]` appends a code block, two charts, a diagram, a broken chart and a document to the answer.
 - A question containing `no sources` returns no results.
+- A link containing `unreadable` cannot be read.

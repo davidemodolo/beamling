@@ -106,7 +106,6 @@ export const credentials = pgTable(
   ],
 );
 
-
 export const userDataKeys = pgTable("user_data_keys", {
   userId: uuid("user_id")
     .primaryKey()
@@ -149,8 +148,6 @@ export const settings = pgTable("settings", {
   defaultMode: text("default_mode").$type<Mode>().notNull().default("quick"),
   // Objection to product analytics (Art. 21 GDPR): no events are sent for this account.
   analyticsOptOut: boolean("analytics_opt_out").notNull().default(false),
-  // Unused since 0.19.0. Dropped one release later, so the previous version can still run.
-  beamLight: boolean("beam_light").notNull().default(false),
   // Encrypted personal instructions, read into every answer's prompts. Null when unset.
   instructions: text("instructions"),
   // Where OpenRouter may run models. Null keeps its defaults.

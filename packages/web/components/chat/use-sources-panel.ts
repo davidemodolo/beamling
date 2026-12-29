@@ -95,7 +95,6 @@ export function useSourcesPanel(input: {
     providerName,
     activeSource,
     loading,
-    hidden,
     panelOpen,
     sheetOpen,
     reset,

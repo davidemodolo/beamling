@@ -8,8 +8,16 @@ type HastNode = { type: string; value?: string; tagName?: string; properties?: {
 type Lowlight = typeof import("@/lib/highlight").lowlight;
 
 let loading: Promise<Lowlight> | null = null;
+/** A failed download must not stay cached: the next block tries again. */
+function forget(error: unknown): never {
+  loading = null;
+  throw error;
+}
+
 function loadHighlighter(): Promise<Lowlight> {
-  loading ??= import("@/lib/highlight").then((module) => module.lowlight);
+  loading ??= import("@/lib/highlight")
+    .then((module) => module.lowlight)
+    .catch(forget);
   return loading;
 }
 

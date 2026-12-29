@@ -4,7 +4,7 @@ site_url: https://davidemodolo.github.io/beamling/
 repo_url: https://github.com/davidemodolo/beamling
 repo_name: davidemodolo/beamling
 edit_uri: edit/main/docs/
-copyright: Beamling is open source under the MIT License.
+copyright: Beamling is open source under the MIT License, except voice input (GPL-3.0-or-later).
 strict: true
 validation:
   omitted_files: warn

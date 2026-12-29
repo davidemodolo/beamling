@@ -46,7 +46,7 @@ frame-ancestors 'none'
 - A question asked from the address bar travels in the URL fragment, so it is in no request log ([Address-bar search](browser.md#address-bar-search)).
 - Route ids must be UUIDs; Drizzle parameterizes queries.
 - Control characters stripped from questions and stored text; NUL removed from provider output.
-- Markdown uses a custom React renderer; raw HTML is never parsed. Code highlighting builds React nodes from a token tree. Charts are validated JSON drawn by React. Mermaid diagrams run in strict mode without HTML labels, and their SVG is sanitized with DOMPurify before insertion; the CSP's `img-src` blocks remote URLs in diagram styles ([Visuals and documents](browser.md#visuals-and-documents)).
+- Markdown uses a custom React renderer; raw HTML is never parsed. Code highlighting builds React nodes from a token tree. Charts are validated JSON drawn by React. Mermaid diagrams run with `securityLevel: "stricter"` and without HTML labels, and their SVG is sanitized with DOMPurify before insertion; the CSP's `img-src` blocks remote URLs in diagram styles ([Visuals and documents](browser.md#visuals-and-documents)).
 - Images in answers: only pictures of the answer's own sources, through Beamling ([Source pictures](#source-pictures)); the CSP is unchanged.
 - Links: `http:`/`https:` only, no embedded credentials. Source URLs are checked before display and prompting.
 - Snippets are sanitized for the prompt ([Prompt construction](answer-pipeline.md#prompt-construction)); planner output is data only.
@@ -56,7 +56,7 @@ frame-ancestors 'none'
 `GET /api/sources/:id/image` (`app/api/sources/[id]/image/route.ts`) fetches a source's picture. With [page reading](#page-reading), it is the only place the server fetches a URL that did not come from a provider API. It takes a source id, not a URL, so it is not an open proxy:
 
 - The source must belong to the signed-in account; its `image_url` is decrypted for the request.
-- `lib/server/safe-fetch.ts`: `https:` on port 443 only, no credentials in the URL, no `localhost`/`.internal` names. DNS is resolved by the request's own lookup and every address must be public (private, loopback, link-local, metadata, CGNAT, multicast, reserved and documentation ranges refused, IPv4-mapped and NAT64 IPv6 included), so the connection uses the checked address. At most 3 redirects, each checked again; 8 seconds in total; only `Accept` and a generic `User-Agent` are sent, no cookies or referrer.
+- `lib/server/safe-fetch.ts`: `https:` on port 443 only, no credentials in the URL, no `localhost`/`.internal` names. DNS is resolved by the request's own lookup and every address must be public (private, loopback, link-local, metadata, CGNAT, multicast, reserved and documentation ranges refused, IPv4-mapped and NAT64 IPv6 included), so the connection uses the checked address. At most 3 redirects, each checked again; 8 seconds in total; only `Accept`, `Accept-Encoding` and a generic `User-Agent` are sent, no cookies or referrer.
 - The body must be at most 2 MB (`Content-Length` and a running count) and start with a JPEG, PNG, WebP, GIF or AVIF signature; SVG, HTML and XML are refused. The served type is the sniffed one.
 - Nothing is stored or logged: no URL, no bytes. Failures answer `IMAGE_UNAVAILABLE` without upstream detail.
 - Response headers: `Cache-Control: private, max-age=604800, immutable`, the API CSP (`default-src 'none'; frame-ancestors 'none'`), `Cross-Origin-Resource-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
@@ -95,7 +95,7 @@ Answers read pages linked in the question or among their sources ([Reading pages
 
 - One-line JSON logs. Each API request logs request id, method, path, status, error code on failure (`INTERNAL` when unhandled), duration and a keyed user hash; `x-request-id` is returned.
 - Each answer logs one `answer` line with its outcome metadata (mode, models, providers, counts, timings, error code), never content ([answer pipeline](answer-pipeline.md#stop-timeout-disconnect-and-shutdown)).
-- Error summaries keep name, Postgres code, message and SQL text, without parameters. Provider adapters log only provider and HTTP status; bodies and keys are redacted.
+- Error summaries keep name, Postgres code, message and SQL text, without parameters. Search adapters log only provider and HTTP status; model errors also log the provider's message, redacted. Keys and bodies are never logged.
 - Never logged: request bodies, cookies, authorization headers, plaintext keys.
 - Unknown errors return `INTERNAL` with a generic message; no stack traces.
 - `messages.error_message` is encrypted (except the fixed `INTERRUPTED` text).
@@ -122,7 +122,7 @@ Answers read pages linked in the question or among their sources ([Reading pages
 - CI on every push and PR: `pnpm audit --audit-level low` (any advisory fails), Gitleaks history scan, `pnpm check:unused` (knip) and `pnpm check:dupes` (jscpd, 0% threshold, 8+ lines).
 - Actions pinned to commit SHAs; CI Postgres and runtime base images pinned to digests. `actions/checkout` uses `persist-credentials: false` in test and deploy jobs. Installs use `--ignore-scripts`.
 - Release records the GHCR digest; deploy uses it and checks `/api/health`.
-- Dependabot: npm, Actions and Docker, weekly. The image is scanned separately (Trivy: no known vulnerabilities).
+- Dependabot: npm, Actions and Docker, weekly.
 - `pnpm-workspace.yaml` overrides drizzle-kit's dev-only `esbuild` to a patched version, and accepts ESLint 10 as a peer for `eslint-config-next` plugins.
 
 ## Data deletion

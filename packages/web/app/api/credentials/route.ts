@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { BRAVE_PLANS, CREDENTIAL_PROVIDER_IDS, credentialKind } from "@/lib/contracts";
+import { CREDENTIAL_PROVIDER_IDS, credentialKind } from "@/lib/contracts";
 import { PROVIDERS } from "@/lib/provider-catalog";
 import { analytics } from "@/lib/server/analytics";
 import { audit } from "@/lib/server/audit";
+import { credentialLimits, failedValidation } from "@/lib/server/credential-input";
 import { encryptCredential } from "@/lib/server/crypto";
-import { ApiError, json, parseBody } from "@/lib/server/http";
+import { json, parseBody } from "@/lib/server/http";
 import { validateProviderKey } from "@/lib/server/providers";
-import { credentialStatusFor } from "@/lib/server/providers/errors";
 import { alignDefaults, consumeRateLimit, consumeValidation, getCredentialRow, saveCredential } from "@/lib/server/repo";
 import { apiRoute } from "@/lib/server/route";
 
@@ -17,9 +17,7 @@ const schema = z
   .object({
     provider: z.enum(CREDENTIAL_PROVIDER_IDS),
     key: z.string().trim().min(8).max(600),
-    plan: z.enum(BRAVE_PLANS).optional(),
-    expiresOn: z.string().date().optional().nullable(),
-    budgetUsd: z.number().positive().max(1_000_000).optional().nullable(),
+    ...credentialLimits,
     // false saves the key as unverified without calling the provider, for providers whose only
     // check is a billable request. The key is checked later with the validate endpoint.
     validate: z.boolean().optional(),
@@ -35,32 +33,19 @@ const schema = z
     if (value.validate === false && info.freeValidation) {
       ctx.addIssue({ code: "custom", path: ["validate"], message: `${info.name} keys are always checked; the check is free.` });
     }
-    if (value.expiresOn) {
-      const expiry = new Date(`${value.expiresOn}T23:59:59Z`);
-      if (expiry.getTime() <= Date.now()) {
-        ctx.addIssue({ code: "custom", path: ["expiresOn"], message: "The expiry date must be in the future." });
-      }
-    }
   });
 
 export const POST = apiRoute(async ({ request, user }) => {
   const input = await parseBody(request, schema);
   await consumeRateLimit(`credentials:${user.id}`, 20, 3600);
-  if (input.validate !== false) await consumeValidation(user.id, request.headers);
+  const validate = input.validate !== false;
+  if (validate) await consumeValidation(user.id, request.headers);
   const kind = credentialKind(input.provider);
 
-  const validate = input.validate !== false;
   try {
     if (validate) await validateProviderKey(input.provider, input.key, input.plan);
   } catch (error) {
-    const status = credentialStatusFor(error);
-    if (status && error instanceof ApiError) {
-      analytics.capture(user.id, "credential_validation_failed", {
-        kind,
-        provider: input.provider,
-        error_code: error.code,
-      });
-    }
+    failedValidation(error, user.id, { kind, provider: input.provider });
     throw error;
   }
 

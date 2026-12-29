@@ -4,6 +4,7 @@ import "./site.css";
 import { Mascot } from "@/components/mascot";
 import { Icon } from "@/components/ui/icon";
 import { AUTHOR_NAME, AUTHOR_URL, SOURCE_URL } from "@/lib/legal";
+import { LEGAL_PAGES } from "@/lib/site-links";
 import { pageUser } from "@/lib/server/page-auth";
 import { versionLabel } from "@/lib/version";
 import { Sea } from "./sea";
@@ -14,15 +15,6 @@ const PAGES = [
   ["/how-it-works", "How it works"],
   ["/privacy", "Privacy"],
   ["/faq", "FAQ"],
-] as const;
-
-const LEGAL = [
-  ["/terms", "Terms"],
-  ["/cookies", "Cookies"],
-  ["/subprocessors", "Data processors"],
-  ["/security", "Security"],
-  ["/contact", "Contact"],
-  ["/licenses", "Licenses"],
 ] as const;
 
 /** The public site around a page: star bar, navigation, page and footer. */
@@ -83,7 +75,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="f-links">
-              {[...PAGES, ...LEGAL].map(([href, label]) => (
+              {[...PAGES, ...LEGAL_PAGES].map(([href, label]) => (
                 <SiteLink key={href} href={href}>
                   {label}
                 </SiteLink>
@@ -97,7 +89,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
               <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
                 {AUTHOR_NAME}
               </a>
-              . Open source, MIT licensed. {versionLabel()}
+              . Open source, MIT licensed except voice input. {versionLabel()}
             </p>
           </div>
         </footer>

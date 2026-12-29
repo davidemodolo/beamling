@@ -60,6 +60,10 @@ function loadRenderer(): Promise<Renderer> {
         FORBID_ATTR: ["href", "xlink:href"],
       });
     };
+  }).catch((error: unknown) => {
+    // A failed download must not stay cached: the next diagram tries again.
+    loading = null;
+    throw error;
   });
   return loading;
 }

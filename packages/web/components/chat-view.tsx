@@ -24,6 +24,7 @@ import { useIsMobile } from "@/lib/hooks/use-is-mobile";
 import { useToast } from "@/lib/hooks/use-toast";
 import { isSearchProvider } from "@/lib/contracts";
 import { useModels } from "@/lib/hooks/use-models";
+import { chatInPath } from "@/lib/paths";
 import { llmModelName, modelReadsImages, searchProviderName, setupState, usableProviders } from "@/lib/provider-catalog";
 import { DEFAULT_SCOPE, fitScope, isDefaultScope, type SearchScope } from "@/lib/search-scope";
 import { useAccount, useConversations, type ThreadMessage } from "@/lib/store";
@@ -37,8 +38,6 @@ interface ChatViewProps {
   /** On /search: a question may be waiting in the URL fragment; `auto` allows sending it without a click. */
   search?: { auto: boolean };
 }
-
-const chatInPath = (pathname: string) => /^\/chat\/([^/]+)$/.exec(pathname)?.[1] ?? null;
 
 export function ChatView({ conversationId, search }: ChatViewProps) {
   const pathname = usePathname();

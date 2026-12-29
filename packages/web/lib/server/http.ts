@@ -146,12 +146,6 @@ export function assertSameOrigin(request: Request): void {
 }
 
 /**
- * Hashed client IP for rate limiting. Each trusted proxy appends the address it received the
- * request from, so only the entry written by the outermost trusted proxy is reliable; everything
- * before it is client-controlled. A request with fewer entries than trusted hops did not come
- * through the proxies and gets no address.
- */
-/**
  * The address a limit applies to. One IPv6 subscriber holds a whole /64 and can change address
  * within it at will, so IPv6 is limited by its /64 prefix.
  */
@@ -166,6 +160,10 @@ function limitAddress(ip: string): string {
   return `${groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
 
+/**
+ * Hashed client IP for rate limiting: the entry the outermost trusted proxy wrote, since anything
+ * before it is client-controlled. With fewer entries than trusted proxies there is no address.
+ */
 export function clientIpKey(headers: Headers): string {
   const forwarded = (headers.get("x-forwarded-for") ?? "")
     .split(",")

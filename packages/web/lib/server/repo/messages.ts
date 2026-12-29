@@ -50,7 +50,6 @@ export async function getHistory(userId: string, conversationId: string, before:
   });
 }
 
-
 /** The latest answer, about to be replaced, with the question it answered. */
 async function retryTarget(tx: Tx, input: { userId: string; conversationId: string; messageId: string }) {
   const [target] = await tx

@@ -53,5 +53,5 @@ Target: the watchdog turns it on by itself when server errors pass 10% over 5 mi
 
 - Migrations go forward only and run before the new version. No destructive change without a backfill plan.
 - Secrets live in the platform's secret store, never in the repository or in build logs.
-- Source and documentation are public under MIT; vulnerabilities are reported privately.
+- Source and documentation are public under MIT, except voice input (GPL-3.0-or-later); vulnerabilities are reported privately.
 - Every failure an operator can meet has an entry in the [incident runbook](../reference/operations.md#incident-runbook).

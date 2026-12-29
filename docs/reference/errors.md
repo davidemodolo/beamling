@@ -16,8 +16,8 @@ Error codes are stable strings. The UI maps each to a title, message and action.
 | `INVALID_ORIGIN` | Cross-origin mutation (`Origin` or `Sec-Fetch-Site`) | 403 |
 | `TERMS_REQUIRED` | Current `LEGAL_VERSION` not accepted | 403 |
 | `TERMS_OUTDATED` | `POST /api/account/terms` with a non-current version | 409 |
-| `INVALID_PROVIDER` | Plan or limits for a provider without them; revalidating a key whose provider left the catalog | 400 |
-| `MODEL_NOT_ALLOWED` | Malformed model id | 400 |
+| `INVALID_PROVIDER` | Changing plan or limits on a key whose provider has none; revalidating a key whose provider left the catalog | 400 |
+| `MODEL_NOT_ALLOWED` | Malformed model id in `PATCH /api/settings` | 400 |
 | `CREDENTIAL_MISSING` | No key for the selected model or search provider | 400 |
 | `CREDENTIAL_INVALID` | Provider rejected the key | 400 |
 | `CREDENTIAL_UNREADABLE` | Stored key cannot be decrypted | 400 |

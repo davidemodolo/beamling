@@ -37,7 +37,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `GET` | `/api/conversations/:id/messages` | Required | `?before=<messageId>` | `{ messages, hasMore }` |
 | `PATCH` | `/api/conversations/:id` | Required | `{ mode?, pinned? }` (at least one) | `{ conversation }` |
 | `POST` | `/api/credentials` | Required | `{ provider, key, plan?, expiresOn?, budgetUsd?, validate? }` ([Accepted credentials](credentials.md#accepted-credentials)) | `201 { credential, settings }` |
-| `POST` | `/api/credentials/:id/validate` | Required | None | `{ credential }` |
+| `POST` | `/api/credentials/:id/validate` | Required | None | `{ credential }`; a failed check also returns the updated `credential` beside `error` |
 | `PATCH` | `/api/credentials/:id` | Required | `{ plan?, expiresOn?, budgetUsd? }` | `{ credential }` |
 | `DELETE` | `/api/credentials/:id` | Required | None | `{ ok: true, settings }` |
 | `GET` | `/api/sources/:id/image` | Required | UUID source id | The source's picture, fetched from its host and passed through ([Source pictures](security.md#source-pictures)); `IMAGE_NOT_FOUND` (404), `IMAGE_UNAVAILABLE` (502) |
@@ -47,7 +47,7 @@ Errors use one envelope ([Error model](errors.md)):
 | `POST` | `/api/account/terms` | Required, terms not required | `{ version, confirmAge: true }` | `{ ok: true, version }` |
 | `GET` | `/api/account/export` | Required, terms not required | None | JSON attachment `beamling-export-<date>.json` |
 | `DELETE` | `/api/account` | Optional, terms not required | None | `{ ok: true }` and cleared cookie |
-| `POST` | `/api/internal/kill` | Bearer `KILL_SWITCH_SECRET` | `{ acceptingNewStreams: boolean, reason? }` | `{ acceptingNewStreams }` |
+| `POST` | `/api/internal/kill` | Bearer `KILL_SWITCH_SECRET` | `{ acceptingNewStreams: boolean, reason? }` | `{ acceptingNewStreams: { enabled, reason, updatedAt } }` |
 | `GET` | `/api/internal/metrics` | Bearer `METRICS_SECRET` | None | Deployment flag, active streams and build identity |
 | `GET` | `/api/internal/shutdown` | Bearer `KILL_SWITCH_SECRET` | None | `{ shutdown: { scheduledAt, reason, notify } \| null, mailConfigured, accounts, notified }` |
 | `POST` | `/api/internal/shutdown` | Bearer `KILL_SWITCH_SECRET` | `{ action: "schedule", days?: 14–365 (default 14), reason?: ≤1,000 chars, notify?: boolean (default true) }` or `{ action: "cancel" }` | Same as `GET`; `MAIL_NOT_CONFIGURED` (409) if `notify` without SMTP ([Scheduled shutdown](conversations.md#scheduled-shutdown)) |
@@ -85,6 +85,7 @@ Provider keys, key ciphertext and session tokens are never included.
 | Request body | 64 KB; `/api/chat` with images and files up to about 17.3 MB ([Images](answer-pipeline.md#images)) |
 | Question | 4,000 characters after control-character cleanup |
 | Global active streams | `MAX_CONCURRENT_CHATS`, default 50; at most half (at least 1) in Deeper |
+| Source pictures (`GET /api/sources/:id/image`) | 120 per user/hour |
 | Active streams per account | `MAX_CONCURRENT_CHATS_PER_USER`, default 4 |
 
 Rate limits are atomic fixed-window counters in PostgreSQL (no sliding windows, no Redis). Over the limit: `RATE_LIMITED` (429); the process then refuses that key from memory until its window ends, without another write.

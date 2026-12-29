@@ -3,6 +3,7 @@ import * as client from "openid-client";
 import { eq } from "drizzle-orm";
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { cookies } from "next/headers";
+import { returnPath } from "../paths";
 import { analytics } from "./analytics";
 import { audit } from "./audit";
 import { db } from "./db";
@@ -16,7 +17,7 @@ import {
   oidcRedirectUri,
   OIDC_TRANSACTION_TTL_SECONDS,
   oidcTransactionCookieName,
-  secureCookies,
+  privateCookie,
   signupEmailAllowed,
   signupMode,
   signupsPerIpPerHour,
@@ -26,9 +27,8 @@ import { log, summarizeError } from "./log";
 import { consumeRateLimit, ensureSettings, getShutdown } from "./repo";
 import { users } from "./schema";
 import { createSession } from "./session";
+import { isClosed } from "./shutdown";
 import { ensureWorkspaceKey } from "./workspace-key";
-
-const STATE_PATH = /^\/(onboarding|search|chat\/[0-9a-f-]{36})?$/i;
 
 let configuration: Promise<client.Configuration> | undefined;
 
@@ -58,22 +58,15 @@ export async function beginLogin(returnTo: string | null): Promise<string> {
   const nonce = randomNonce();
   const verifier = randomPKCECodeVerifier();
   const challenge = await client.calculatePKCECodeChallenge(verifier);
-  const redirectTo = returnTo && STATE_PATH.test(returnTo) ? returnTo : "/";
 
-  const transaction = await new EncryptJWT({ state, nonce, verifier, returnTo: redirectTo })
+  const transaction = await new EncryptJWT({ state, nonce, verifier, returnTo: returnPath(returnTo) })
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setIssuedAt()
     .setExpirationTime(`${OIDC_TRANSACTION_TTL_SECONDS}s`)
     .encrypt(transactionKey());
 
   const store = await cookies();
-  store.set(oidcTransactionCookieName(), transaction, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies(),
-    path: "/",
-    maxAge: OIDC_TRANSACTION_TTL_SECONDS,
-  });
+  store.set(oidcTransactionCookieName(), transaction, privateCookie(OIDC_TRANSACTION_TTL_SECONDS));
 
   const url = client.buildAuthorizationUrl(config, {
     redirect_uri: oidcRedirectUri(),
@@ -157,13 +150,7 @@ async function clearTransactionCookie(): Promise<void> {
   const store = await cookies();
   // `delete()` omits Secure, which browsers reject for a __Host- cookie; set an explicit expired
   // cookie with the same attributes instead.
-  store.set(oidcTransactionCookieName(), "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secureCookies(),
-    path: "/",
-    maxAge: 0,
-  });
+  store.set(oidcTransactionCookieName(), "", privateCookie(0));
 }
 
 async function readTransaction(): Promise<{
@@ -185,7 +172,7 @@ async function readTransaction(): Promise<{
       state,
       nonce,
       verifier,
-      returnTo: typeof returnTo === "string" && STATE_PATH.test(returnTo) ? returnTo : "/",
+      returnTo: returnPath(typeof returnTo === "string" ? returnTo : null),
     };
   } catch (error) {
     log.warn("OIDC transaction cookie rejected", { error: summarizeError(error) });
@@ -226,7 +213,7 @@ export async function completeLogin(requestUrl: string, clientIp: string): Promi
 
   // After the closing date every account is being deleted; nobody signs back in.
   const shutdown = await getShutdown();
-  if (shutdown && shutdown.scheduledAt.getTime() <= Date.now()) {
+  if (isClosed(shutdown)) {
     throw new ApiError("SERVICE_CLOSED", "Beamling has shut down.", 403);
   }
   const user = await upsertUser(claims as OidcClaims, clientIp);

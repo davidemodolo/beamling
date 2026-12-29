@@ -73,7 +73,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-0.2.0}
+        APP_VERSION: ${APP_VERSION:-}
         GIT_COMMIT: ${GIT_COMMIT:-local}
     command: ["node", "scripts/migrate.mjs"]
     environment:
@@ -95,7 +95,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-0.2.0}
+        APP_VERSION: ${APP_VERSION:-}
         GIT_COMMIT: ${GIT_COMMIT:-local}
     environment:
       NODE_ENV: production

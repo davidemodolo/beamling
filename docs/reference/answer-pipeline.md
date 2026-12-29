@@ -66,7 +66,7 @@ Links in the question are read before research, in every mode; in Deeper the res
 
 ## Quick mode
 
-The [Deeper](#deeper-mode) loop with `QUICK_BUDGET`: 1 forced search step, 1 query, 8 results, 2,000 output tokens (room for models that think first), 2 sources per site. The query is written from the question and last six messages, so follow-ups ("and in Germany?") search in context. A failed step fails the answer (no raw-question fallback). Zero sources take the [no-source path](#no-source-path). Step usage is added to the answer.
+The [Deeper](#deeper-mode) loop with `QUICK_BUDGET`: 1 forced search step, 1 query, 8 results, 2,000 output tokens (room for models that think first), 2 sources per site. The query is written from the question and last six messages, so follow-ups ("and in Germany?") search in context. A failed step fails the answer; if the model does not search, the question itself is searched. Zero sources take the [no-source path](#no-source-path). Step usage is added to the answer.
 
 ## Deep mode
 
@@ -204,7 +204,7 @@ Snippet text, capped at 2,200 characters.
 A source whose result has a picture gets ` image="yes"`; the picture's URL is never in the prompt.
 
 - `<source` / `</source` removed from snippets; attributes escape `&`, `"`, `<`, `>`.
-- Only provider snippets are sent, labeled untrusted data.
+- Provider snippets, or the text of a page that was read, are sent labeled as untrusted data.
 
 History: last six messages (`HISTORY_MESSAGES`), first 1,200 chars each, with image markers, picture references reduced to their caption, citation markers stripped (except in code and URLs) so old numbers cannot collide.
 
@@ -237,7 +237,7 @@ These are plain text in the stored answer; nothing extra is stored or sent. The 
 - Deltas go to SSE and accumulate in memory; the browser batches React updates per animation frame.
 - On a delta containing `]`, new valid citation positions each emit a `citation` event.
 - `sanitizeCitations()` removes out-of-range markers, keeping those in code, URLs and link targets.
-- `uncited`: no valid citation. `truncated`: finish reason `length`.
+- `uncited`: no valid citation. Groups such as `[1, 2]` count when every number is a source. `truncated`: finish reason `length`.
 - `resolved_model` and `upstream_provider` recorded when reported.
 - Usage from planner, repair, gap, agent steps and synthesis is summed.
 

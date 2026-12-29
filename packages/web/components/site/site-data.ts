@@ -25,7 +25,7 @@ export const NEEDS = [
 export const WHO_SEES = [
   { title: "Your search provider", body: "Gets the searches made for your question." },
   { title: "Your model provider", body: "Gets the question, recent messages, your instructions, what you attach and the sources." },
-  { title: "Beamling", body: "Stores your chats, encrypted. Attachments stay in your browser." },
+  { title: "Beamling", body: "Stores your chats, encrypted. Never stores what is in your attachments." },
   { title: "No one else", body: "No advertising, no analytics cookies. The code is open: check for yourself." },
 ];
 

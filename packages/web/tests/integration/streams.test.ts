@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withEnv } from "../helpers";
-import { closePoolAfterTests, configureIntegrationEnv, skip, OTHER_USER_ID, type ChatEvents, createAccount, eventData, storedAnswer } from "./helpers";
+import { ask, closePoolAfterTests, configureIntegrationEnv, skip, OTHER_USER_ID, type ChatEvents, createAccount, eventData, storedAnswer } from "./helpers";
 
 configureIntegrationEnv();
 closePoolAfterTests();
@@ -127,6 +127,16 @@ test("deleting a conversation mid-answer stops it without a database error", { s
     sources: [{ id: "s", position: 1, url: "https://example.org", title: "t", domain: "example.org", snippet: "s" }],
   });
   assert.equal(stored, false);
+});
+
+test("an answer whose browser already left ends without calling a provider", { skip }, async (t) => {
+  const { ClientDisconnectError } = await import("../../lib/server/active-chats");
+  const userId = await createAccount(t);
+  const { events, prepared } = await ask(userId, { question: "Gone", mode: "deep" }, AbortSignal.abort(new ClientDisconnectError()));
+  assert.equal(events.some((event) => event.name === "search" || event.name === "delta"), false);
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.notEqual(answer?.status, "streaming");
+  assert.notEqual(answer?.status, "complete");
 });
 
 test("an answer abandoned by a crashed instance reads as interrupted", { skip }, async (t) => {

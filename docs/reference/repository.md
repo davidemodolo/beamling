@@ -40,7 +40,7 @@
 ├─ packages/mascot/             Mascot engine + React wrapper
 ├─ scripts/                     Versions, license inventory, model list, voice files
 ├─ local/                       Caddy, Dex, LocalStack config
-├─ deploy/gcp/                  GCP setup, Cloud Run service, migration job
+├─ deploy/gcp/                  GCP setup, Cloud Run service, migration job, budgets, log queries
 ├─ docs/                        This site
 ├─ .github/workflows/           CI/release, docs, watchdog
 ├─ Dockerfile                   Standalone image
@@ -69,8 +69,8 @@
 More in [Development](../development.md).
 
 ```sh
-pnpm web:dev             # build mascot, then next dev
-pnpm web:build           # build mascot, then next build
+pnpm web:dev             # web:prepare, then next dev
+pnpm web:build           # web:prepare (mascot, licenses, models, voice), then next build
 pnpm web:start           # start the production build
 ```
 

@@ -53,6 +53,14 @@ export async function deleteSessions(userId: string): Promise<void> {
   await db.delete(authSessions).where(eq(authSessions.userId, userId));
 }
 
+/** Queues the deletion of an account's analytics, starting over when one is already queued. */
+async function queueErasure(tx: Pick<typeof db, "insert">, distinctId: string): Promise<void> {
+  await tx
+    .insert(analyticsErasures)
+    .values({ distinctId })
+    .onConflictDoUpdate({ target: analyticsErasures.distinctId, set: { passesLeft: 2, nextAttemptAt: new Date() } });
+}
+
 /** Records acceptance of the given terms version. */
 export async function acceptTerms(userId: string, version: string): Promise<void> {
   const now = new Date();
@@ -69,10 +77,7 @@ export async function setAnalyticsOptOut(userId: string, optOut: boolean, distin
     await db.transaction(async (tx) => {
       await tx.update(settings).set({ analyticsOptOut: optOut, updatedAt: new Date() }).where(eq(settings.userId, userId));
       if (optOut && distinctId) {
-        await tx
-          .insert(analyticsErasures)
-          .values({ distinctId })
-          .onConflictDoUpdate({ target: analyticsErasures.distinctId, set: { passesLeft: 2, nextAttemptAt: new Date() } });
+        await queueErasure(tx, distinctId);
       }
     });
     forgetAnalyticsExclusion(userId);
@@ -99,13 +104,7 @@ export async function deleteAccount(userId: string, analyticsDistinctId?: string
     }
     await db.transaction(async (tx) => {
       if (analyticsDistinctId) {
-        await tx
-          .insert(analyticsErasures)
-          .values({ distinctId: analyticsDistinctId })
-          .onConflictDoUpdate({
-            target: analyticsErasures.distinctId,
-            set: { passesLeft: 2, nextAttemptAt: new Date() },
-          });
+        await queueErasure(tx, analyticsDistinctId);
       }
       if (slotKeys.length) await tx.delete(providerSlots).where(inArray(providerSlots.key, slotKeys));
       await tx.delete(authSessions).where(eq(authSessions.userId, userId));
@@ -119,6 +118,7 @@ export async function deleteAccount(userId: string, analyticsDistinctId?: string
             `reads:${userId}`,
             `writes:${userId}`,
             `exports:${userId}`,
+            `images:${userId}`,
             `validations:${userId}`,
           ]),
         );

@@ -49,10 +49,10 @@ Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Co
 
 - **AnswerCard:** streamed markdown, citation chips, conflict notes, controls; collapsed panels **Searches** (query, status, result count) and **Model reasoning** (provider text only).
 - **CitationChip:** numbered, focusable, highlights its source card.
-- **SourceCard:** favicon, title, domain, date, snippet, link.
+- **SourceCard:** domain initial, title, domain, date, snippet, link.
 - **SourcePanel:** collapsible on desktop, bottom sheet on mobile, with count.
 - **ModelBadge:** selected model, plus resolved model and upstream provider when different.
-- **UsageLine:** per answer: tokens in/out, reported generation cost, estimated search cost, search count, latency. No session meter.
+- **UsageLine:** per answer: tokens in/out, reported generation cost, estimated search cost, search count, latency, date and time. No session meter.
 - **KeyCard:** last four, status dot, last validation, revalidate/replace/delete.
 - **ModelPicker:** listbox in the composer's Options panel, grouped by provider; providers without a key are marked. Settings has search, list prices and exact names.
 - **WorkingBeamling:** animated mascot with the real stage label and progress; the only progress indicator.
@@ -112,7 +112,7 @@ What each page contains is in the [reference](../reference/browser.md#public-sit
 - Plainly explain: your own model and search keys, keys encrypted at rest, questions go to the selected providers, not end-to-end encrypted, free alpha.
 - No fake testimonials, counts, benchmarks, "private" claims, unpermitted logos or autoplay video.
 - Short "What Beamling is not": not a lawyer or doctor, not a search index.
-- Footer on every public page: Privacy, Terms, Cookies, Licenses, Subprocessors, Security, Contact/Abuse, Support, Docs, Report an issue.
+- Footer on every public page: Privacy, Terms, Cookies, Licenses, Subprocessors, Security, Contact/Abuse, source code. Support and Docs are planned.
 - `/welcome` requires 18+ confirmation and Terms/Privacy acceptance via two unticked checkboxes; no pre-checked marketing consent.
 
 The pages together cover, in this order:
@@ -142,7 +142,7 @@ Rules are in [Donations](business.md#donations-post-public-optional). On the UI 
 **Open-source licenses**
 
 - `/licenses` is generated from the production dependency graph: package, version, license, repository, notices.
-- Allowlist: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, OFL-1.1. GPL, AGPL, SSPL and unknown fail CI until reviewed.
+- Allowlist: MIT, MIT-0, 0BSD, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, OFL-1.1. GPL, AGPL, SSPL and unknown fail CI until reviewed.
 - Include Gabarito and JetBrains Mono OFL notices and Apache NOTICE files.
 - States that Beamling is MIT except voice input (GPL-3.0-or-later, with a link to its source and license), links the repo and `LICENSE`, then lists third-party packages. The name and logo are not licensed.
 - Links the public issue tracker. Reviewed exceptions are listed in [License inventory](../reference/operations.md#license-inventory).

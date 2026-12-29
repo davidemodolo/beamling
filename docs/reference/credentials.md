@@ -58,7 +58,7 @@ Limits: 20 credential operations per user per fixed hour. Provider checks also c
 - Delete hard-deletes the row and usage and releases the Brave slot (if decryptable). No recovery.
 - Env-adapter master-key rotation:
   1. Deploy a new `CREDENTIAL_MASTER_KEY` with a new `CREDENTIAL_MASTER_KEY_ID`.
-  2. Put the old key in `CREDENTIAL_PREVIOUS_MASTER_KEYS`.
+  2. Put the old key in `CREDENTIAL_PREVIOUS_MASTER_KEYS` as `id:base64key`.
   3. Run `node scripts/rewrap-credentials.mjs`.
   4. Remove the old key only when the script reports no row uses it.
 
