@@ -87,10 +87,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: chromium, shard: 1/3 }
-          - { browser: chromium, shard: 2/3 }
-          - { browser: chromium, shard: 3/3 }
-          - { browser: webkit, shard: 1/1, install: --with-deps }
+          - { browser: chromium, shard: 1/5 }
+          - { browser: chromium, shard: 2/5 }
+          - { browser: chromium, shard: 3/5 }
+          - { browser: chromium, shard: 4/5 }
+          - { browser: chromium, shard: 5/5 }
+          - { browser: webkit, shard: 1/2, install: --with-deps }
+          - { browser: webkit, shard: 2/2, install: --with-deps }
     services: *services
     env: *env
     steps:
@@ -101,7 +104,9 @@ jobs:
       - *prepare
       - *migrate
       - run: pnpm --filter @beamling/web build
+      # Usually 30 seconds: a stalled mirror fails here, not at the job's limit.
       - name: Install the browser
+        timeout-minutes: 5
         run: pnpm --filter @beamling/web exec playwright install ${{ matrix.install }} ${{ matrix.browser }}
       - name: End-to-end tests
         run: pnpm --filter @beamling/web test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
