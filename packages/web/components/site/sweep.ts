@@ -12,17 +12,20 @@ interface Sweep {
   /** Width of the wave. */
   band: number;
   night?: boolean;
+  /** Draws only blocks centred at least this far inside the canvas, so none is cut at its edge. */
+  margin?: number;
   /** Called with the radius already crossed: what lies inside it is the new view. */
   uncover: (radius: number) => void;
   done: () => void;
 }
 
 /** One wave of blocks from a point to the farthest corner. Returns a function that ends it early. */
-export function sweep(canvas: HTMLCanvasElement, { W, H, x: ox, y: oy, view, speed, band, night, uncover, done }: Sweep): () => void {
+export function sweep(canvas: HTMLCanvasElement, { W, H, x: ox, y: oy, view, speed, band, night, margin, uncover, done }: Sweep): () => void {
   const { U } = view;
   const distance = (x: number, y: number) => Math.hypot(x - ox, (y - oy) * FLAT);
   const far = Math.max(distance(0, 0), distance(W, 0), distance(0, H), distance(W, H));
-  const onCanvas = (x: number, y: number) => x > -U && x < W + U && y > -U && y < H + U * 2;
+  const onCanvas = (x: number, y: number) =>
+    margin === undefined ? x > -U && x < W + U && y > -U && y < H + U * 2 : x > margin && x < W - margin && y > margin && y < H - margin;
   const cells = grid(view, W + H + Math.abs(view.oy), onCanvas).map((c) => ({ ...c, d: distance(c.sx, c.sy) }));
   const crest = night ? MINT : CREST;
   let raf = 0;

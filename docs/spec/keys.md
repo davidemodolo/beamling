@@ -70,7 +70,7 @@ Keys are validated with the cheapest call each provider has, never with a paid c
 
 Each workspace has a 256-bit workspace data key (WDK), stored wrapped in `user_data_keys`. Content is encrypted before reaching PostgreSQL, so a dump, backup, replica or read-only compromise shows only ciphertext. Credentials use [Scheme](#scheme).
 
-**Encrypted:** conversation titles; messages; attachment ids and names; personal instructions; source URL, title, domain, snippet, picture URL; search trace (query, status, result count); model reasoning; stored errors that may echo user content.
+**Encrypted:** conversation titles; messages; attachment ids and names; personal instructions; source URL, title, domain, snippet, quoted passages, picture URL; search trace (query, status, result count); model reasoning; stored errors that may echo user content.
 
 **May stay plaintext** (never user text): ids and foreign keys; flags; timestamps; role, mode, status and error codes; provider and kind; model ids and upstream providers; token, cost, latency and search counters; source positions and dates; fingerprint, last-4 and wrapped-key metadata; session-token hashes; hashed rate-limit and slot keys.
 

@@ -1,5 +1,6 @@
 import type { Mode } from "../../types";
-import { newCitations } from "../citations";
+import { newCitations, takeLetters } from "../citations";
+import { AnswerStream, splitEvidence, withEvidence } from "../evidence";
 import { detectLanguage } from "../language";
 import { deepPrompt, deeperPrompt, quickPrompt, type Prompt } from "../prompts";
 import { chat } from "../providers";
@@ -23,35 +24,62 @@ function synthesisPrompt(prepared: PreparedChat, state: RunState, queries: strin
   }
 }
 
-/** Streams the final answer and emits citations as they complete. */
-export async function streamSynthesis(ctx: RunContext, state: RunState, queries: string[]): Promise<ChatResult> {
+/**
+ * Streams the final answer, emits citations as they complete and adds the quoted passages to the
+ * sources. Returns whether the answer was cut at the length limit.
+ */
+export async function streamSynthesis(ctx: RunContext, state: RunState, queries: string[]): Promise<{ truncated: boolean }> {
   const { prepared, signal, emit } = ctx;
   emit("stage", { stage: "writing", detail: `Writing with ${prepared.llm.name}` });
   const seen = new Set<number>();
-  const result = await chat({
-    purpose: "answer",
-    key: prepared.llmKey,
-    model: prepared.llm,
-    routing: prepared.routing,
-    messages: promptMessages(synthesisPrompt(prepared, state, queries), imageParts(prepared)),
-    maxTokens: SYNTHESIS_MAX_TOKENS[prepared.mode],
-    signal,
-    onReasoning: (text) => {
-      state.reasoning += text;
-      emit("reasoning", { text });
-    },
-    onDelta: (text) => {
-      state.content += text;
-      emit("delta", { text });
-      // A citation can only complete on a delta that contains its closing bracket.
-      if (!text.includes("]")) return;
-      for (const position of newCitations(state.content, state.sources.length, seen)) {
-        emit("citation", { position });
-      }
-    },
-  });
-  addUsage(state, result);
-  state.resolvedModel = result.model;
-  state.upstreamProvider = result.provider;
-  return result;
+  const stream = new AnswerStream(state.sources.length);
+  const show = (text: string) => {
+    if (!text) return;
+    state.content += text;
+    emit("delta", { text });
+    // A citation can only complete in text that contains its closing bracket.
+    if (!text.includes("]")) return;
+    for (const position of newCitations(state.content, state.sources.length, seen)) {
+      emit("citation", { position });
+    }
+  };
+  let result: ChatResult | undefined;
+  try {
+    result = await chat({
+      purpose: "answer",
+      key: prepared.llmKey,
+      model: prepared.llm,
+      routing: prepared.routing,
+      messages: promptMessages(synthesisPrompt(prepared, state, queries), imageParts(prepared)),
+      maxTokens: SYNTHESIS_MAX_TOKENS[prepared.mode],
+      signal,
+      onReasoning: (text) => {
+        state.reasoning += text;
+        emit("reasoning", { text });
+      },
+      onDelta: (delta) => {
+        const wasAnswered = stream.answered;
+        const text = stream.push(delta);
+        if (stream.answered && !wasAnswered) emit("stage", { stage: "writing", detail: "Quoting the sources" });
+        show(text);
+      },
+    });
+    show(stream.end());
+  } catch (error) {
+    // Stopped or failed while quoting: the answer itself is whole, so it is kept as complete.
+    if (!stream.answered) {
+      show(stream.end());
+      throw error;
+    }
+  }
+  if (result) {
+    addUsage(state, result);
+    state.resolvedModel = result.model;
+    state.upstreamProvider = result.provider;
+  }
+  const { answer, block } = splitEvidence(result?.content || stream.text);
+  const { text, marks } = takeLetters(answer, state.sources.length);
+  state.content = text;
+  state.sources = withEvidence(state.sources, marks, block);
+  return { truncated: result?.finishReason === "length" && !stream.answered };
 }

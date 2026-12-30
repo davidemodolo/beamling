@@ -19,7 +19,7 @@ export default function FeaturesPage() {
           <p>A hard question can become several searches. Beamling compares what it finds and writes one answer.</p>
         </Row>
         <Row art="cite" title="Sources you can open">
-          <p>Numbers in the answer mark what comes from the web. Click one to see its source, with a link to the page.</p>
+          <p>Numbers in the answer mark what comes from the web. Click one to see its source, the words it rests on and a link to the page.</p>
         </Row>
         <FilterRow />
         <Row art="deep" title="As deep as you need">

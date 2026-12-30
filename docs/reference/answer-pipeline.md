@@ -61,7 +61,7 @@ Links in the question are read before research, in every mode; in Deeper the res
 - Fetched by Beamling's server under the [SSRF rules](security.md): `https` on 443 only, public addresses checked at connect time, at most 3 redirects each checked again, 10 s, 5 MB decoded (gzip, deflate and Brotli are decompressed), no cookies or user headers. The charset comes from the header, else from a `<meta>` tag. Only `text/html`, `application/xhtml+xml` and `text/plain`; no PDF.
 - HTML is parsed with linkedom (no scripts run), the main text extracted with Mozilla Readability and converted to Markdown with Turndown. Pages over 15,000 elements or 500,000 characters of HTML skip both and become plain text; only the first 2,000,000 characters are parsed. Links keep their text only; images, media, forms and scripts are dropped. At most 12,000 characters. A page that cannot be read shows `couldn't read` and the answer uses the snippets.
 - A page already among the sources keeps its number and gains the text; otherwise it becomes a new numbered source. The writer reads the full text in its `<source>` block; the agent reads the same text.
-- The page text is never sent to the browser or stored; the stored source keeps its title, link and a 300-character snippet.
+- The page text is never sent to the browser or stored; the stored source keeps its title, link, a 300-character snippet and the [passages the answer quotes](#evidence).
 - Each read is a trace with `read: true` (`reading…`, `read`, `couldn't read`). A failed read does not count as a failed search; it is logged as `Page read failed` with a reason, never the link.
 
 ## Quick mode
@@ -241,9 +241,30 @@ These are plain text in the stored answer; nothing extra is stored or sent. The 
 - `sanitizeCitations()` removes out-of-range markers, keeping those in code, URLs and link targets.
 - `uncited`: no valid citation. Groups such as `[1, 2]` count when every number is a source. `truncated`: finish reason `length`.
 - `resolved_model` and `upstream_provider` recorded when reported.
+- [Evidence](#evidence): the letters of the citations and the closing `<evidence>` block are held back from the stream and removed from the answer.
 - Usage from planner, repair, gap, agent steps and synthesis is summed.
 
-The client renders valid `[n]` as buttons that highlight the source card or open the mobile source sheet; invalid markers stay text.
+The client renders valid `[n]` as buttons that open the [citation window](browser.md#chat-view); invalid markers stay text.
+
+### Evidence
+
+The writer gives every citation a letter and closes with the passage behind each one, copied from the sources (`EVIDENCE_RULES` in `prompts.ts`, checked in `evidence.ts`). It is part of the same model call. A one-line reminder ends the user message, after the sources.
+
+```text
+The tower is 330 metres tall [2a]. It opened in 1889 [2b].
+
+<evidence>
+[2a] words copied from source 2
+[2b] other words copied from source 2
+</evidence>
+```
+
+- The letters are removed from the stream and from the stored answer: the reader sees `[2]` both times.
+- A source cited several times in a row, such as `[3a][3b]`, is one citation: `[3]`, with all its passages.
+- The model is asked for at most 25 consecutive words per passage, in the source's language. A letter is repeated only when the same passage proves both sentences.
+- A passage is kept only when its source contains it word for word, in the text the model received (the snippet, or a read page's full text). Case, spacing, quote marks, dashes, Markdown marks and footnote numbers do not count. Passages under 8 characters are dropped; over 300 they are cut with an ellipsis.
+- Each source stores its passages encrypted (`sources.evidence`), each with the citations it stands behind: `at` counts that source's citations in reading order, from 0. They reach the browser with the stored answer.
+- While the block is written, the stage detail is `Quoting the sources`. A stop, timeout or failure from then on stores the answer as `complete`, with the passages received so far, and without the token usage of that call.
 
 ## Stop, timeout, disconnect and shutdown
 

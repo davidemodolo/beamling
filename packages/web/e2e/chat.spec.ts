@@ -52,6 +52,35 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await expect(answer.locator("th")).toContainText(["Source", "Finding"]);
   await expect(workingAnswer(page)).toHaveCount(0);
 
+  // A citation opens the passage it rests on; without a verified one, the search result.
+  await expect(answer).not.toContainText("evidence");
+  const cite = answer.locator("[data-citation='1']").first();
+  await cite.click();
+  const quote = page.getByRole("dialog", { name: /^Source 1:/ });
+  await expect(quote.locator("q")).toHaveText("A concise overview of");
+  await expect(quote.getByRole("link")).toHaveAttribute("href", "https://example.org/beamling-overview");
+  await expect(page.locator("#source-1")).toHaveClass(/is-active/);
+  const [from, card] = [await cite.boundingBox(), await quote.boundingBox()];
+  expect(card!.x).toBeLessThanOrEqual(from!.x);
+  expect(card!.x + card!.width).toBeGreaterThanOrEqual(from!.x + from!.width);
+  await cite.click();
+  await expect(quote).toHaveCount(0);
+  // The same source cited again shows the passages of that sentence only, under one number.
+  await answer.locator("[data-citation='1']").nth(1).click();
+  await expect(quote.locator("q")).toHaveText(["This fixture source is used when BEAMLING_FAKE_PROVIDERS=1.", "fixture source is used"]);
+  await expect(answer.locator("[data-citation='1']")).toHaveCount(2);
+  await answer.locator("[data-citation='2']").first().click();
+  await expect(page.getByRole("dialog", { name: /^Source 2:/ })).toContainText("No exact quote");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("#source-1 q")).toHaveCount(3);
+  await expect(page.locator("#source-2 .source-snippet")).toBeVisible();
+  await expect(page.locator("#source-2 q")).toHaveCount(0);
+
+  // Selected text in the question stands out from its bubble.
+  const colors = await page.locator(".message-user .bubble").evaluate((bubble) => [getComputedStyle(bubble).backgroundColor, getComputedStyle(bubble, "::selection").backgroundColor]);
+  expect(colors[1]).not.toBe(colors[0]);
+
   // The trace and reasoning survive a reload and start collapsed again.
   await page.reload();
   const reloaded = answers(page).last();
@@ -199,11 +228,29 @@ test("links in the question are read and cited as sources", async ({ page }) => 
   await expect(answer.locator(".trace-list li").first()).toContainText("read");
 });
 
+test("on a phone a citation opens its quote on screen, without the sources sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 });
+  await connectKeys(page.request);
+  await page.goto("/");
+  await ask(page, "What is Beamling?");
+  await expect(workingAnswer(page)).toHaveCount(0, { timeout: 20_000 });
+  for (const position of [1, 3]) {
+    await answers(page).last().locator(`[data-citation='${position}']`).first().click();
+    await expect(page.getByRole("dialog", { name: new RegExp(`^Source ${position}:`) })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await expect(page.locator("#sources-sheet")).toHaveCount(0);
+});
+
 test("switching conversations mid-answer keeps each answer in its own conversation", async ({ page }) => {
   await connectKeys(page.request);
   const other = await createConversation(page.request);
   await page.goto("/");
+  // Leaving before the server has read the question would drop it.
+  const accepted = page.waitForResponse("**/api/chat");
   await ask(page, "Question for A");
+  await accepted;
   await expect(workingAnswer(page)).toBeVisible();
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   const first = page.url();
@@ -219,7 +266,7 @@ test("switching conversations mid-answer keeps each answer in its own conversati
   await page.goto(first);
   const answer = answers(page).last();
   await expect(answer).toBeVisible();
-  await expect(answer.getByText("Generation stopped").or(answer.getByText("fixture answer"))).toBeVisible({
+  await expect(answer.getByText("Connection lost").or(answer.getByText("fixture answer"))).toBeVisible({
     timeout: 15_000,
   });
 });
@@ -273,6 +320,34 @@ test("two chats answer at once, and a dot shows the one that ended unseen", asyn
   await expect(page.getByRole("button", { name: "Open conversations, new answers" })).toHaveCount(0);
 });
 
+test("blocks move on Model reasoning until the answer begins", async ({ page }) => {
+  await connectKeys(page.request);
+  // An answer whose events the test sends itself, so it can stay in the reasoning phase.
+  await page.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      if (input !== "/api/chat") return original(input, init);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          const send = (name: string, data: unknown) => controller.enqueue(new TextEncoder().encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`));
+          Object.assign(window, { send });
+          send("reasoning", { text: "Comparing the sources." });
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+    };
+  });
+  await page.goto("/");
+  await ask(page, "Think about it");
+  const summary = page.locator("summary").filter({ hasText: "Model reasoning" });
+  await expect(summary.locator(".cubes.is-moving")).toBeVisible();
+  await expect(summary).toHaveText("Model reasoning");
+  await page.evaluate(() => (window as unknown as { send: (name: string, data: unknown) => void }).send("delta", { text: "The answer." }));
+  await expect(page.getByText("The answer.")).toBeVisible();
+  await expect(summary.locator(".cubes")).toBeVisible();
+  await expect(summary.locator(".cubes.is-moving")).toHaveCount(0);
+});
+
 test("stop keeps the partial answer, and Ask again replaces it without repeating the question", async ({ page }) => {
   await connectKeys(page.request);
   await page.goto("/");
@@ -301,8 +376,23 @@ test("a reload mid-answer shows the stored outcome, not a blank answer", async (
   await expect(page.locator(".message-assistant .assistant-body").last()).toContainText("This is a fixture answer", { timeout: 15_000 });
   await page.reload();
   const answer = answers(page).last();
-  await expect(answer.getByText("Generation stopped")).toBeVisible({ timeout: 15_000 });
+  await expect(answer.getByText("Connection lost")).toBeVisible({ timeout: 15_000 });
   await expect(answer).toContainText("fixture");
+  await expect(answer.getByRole("button", { name: "Ask again" })).toBeVisible();
+});
+
+test("a stop pressed before the server answers is stored as a stop, not as a lost connection", async ({ page }) => {
+  await connectKeys(page.request);
+  await page.goto("/");
+  await page.route("**/api/chat", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+  await ask(page, "Stop me at once");
+  await page.getByRole("button", { name: "Stop generating" }).click();
+  await expect(answers(page).last().getByText("Generation stopped")).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(answers(page).last().getByText("Generation stopped")).toBeVisible();
 });
 
 test("a failure before anything is stored can be retried as a new question", async ({ page }) => {

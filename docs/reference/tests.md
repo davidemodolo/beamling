@@ -7,12 +7,13 @@
 | `packages/web/tests/unit/providers.test.ts` | 25 | Default model, setup defaults, key validation, search and error mapping, 429 retry, unsafe URLs, malformed bodies, DeepSeek query limit, cost, thinking switch, result pictures |
 | `packages/web/tests/unit/models.test.ts` | 13 | models.dev parsing and suggestions, ids, list refresh, direct providers (keys, formats, cost, cut streams, key checks, spent credit), OpenRouter Europe, hosts and account, key redaction |
 | `packages/web/tests/unit/answer.test.ts` | 11 | Citations, ranking, freshness, language, prompt injection, history, stream events, picture rule and history, personal instructions block |
+| `packages/web/tests/unit/evidence.test.ts` | 9 | The evidence block and citation letters kept out of the stream, misplaced or cut blocks, each citation with its own passages, repeated citations merged, passages checked word for word against snippet or page, limits |
 | `packages/web/tests/unit/research.test.ts` | 1 | The Deeper agent reads every new result whole, with its link |
 | `packages/web/tests/unit/pages.test.ts` | 7 | Link parsing, the read allowlist, HTML to Markdown without scripts, links or images, page fetcher refusals, decompression with a decoded-size cap, charset, plain-text fallback for large pages |
 | `packages/web/tests/unit/safe-fetch.test.ts` | 4 | Public-address check (IPv4, IPv6, mapped), refused URLs before connecting, picture URL rules, raster signatures |
 | `packages/web/tests/unit/security.test.ts` | 12 | IP HMAC, dev database default, derived keys, test sign-in, origins, production config, body limits, log redaction, signup allowlists, shutdown notice |
 | `packages/web/tests/unit/analytics.test.ts` | 13 | Allowlist, identity, delivery, opt-out, deletion, erasure backoff, host rules |
-| `packages/web/tests/integration/answers.test.ts` | 26 | All modes, tool loops, planner repair, partial search, missing keys, provider and cost, no fallback, timeout, research time share, Answer now, question links read and never stored, NUL, retry, regenerate and edit, retry with another model, search scope and its no-source answer, text files, single DeepSeek key, refused forced search, own search when the model does not |
+| `packages/web/tests/integration/answers.test.ts` | 28 | All modes, tool loops, planner repair, partial search, missing keys, provider and cost, no fallback, timeout, research time share, Answer now, question links read and never stored, quoted passages, a stop while quoting, NUL, retry, regenerate and edit, retry with another model, search scope and its no-source answer, text files, single DeepSeek key, refused forced search, own search when the model does not |
 | `packages/web/tests/integration/streams.test.ts` | 10 | Per-conversation, global and per-account limits, lock timeout, stop and answer-now flags, mid-answer delete, stale repair, cleanup, terminal race, new-stream flag |
 | `packages/web/tests/integration/conversations.test.ts` | 7 | Pinned ordering, mode and pin changes are not activity, pagination, 100-conversation cap, 60-day expiry, per-chat and storage caps, per-chat sizes |
 | `packages/web/tests/integration/isolation.test.ts` | 5 | Row-level security: nothing outside an account scope, no cross-account reads or writes, no nested foreign scope; one workspace-key load per scope, key kept after a rollback |
@@ -25,7 +26,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 115 | 15 API checks, 52 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 120 | 15 API checks, 57 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 
@@ -63,7 +64,7 @@ UI:
 - The license page lists production packages and its footer links resolve.
 - Onboarding: free setup (OpenRouter, Brave, free model), DeepSeek with one key, resuming at the search step, defaults following saved keys; model search, exact model name, OpenRouter hosts; the public home follows the session. Setup can be skipped; without keys a question opens the missing key's settings and stays in the composer.
 - Quick answers show citations, costs, sources, search details, reasoning and tables; Deeper works; Answer now ends Deeper research; a link in the question is read and shown as a page in the trace.
-- Two chats answer at once; the sidebar dot marks the one that ended unseen and goes away when it is opened.
+- Two chats answer at once; the sidebar block marks the one that ended unseen and goes away when it is opened.
 - Per-question Tavily selection keeps its badge after reload; providers without a key are marked; an Exa key is saved unvalidated and checked later.
 - Settings: a model is picked under its keyed provider, an unkeyed provider's models stay disabled until its key is added, a search provider is picked by card, and the dialog has no serious axe violations.
 - Install: the manifest is linked and standalone, its icons load, the service worker activates, and a page load offline shows the offline page.

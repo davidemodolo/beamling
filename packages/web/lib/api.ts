@@ -222,6 +222,8 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
   // Set once a terminal event (done, error, or the server's "stopped" stage) has been delivered.
   let settled = false;
   let stopRequested = false;
+  /** The question left this device, so the server may be storing it. */
+  let sent = false;
   let stopTimer: ReturnType<typeof setTimeout> | undefined;
   let messageId: string | undefined;
 
@@ -232,13 +234,20 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
     deliver();
   };
 
+  const requestStop = () =>
+    void api("/api/chat/stop", { method: "POST", body: JSON.stringify({ messageId }), timeoutMs: STOP_GRACE_MS }).catch(
+      () => controller.abort(),
+    );
+
   const run = async () => {
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
+      const body = JSON.stringify(await input);
+      sent = !controller.signal.aborted;
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(await input),
+        body,
         signal: controller.signal,
         cache: "no-store",
       });
@@ -268,6 +277,7 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
             case "meta":
               messageId = parsed.data.messageId;
               events.onMeta?.(parsed.data);
+              if (stopRequested) requestStop();
               break;
             case "stage":
               if (parsed.data.stage === "stopped") settle(() => events.onStopped?.());
@@ -336,14 +346,12 @@ export function streamAnswer(input: StreamInput | Promise<StreamInput>, events: 
     stop() {
       if (settled || stopRequested) return;
       stopRequested = true;
-      // Before the server has stored the answer there is nothing to confirm: just disconnect.
-      if (!messageId) {
+      if (!sent) {
         controller.abort();
         return;
       }
-      void api("/api/chat/stop", { method: "POST", body: JSON.stringify({ messageId }), timeoutMs: STOP_GRACE_MS }).catch(
-        () => controller.abort(),
-      );
+      // Without an id yet, the stop is sent when it arrives: disconnecting would be stored as a lost connection.
+      if (messageId) requestStop();
       stopTimer = setTimeout(() => controller.abort(), STOP_GRACE_MS);
     },
     abort() {

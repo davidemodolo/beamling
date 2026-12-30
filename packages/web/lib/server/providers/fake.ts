@@ -31,6 +31,9 @@ export function fakeImage(url: string): Uint8Array | null {
 /** Appended with [fixture:images]: a picture that loads and one that fails. */
 const IMAGES_CONTENT = "\n\n![Fixture picture](source:1)\n\nA closing line after the pictures [1].\n\n![Missing picture](source:2)";
 
+/** Closes every answer: a passage of the first source, and one the second does not contain. */
+const EVIDENCE_CONTENT = "\n\n<evidence>\n[1a] A concise overview of\n[1b] This fixture source is used when BEAMLING_FAKE_PROVIDERS=1.\n[1c] fixture source is used\n[2a] An invented passage that no source contains.\n</evidence>";
+
 /** Appended with [fixture:visuals]: a code block, two charts, a diagram, a broken chart and a document. */
 const VISUALS_CONTENT = [
   "",
@@ -230,13 +233,14 @@ export async function fakeChat(options: {
   const content =
     (images ? `The model saw ${images === 1 ? "1 image" : `${images} images`}. ` : "") +
     (files ? `The model saw ${files === 1 ? "1 file" : `${files} files`}. ` : "") +
-    "This is a fixture answer for local testing. It demonstrates the streaming pipeline, source numbering and citations [1]. The second source adds a recent development [2], while the third records a limitation [3].\n\n| Source | Finding |\n| --- | --- |\n| Overview | Fixture baseline |\n| Recent | Newer detail |" +
+    "This is a fixture answer for local testing. It demonstrates the streaming pipeline, source numbering and citations [1a]. The second source adds a recent development [2a], while the third records a limitation [3]. The first source is cited again [1b][1c].\n\n| Source | Finding |\n| --- | --- |\n| Overview | Fixture baseline |\n| Recent | Newer detail |" +
     (question.includes(IMAGES) ? IMAGES_CONTENT : "") +
     (question.includes(VISUALS) ? `\n${VISUALS_CONTENT}` : "");
-  for (const word of content.split(" ")) {
+  const written = content + EVIDENCE_CONTENT;
+  for (const word of written.split(" ")) {
     aborted(options.signal);
     options.onDelta?.(`${word} `);
     await sleep(8);
   }
-  return result(content, { promptTokens: 420, completionTokens: 80, costUsd: 0.00005 });
+  return result(written, { promptTokens: 420, completionTokens: 80, costUsd: 0.00005 });
 }

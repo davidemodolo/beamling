@@ -57,7 +57,7 @@ Error codes are stable strings. The UI maps each to a title, message and action.
 | `INTERNAL` | Unhandled error | 500 |
 | `INTERRUPTED` | Stored on an abandoned stream | Not returned |
 | `GENERATION_TIMEOUT` | Stored when the time limit is hit | Not returned |
-| `CLIENT_DISCONNECT` | Stored when the browser disconnected | Not returned |
+| `CLIENT_DISCONNECT` | Stored when the browser disconnected; shown as **Connection lost** | Not returned |
 
 UI actions (`describeAnswerError` in `lib/api.ts`):
 

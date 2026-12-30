@@ -9,6 +9,7 @@ import type {
   Credential,
   Message,
   Mode,
+  Passage,
   SearchTrace,
   Settings,
   Source,
@@ -80,6 +81,7 @@ async function mapSource(userId: string, row: SourceRow): Promise<Source> {
   const title = row.title ? await decryptText(userId, "sources", row.id, "title", row.title) : null;
   const domain = row.domain ? await decryptText(userId, "sources", row.id, "domain", row.domain) : null;
   const snippet = row.snippet ? await decryptText(userId, "sources", row.id, "snippet", row.snippet) : null;
+  const evidence = row.evidence ? await decryptText(userId, "sources", row.id, "evidence", row.evidence) : null;
   return {
     id: row.id,
     position: row.position,
@@ -87,6 +89,7 @@ async function mapSource(userId: string, row: SourceRow): Promise<Source> {
     url,
     domain: domain ?? "",
     snippet: snippet ?? "",
+    ...(evidence ? { evidence: JSON.parse(evidence) as Passage[] } : {}),
     publishedAt: row.publishedAt ? iso(row.publishedAt) : undefined,
     ...(row.imageUrl ? { hasImage: true } : {}),
   };

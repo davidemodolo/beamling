@@ -37,29 +37,20 @@ export function useSourcesPanel(input: {
     setHidden(false);
   }, []);
 
-  const openSource = useCallback(
-    (source: Source) => {
-      setActiveSource(source.position);
-      const scrollToSource = () => {
-        document.getElementById(`source-${source.position}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      };
-      if (isMobile) {
-        setSheetOpen(true);
-        window.setTimeout(scrollToSource, 160);
-        return;
-      }
-      setHidden(false);
-      window.setTimeout(scrollToSource, 90);
-    },
-    [isMobile],
-  );
+  /** A citation was opened: its card is marked in the panel, if the panel is on screen. */
+  const markSource = useCallback((position: number) => {
+    setActiveSource(position);
+    window.setTimeout(() => {
+      document.querySelector(`#sources-pane #source-${position}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 90);
+  }, []);
 
   const onCitation = useCallback(
     (messageId: string, source: Source) => {
       setSourceMessageId(messageId);
-      openSource(source);
+      markSource(source.position);
     },
-    [openSource],
+    [markSource],
   );
 
   const shown = isMobile ? sheetOpen : panelOpen;
@@ -83,11 +74,6 @@ export function useSourcesPanel(input: {
     [isMobile, liveShown, shownId],
   );
 
-  const openPosition = (list: Source[], position: number) => {
-    const source = list.find((item) => item.position === position);
-    if (source) openSource(source);
-  };
-
   const closePanel = useCallback(() => setHidden(true), []);
 
   return {
@@ -103,12 +89,7 @@ export function useSourcesPanel(input: {
     toggleFor,
     onCitation,
     /** A citation in the streaming answer. */
-    onLiveCitation: (position: number) => openPosition(live?.sources ?? [], position),
-    /** A source picked in the mobile sheet. */
-    onSheetSelect: (position: number) => {
-      setActiveSource(position);
-      openPosition(sources, position);
-    },
+    onLiveCitation: markSource,
     selectSource: setActiveSource,
     closePanel,
     closeSheet: () => setSheetOpen(false),

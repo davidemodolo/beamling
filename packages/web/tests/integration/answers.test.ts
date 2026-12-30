@@ -247,6 +247,44 @@ test("missing keys use the stable CREDENTIAL_MISSING code", { skip }, async (t) 
   );
 });
 
+test("quoted passages are checked against the sources and stored encrypted, never shown in the text", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { events, prepared } = await ask(userId, { question: "Prove it", mode: "quick" });
+  const text = events.filter((event) => event.name === "delta").map((event) => (event.data as { text: string }).text).join("");
+  assert.doesNotMatch(text, /evidence|invented/);
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.doesNotMatch(answer?.content ?? "", /evidence|invented/);
+  const [first, second] = answer?.sources ?? [];
+  assert.deepEqual(first.evidence?.map((passage) => passage.at), [[0], [1], [1]], "each citation has its own passages");
+  assert.equal(first.evidence?.[1].text, "This fixture source is used when BEAMLING_FAKE_PROVIDERS=1.");
+  assert.doesNotMatch(text + answer?.content, /\[\d[a-z]\]/);
+  assert.equal(second.evidence, undefined, "a passage the source does not contain is dropped");
+  const { asUser, db } = await import("../../lib/server/db");
+  const { sources } = await import("../../lib/server/schema");
+  const rows = await asUser(userId, () => db.select({ evidence: sources.evidence }).from(sources));
+  assert.ok(rows.some((row) => row.evidence?.startsWith("enc:v1:")));
+});
+
+test("a stop while the sources are being quoted keeps the whole answer as complete", { skip }, async (t) => {
+  const userId = await createAccount(t);
+  const { prepareChat, runChat } = await import("../../lib/server/answer-pipeline");
+  const prepared = await prepareChat({ userId, question: "Stop late", mode: "quick" });
+  const stop = new AbortController();
+  const names: string[] = [];
+  await runChat(prepared, {
+    signal: stop.signal,
+    emit: (name, data) => {
+      names.push(name);
+      if ((data as { detail?: string }).detail === "Quoting the sources") stop.abort();
+    },
+  });
+  assert.equal(stop.signal.aborted, true);
+  assert.equal(names.at(-1), "done");
+  const { answer } = await storedAnswer(userId, prepared.conversationId);
+  assert.equal(answer?.status, "complete");
+  assert.match(answer?.content ?? "", /Newer detail \|$/);
+});
+
 test("the time limit keeps partial text and records GENERATION_TIMEOUT", { skip }, async (t) => {
   withEnv(t, { BEAMLING_FAKE_DELAY_MS: "40" });
   const userId = await createAccount(t);

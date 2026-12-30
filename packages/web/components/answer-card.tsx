@@ -17,8 +17,10 @@ import { dateTime, formatCost, formatNumber, plural } from "@/lib/utils";
 import { ComposerPicker, type PickerGroup } from "./composer-picker";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
+import { CitedAnswer } from "./citation-popover";
 import { Mascot } from "./mascot";
 import { SourcesButton } from "./sources";
+import { Cubes } from "./ui/cubes";
 import { Icon } from "./ui/icon";
 
 /** Errors about a search key; every other key error opens the Models tab. */
@@ -179,7 +181,7 @@ export function ReasoningDetails({
     <details className="trace trace-reasoning">
       <summary>
         <span>Model reasoning</span>
-        <span className="trace-count">{streaming ? "live" : "provided by the model"}</span>
+        <Cubes moving={!!streaming} />
       </summary>
       <div className="reasoning-body">
         <Markdown text={reasoning} citations={0} streaming={streaming} allowedLinks={links} />
@@ -214,6 +216,7 @@ export const AnswerCard = memo(function AnswerCard({
   const links = useMemo(() => sources?.map((source) => source.url), [sources]);
   const retry = onRetry ? () => onRetry(message.id) : undefined;
   const writing = message.status === "streaming" || message.status === "pending";
+  const disconnected = message.status === "stopped" && message.errorCode === "CLIENT_DISCONNECT";
   const timedOut = message.status === "stopped" && message.errorCode === "GENERATION_TIMEOUT";
 
   const copy = async () => {
@@ -287,11 +290,12 @@ export const AnswerCard = memo(function AnswerCard({
         ) : null}
 
         {message.status === "stopped" ? (
-          <div className="notice" style={{ marginBottom: 14 }}>
-            <Icon name="stop" size={15} />
+          <div className={`notice${disconnected ? " notice-warn" : ""}`} style={{ marginBottom: 14 }}>
+            <Icon name={disconnected ? "alert" : "stop"} size={15} />
             <div>
-              <strong>{timedOut ? "Time limit reached" : "Generation stopped"}</strong>
+              <strong>{disconnected ? "Connection lost" : timedOut ? "Time limit reached" : "Generation stopped"}</strong>
               {timedOut ? `${message.errorMessage ?? "The answer took too long."} ` : null}
+              {disconnected ? "The network changed, or the page was closed or reloaded, before the answer finished. " : null}
               {message.content ? "The partial answer was kept." : "No text had been written yet."}
               {retry ? (
                 <div style={{ marginTop: 10 }}>
@@ -336,7 +340,7 @@ export const AnswerCard = memo(function AnswerCard({
             </div>
           </div>
         ) : (
-          <Markdown text={message.content} citations={sources?.length ?? 0} onCitation={cite} allowedLinks={links} sources={sources} documentKey={message.id} />
+          <CitedAnswer text={message.content} onCitation={cite} allowedLinks={links} sources={sources} documentKey={message.id} />
         )}
 
         {sources?.length && !error ? (

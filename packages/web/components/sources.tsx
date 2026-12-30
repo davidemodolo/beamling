@@ -21,7 +21,7 @@ function SourceCard({ source, active, onSelect }: { source: Source; active: bool
     className: `source-card ${active ? "is-active" : ""}`,
     onMouseEnter: () => onSelect?.(source.position),
     onFocus: () => onSelect?.(source.position),
-    "aria-label": `Source ${source.position}: ${source.title}, ${source.domain}`,
+    "aria-label": `Source ${source.position}: ${source.title}, ${source.domain}${source.evidence ? `. Quoted: ${source.evidence.map((passage) => passage.text).join(" ")}` : ""}`,
   };
   // Only http(s) URLs become links; anything else (javascript:, data:, …) is shown as plain text.
   if (!isSafeHttpUrl(source.url)) {
@@ -54,7 +54,15 @@ function SourceCardBody({ source, external }: { source: Source; external: boolea
         ) : null}
       </div>
       <div className="source-title">{source.title}</div>
-      <div className="source-snippet">{source.snippet}</div>
+      {source.evidence ? (
+        <div className="source-evidence">
+          {source.evidence.map((passage) => (
+            <q key={passage.text}>{passage.text}</q>
+          ))}
+        </div>
+      ) : (
+        <div className="source-snippet">{source.snippet}</div>
+      )}
       {source.publishedAt ? (
         <div className="source-date">
           <Icon name="clock" size={11} />

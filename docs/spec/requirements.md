@@ -52,7 +52,8 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-15 (P0):** Answers stream token by token over SSE.
 - **FR-16 (P0):** Inline numeric citations map to the source list.
 - **FR-17 (P0):** Sources show title, domain, URL, date when available and snippet.
-- **FR-18 (P0):** Clicking a citation scrolls to and highlights its source.
+- **FR-18 (P0):** Clicking a citation shows the passage it rests on beside it, and highlights its source in the panel.
+- **FR-90 (P0):** Each citation shows the passage its own sentence rests on, only when it is found word for word in the text the model received.
 - **FR-19 (P0):** Users can stop an answer; partial text is kept and marked stopped.
 - **FR-20 (P0):** Explicit message when no reliable sources are found.
 - **FR-21 (P0):** Explicit message when the model provider rejects the key, lacks credit or rate-limits; search providers follow the same contract.
@@ -75,7 +76,7 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-89 (P0):** Speak a question in Italian or English, with the language found automatically; the text appears while speaking. Holding Space talks too.
   - Acceptance: the audio never leaves the device and is never stored; the text is sent only by the user; nothing is downloaded before the user agrees; the language can be set by hand.
 - **FR-81 (P0):** Pages linked in the question, and in Deeper pages among the sources, are read by Beamling's server under the SSRF rules; HTML and plain text only.
-  - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored.
+  - Acceptance: at most 3 question links and 5 pages per answer; page text is never stored, except the passages an answer quotes (FR-90).
 - **FR-82 (P0):** Up to 2 source pictures per answer, loaded through Beamling for the owner only.
   - Acceptance: the browser never contacts the picture's host; nothing about the picture but its encrypted URL is stored.
 - **FR-86 (P0):** Any listed model, or any exact model name, of a provider with a key.

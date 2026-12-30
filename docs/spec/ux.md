@@ -48,8 +48,8 @@ Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Co
 ## Components
 
 - **AnswerCard:** streamed markdown, citation chips, conflict notes, controls; collapsed panels **Searches** (query, status, result count) and **Model reasoning** (provider text only).
-- **CitationChip:** numbered, focusable, highlights its source card.
-- **SourceCard:** domain initial, title, domain, date, snippet, link.
+- **CitationChip:** numbered, focusable, opens its passage beside it and highlights its source card.
+- **SourceCard:** domain initial, title, domain, date, link, and the passages the answer quotes or, without any, the snippet.
 - **SourcePanel:** collapsible on desktop, bottom sheet on mobile, with count.
 - **ModelBadge:** selected model, plus resolved model and upstream provider when different.
 - **UsageLine:** per answer: tokens in/out, reported generation cost, estimated search cost, search count, latency, date and time. No session meter.
@@ -67,7 +67,7 @@ Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Co
 | Reading | Source skeletons | Focused; reads line by line |
 | Writing | Streaming text, blinking cursor | Neutral; small nods |
 | Done | Full answer, stable citations | Happy, idle |
-| Stopped | Partial text, "Stopped" marker, "Ask again" (new answer, no resume) | Sleepy, idle |
+| Stopped | Partial text, a marker that says why (stopped by the user, time limit, connection lost), "Ask again" (new answer, no resume) | Sleepy, idle |
 | No sources | Insufficient-sources notice, no invented answer | Confused, idle |
 | Error | Card with code, message, retry | Sad, idle |
 
