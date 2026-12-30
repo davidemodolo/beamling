@@ -13,6 +13,9 @@ test.use({
   },
 });
 
+// The whole recording. Stopping halfway through a sentence leaves the recognizer guessing its last word.
+const QUESTION = "capital of France.*longest river in the country";
+
 const speak = (page: Page) => page.getByRole("button", { name: "Start voice input" });
 
 test("a spoken question becomes text on the device, in the language it is spoken in", async ({ page }) => {
@@ -31,12 +34,12 @@ test("a spoken question becomes text on the device, in the language it is spoken
   await speak(page).click();
   await expect(page.getByText("Listening, detecting the language")).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText("Listening in English")).toBeVisible({ timeout: 25_000 });
-  await expect(composer(page)).toHaveValue(/^Short answer\. .*capital of France/i, { timeout: 15_000 });
+  await expect(composer(page)).toHaveValue(new RegExp(`^Short answer\\. .*${QUESTION}`, "i"), { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Send question" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Stop voice input" }).click();
   await expect(speak(page)).toBeEnabled();
-  await expect(composer(page)).toHaveValue(/^Short answer\. .*capital of France/i);
+  await expect(composer(page)).toHaveValue(new RegExp(`^Short answer\\. .*${QUESTION}`, "i"));
   expect(await page.evaluate(() => localStorage.getItem("beamling.voice"))).toBe('{"mode":"auto","lang":"en"}');
   // Nothing left the browser, and nothing was asked, until the question is sent.
   expect(sent).toEqual([]);
@@ -71,6 +74,8 @@ test("holding Space records until it is released, and a short press types a spac
   await connectKeys(page.request);
   await page.addInitScript(() => localStorage.setItem("beamling.voice", JSON.stringify({ mode: "en", lang: "en" })));
   await page.goto("/");
+  // Until the account has loaded, neither the button nor the held key starts a recording.
+  await expect(speak(page)).toBeEnabled();
   await composer(page).pressSequentially("Two words");
   await expect(composer(page)).toHaveValue("Two words");
 
@@ -78,21 +83,21 @@ test("holding Space records until it is released, and a short press types a spac
   await expect(page.getByText("Listening in English")).toBeVisible({ timeout: 25_000 });
   // A held key repeats.
   await page.keyboard.down("Space");
-  await expect(composer(page)).toHaveValue(/^Two words \S.*capital of France/i, { timeout: 15_000 });
+  await expect(composer(page)).toHaveValue(new RegExp(`^Two words \\S.*${QUESTION}`, "i"), { timeout: 15_000 });
   await page.keyboard.up("Space");
   await expect(page.getByText("Listening in English")).toHaveCount(0);
   await expect(speak(page)).toBeEnabled();
-  await expect(composer(page)).toHaveValue(/^Two words \S.*capital of France/i);
+  await expect(composer(page)).toHaveValue(new RegExp(`^Two words \\S.*${QUESTION}`, "i"));
 
   // Editing by hand, then speaking again in the middle: the caret stays after the spoken text.
   await composer(page).fill("Start end");
   await composer(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(5, 5));
   await page.keyboard.down("Space");
-  await expect(composer(page)).toHaveValue(/^Start \S.*capital of France.* end$/i, { timeout: 15_000 });
+  await expect(composer(page)).toHaveValue(new RegExp(`^Start \\S.*${QUESTION}.* end$`, "i"), { timeout: 15_000 });
   await page.keyboard.up("Space");
   await expect(speak(page)).toBeEnabled();
   await page.keyboard.type(" typed");
-  await expect(composer(page)).toHaveValue(/^Start \S.*capital of France.* typed end$/i);
+  await expect(composer(page)).toHaveValue(new RegExp(`^Start \\S.*${QUESTION}.* typed end$`, "i"));
 
   // Space overtaken by the next letter, as in fast typing, is only a space.
   await composer(page).fill("a");
