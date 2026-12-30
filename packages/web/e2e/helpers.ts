@@ -54,6 +54,8 @@ export function composer(page: Page) {
 }
 
 export async function ask(page: Page, question: string): Promise<void> {
+  // WebKit drops text inserted while the page is still settling: wait until the account has loaded.
+  await expect(page.getByRole("button", { name: "Start voice input" })).toBeEnabled();
   await composer(page).fill(question);
   await page.getByRole("button", { name: "Send question" }).click();
 }
