@@ -59,7 +59,7 @@
 | Database | PostgreSQL 18; Drizzle ORM 0.45.4, `pg` 8.23.1 |
 | Validation | Zod 4.6.7 |
 | Email | Nodemailer 10.6.8 (shutdown notice only) |
-| Model calls | AI SDK 7.1.18 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/anthropic`, `openai`, `google`, `mistral` and `deepseek` |
+| Model calls | AI SDK 7.1.22 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/anthropic`, `openai`, `google`, `mistral` and `deepseek` |
 | Browser SSE | `eventsource-parser` 4.1.3 |
 | Tests | Node test runner via `tsx`; Playwright 1.66.1 |
 | Runtime | Node.js 26 in Docker and CI |

@@ -75,11 +75,11 @@ The prompts are in `packages/web/lib/server/prompts.ts`: Quick writer, Deep plan
 
 | Prompt | Job | Length |
 |---|---|---|
-| Quick writer | A direct, cited answer | 60–180 words |
+| Quick writer | A direct, cited answer | Set by the question |
 | Deep planner | 3–5 independent searches, as JSON | 12 words per query |
 | Evidence-gap review | Whether the sources are enough, or up to 2 more searches | JSON |
-| Deep writer | A structured, cited report | 350–600 words |
+| Deep writer | A cited answer in more depth | Set by the question |
 | Deeper research agent | Searches in rounds of 1–4 queries and stops when the evidence is enough; never writes the answer | n/a |
-| Deeper writer | A thorough, cited report | 800–1,400 words |
+| Deeper writer | A cited answer as thorough as the question deserves | Set by the question |
 
 Planner output is validated JSON, repaired once, and never reaches retrieval malformed. The prompts are original: they share the common structure of answer engines (direct opening, a citation per sourced sentence, no reference list) and copy no product's identity or text.

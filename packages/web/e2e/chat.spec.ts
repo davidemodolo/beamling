@@ -15,6 +15,21 @@ import {
   workingAnswer,
 } from "./helpers";
 
+test("a question typed before the page is interactive is kept", async ({ page }) => {
+  await connectKeys(page.request);
+  let run = () => {};
+  const typed = new Promise<void>((resolve) => (run = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await composer(page).fill("Typed early");
+  run();
+  await expect(page.getByRole("button", { name: "Send question" })).toBeEnabled();
+  await expect(composer(page)).toHaveValue("Typed early");
+});
+
 test("a Quick answer streams with citations, cost breakdown and sources", async ({ page }) => {
   const problems = watchConsole(page);
   await connectKeys(page.request);

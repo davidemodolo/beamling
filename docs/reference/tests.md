@@ -7,6 +7,7 @@
 | `packages/web/tests/unit/providers.test.ts` | 25 | Default model, setup defaults, key validation, search and error mapping, 429 retry, unsafe URLs, malformed bodies, DeepSeek query limit, cost, thinking switch, result pictures |
 | `packages/web/tests/unit/models.test.ts` | 13 | models.dev parsing and suggestions, ids, list refresh, direct providers (keys, formats, cost, cut streams, key checks, spent credit), OpenRouter Europe, hosts and account, key redaction |
 | `packages/web/tests/unit/answer.test.ts` | 11 | Citations, ranking, freshness, language, prompt injection, history, stream events, picture rule and history, personal instructions block |
+| `packages/web/tests/unit/research.test.ts` | 1 | The Deeper agent reads every new result whole, with its link |
 | `packages/web/tests/unit/pages.test.ts` | 7 | Link parsing, the read allowlist, HTML to Markdown without scripts, links or images, page fetcher refusals, decompression with a decoded-size cap, charset, plain-text fallback for large pages |
 | `packages/web/tests/unit/safe-fetch.test.ts` | 4 | Public-address check (IPv4, IPv6, mapped), refused URLs before connecting, picture URL rules, raster signatures |
 | `packages/web/tests/unit/security.test.ts` | 12 | IP HMAC, dev database default, derived keys, test sign-in, origins, production config, body limits, log redaction, signup allowlists, shutdown notice |
@@ -24,7 +25,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 114 | 15 API checks, 51 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 115 | 15 API checks, 52 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 

@@ -26,8 +26,8 @@
     "check:dupes": "jscpd"
   },
   "devDependencies": {
-    "@opencode-ai/models": "0.0.174",
+    "@opencode-ai/models": "0.0.180",
     "jscpd": "5.4.4",
-    "knip": "6.57.0"
+    "knip": "6.59.0"
   }
 }
