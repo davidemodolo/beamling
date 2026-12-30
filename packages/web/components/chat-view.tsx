@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSidebar } from "./sidebar-context";
 import { ChatTopbar } from "./chat/chat-topbar";
 import { useFollowStoredAnswer } from "./chat/use-follow-stored-answer";
@@ -163,6 +163,10 @@ function ChatPane({ conversationId, search, onStarted }: ChatViewProps & { onSta
   const panelMounted = usePresence(sources.panelOpen, 260);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // The page shows the field before React runs: keep what was typed in it until then.
+  useLayoutEffect(() => {
+    if (inputRef.current?.value) setInput(inputRef.current.value);
+  }, []);
   const creatingRef = useRef(false);
   const mountedRef = useRef(false);
   const wasLiveRef = useRef(false);
