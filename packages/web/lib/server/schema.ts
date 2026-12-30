@@ -250,6 +250,8 @@ export const sources = pgTable(
     title: text("title"),
     domain: text("domain"),
     snippet: text("snippet"),
+    // The passages the answer relies on, as encrypted JSON.
+    evidence: text("evidence"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     // The search result's picture URL, encrypted; the image route fetches it for the owner.
     imageUrl: text("image_url"),

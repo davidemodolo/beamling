@@ -9,7 +9,7 @@ import type { Attachment } from "@/lib/attachments";
 import type { ChatStage, Source } from "@/lib/types";
 import { AnswerCard, ReasoningDetails, SearchTraceDetails } from "./answer-card";
 import type { PickerGroup } from "./composer-picker";
-import { Markdown } from "./markdown";
+import { CitedAnswer } from "./citation-popover";
 import { MessageImages } from "./message-images";
 import type { ThreadMessage } from "@/lib/store";
 import { Mascot } from "./mascot";
@@ -240,11 +240,11 @@ export function WorkingAnswer({
       </div>
       <div className="assistant-body">
         <SearchTraceDetails traces={live.searches} />
-        <ReasoningDetails reasoning={live.reasoning} streaming links={live.sources.map((source) => source.url)} />
+        <ReasoningDetails reasoning={live.reasoning} streaming={!live.content && !live.stopping} links={live.sources.map((source) => source.url)} />
       </div>
       {live.content ? (
         <div className="assistant-body">
-          <Markdown text={live.content} citations={live.sources.length} onCitation={onCitation} streaming allowedLinks={links} sources={live.sources} documentKey={live.messageId ?? "live"} />
+          <CitedAnswer text={live.content} onCitation={onCitation} streaming allowedLinks={links} sources={live.sources} documentKey={live.messageId ?? "live"} />
         </div>
       ) : (
         <div className="skeleton-answer" aria-hidden="true">

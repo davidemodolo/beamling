@@ -123,7 +123,8 @@ export default function PrivacyPage() {
           identifier to them, does not route your traffic through a shared provider account, and does not sell your data or
           use it to train models. Pictures shown in answers, and pages Beamling reads for an answer (links in your question
           or among its sources), are fetched by Beamling&apos;s server from the sites that host them, so those sites see
-          Beamling, not you. The page text goes to the model for that answer and is not stored.
+          Beamling, not you. The page text goes to the model for that answer and is not stored,
+          except the short passages the answer quotes, which are kept with its sources.
         </p>
 
         <h3>Cookies</h3>

@@ -14,7 +14,7 @@ import { VisualBoundary, VisualError } from "./visuals/visual-error";
 interface MarkdownProps {
   text: string;
   citations?: number;
-  onCitation?: (position: number) => void;
+  onCitation?: (position: number, button: HTMLElement) => void;
   streaming?: boolean;
   /** When set, only these exact hrefs are rendered as links. Model output is otherwise plain text. */
   allowedLinks?: readonly string[];
@@ -292,7 +292,7 @@ export const Markdown = memo(function Markdown({
   // Citation clicks are handled by delegation instead of per-button closures.
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const button = (event.target as HTMLElement).closest<HTMLElement>("button[data-citation]");
-    if (button) onCitation?.(Number(button.dataset.citation));
+    if (button) onCitation?.(Number(button.dataset.citation), button);
   };
 
   return (

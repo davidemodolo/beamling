@@ -135,6 +135,20 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The passages the answer relies on, in place of the snippet. */
+.source-evidence {
+  margin-top: 7px;
+  display: grid;
+  gap: 6px;
+}
+.source-evidence q {
+  padding-left: 9px;
+  border-left: 2px solid color-mix(in oklab, var(--brand-text) 55%, var(--line));
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
 .source-date {
   margin-top: 6px;
   display: flex;

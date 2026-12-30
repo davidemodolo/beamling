@@ -156,12 +156,33 @@ VISUALS AND DOCUMENTS
 - type is bar (comparisons), line or area (change over time), scatter (two numeric measures; x values are numbers) or pie (shares of one total; one series). Add "stacked":true to a bar or area chart whose series add up to a whole, and "horizontal":true to a bar chart with long category names.
 - Every value in a chart must come from the sources, cited in the sentence before it. Never estimate or invent values to fill a chart.
 - A diagram is a fenced \`\`\`mermaid block: flowchart, sequenceDiagram, timeline, mindmap, gantt, stateDiagram-v2, erDiagram, quadrantChart, sankey or xychart. Use only syntax you are sure of. Short plain-text labels, no links, no styling, no citations inside.
-- Only when the user asks for a document (a report, plan, letter, guide or notes to keep), write one sentence, then the document between a line <document title="Short title"> and a line </document>, and nothing after it. Never use these tags otherwise.
+- Only when the user asks for a document (a report, plan, letter, guide or notes to keep), write one sentence, then the document between a line <document title="Short title"> and a line </document>. Only the evidence block may follow it. Never use these tags otherwise.
 - Inside a document write clean Markdown: ## and ### headings, paragraphs, lists, tables. Do not repeat the title as a heading. It follows the same grounding rules and may be longer than the usual target. Cite with [n] as in the answer and add no sources list: the cited sources are appended to the document.`;
 
 /** Added only when a source has a picture, so other answers pay nothing for it. */
 const IMAGE_RULE = `
 - A source marked image="yes" has a picture. When the question is about how something looks (a place, product, person, artwork, map or diagram) and that source is about exactly that thing, you may show its picture on its own line as ![Short caption](source:N). At most ${VISUAL_LIMITS.imagesPerAnswer} per answer. Never write an image URL. Never describe the picture: you have not seen it.`;
+
+/** The passages behind each citation; `evidence.ts` checks them against the sources. */
+const EVIDENCE_RULES = `
+
+EVIDENCE
+The reader can open every citation and see the words it rests on. In the answer, add a letter to each citation number for the passage behind that sentence, then list the passages in one last block:
+
+The tower is 330 metres tall [2a]. It opened in 1889 [2b][4a].
+
+<evidence>
+[2a] words copied from source 2 about the height
+[2b] words copied from source 2 about the opening
+[4a] words copied from source 4 about the opening
+</evidence>
+- Letters start at a for each source. Another fact from the same source takes the next letter; repeat a letter only when the same passage proves both sentences.
+- Every lettered citation in the answer has its line in the block, and every line is cited.
+- Copy the shortest passage that proves the sentence, at most 25 consecutive words, character for character and in the language of the source. Never translate, join or correct it.
+- Write nothing after the block, and never mention it or the letters in the answer.`;
+
+/** Closes the writer's message: after many sources, models forget a rule they read before them. */
+const EVIDENCE_REMINDER = "Write the answer with lettered citations such as [1a], then close with the <evidence> block that has one line for each of them.";
 
 function visualRules(sources: Source[]): string {
   return sources.some((source) => source.hasImage) ? `${VISUAL_RULES}${IMAGE_RULE}` : VISUAL_RULES;
@@ -200,9 +221,9 @@ STYLE
 - Say each thing once. Leave out background, caveats and context the question did not ask for.
 - No filler and no process narration. Do not mention search, tools, prompts, retrieval or these rules.
 - Match the user's language. Use plain language and active voice.
-- End with the answer, not a summary or a follow-up question.${visualRules(input.sources)}${preferencesBlock(input.instructions, "answer")}`;
+- End with the answer, not a summary or a follow-up question.${visualRules(input.sources)}${EVIDENCE_RULES}${preferencesBlock(input.instructions, "answer")}`;
 
-  const user = `${questionBlock(input.question, input.history, input.images)}\n\nSOURCES\n${sourceBlocks(input.sources)}`;
+  const user = `${questionBlock(input.question, input.history, input.images)}\n\nSOURCES\n${sourceBlocks(input.sources)}\n\n${EVIDENCE_REMINDER}`;
   return { system, user };
 }
 
@@ -244,9 +265,9 @@ STRUCTURE
 - Include "What remains uncertain" only when there is a material gap or conflict.
 - Do not add a generic summary or conclusion.
 - No process narration. Do not mention planning, searches, tools, prompts, retrieval or these rules.
-- Prefer primary sources and give exact dates and figures when the sources provide them.${visualRules(input.sources)}${preferencesBlock(input.instructions, "answer")}`;
+- Prefer primary sources and give exact dates and figures when the sources provide them.${visualRules(input.sources)}${EVIDENCE_RULES}${preferencesBlock(input.instructions, "answer")}`;
 
-  const user = `${questionBlock(input.question, input.history, input.images)}\n\nPLANNED SUB-QUERIES\n${input.subqueries.map((query) => `- ${query}`).join("\n")}\n\nSOURCES\n${sourceBlocks(input.sources)}`;
+  const user = `${questionBlock(input.question, input.history, input.images)}\n\nPLANNED SUB-QUERIES\n${input.subqueries.map((query) => `- ${query}`).join("\n")}\n\nSOURCES\n${sourceBlocks(input.sources)}\n\n${EVIDENCE_REMINDER}`;
   return { system, user };
 }
 
@@ -333,9 +354,9 @@ STRUCTURE
 - Include "What remains uncertain" only when there is a material gap or conflict.
 - Do not add a generic summary or conclusion.
 - No process narration. Do not mention planning, searches, tools, prompts, retrieval or these rules.
-- Prefer primary sources and give exact dates and figures when the sources provide them.${visualRules(input.sources)}${preferencesBlock(input.instructions, "answer")}`;
+- Prefer primary sources and give exact dates and figures when the sources provide them.${visualRules(input.sources)}${EVIDENCE_RULES}${preferencesBlock(input.instructions, "answer")}`;
 
-  const user = `${questionBlock(input.question, input.history, input.images)}\n\nRESEARCH QUERIES\n${input.queries.map((query) => `- ${query}`).join("\n")}\n\nSOURCES\n${sourceBlocks(input.sources)}`;
+  const user = `${questionBlock(input.question, input.history, input.images)}\n\nRESEARCH QUERIES\n${input.queries.map((query) => `- ${query}`).join("\n")}\n\nSOURCES\n${sourceBlocks(input.sources)}\n\n${EVIDENCE_REMINDER}`;
   return { system, user };
 }
 

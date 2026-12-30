@@ -13,7 +13,7 @@ What Beamling does, and what it does not do yet. The full list of missing work i
 | Models | Tool-calling models of six providers from models.dev, a suggested few first, any exact name; Nemotron 3.5 Super free default; OpenRouter host and Europe choice; picker in the composer | P0 | Done |
 | Chat | Ask, stream the answer, inline citations | P0 | Done |
 | Retrieval | Brave, Tavily, Exa or DeepSeek; titles, URLs, snippets; one provider per answer; search scope per question (focus, time window, up to 5 sites) | P0 | Done |
-| Sources | Source panel with title, domain, date, snippet, link | P0 | Done |
+| Sources | Source panel with title, domain, date, link, and the quoted passages or the snippet | P0 | Done |
 | Animation | Beamling states for queued, searching, reading, writing, done, errors | P0 | Done |
 | Deep mode | Planner, 3–5 sub-queries, optional gap pass, longer cited report | P0 | Done |
 | Deeper mode | Agentic loop with a search tool, adaptive rounds, hard 60-search budget, long cited report | P0 | Done |

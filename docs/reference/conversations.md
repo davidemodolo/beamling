@@ -48,6 +48,7 @@ messages
 sources
   id, message_id → messages, user_id → users, position,
   url, title, domain, snippet, published_at,
+  evidence (encrypted JSON: the passages the answer quotes),
   image_url (the result's picture, encrypted; never sent to the browser)
 
 rate_limits

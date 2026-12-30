@@ -370,6 +370,9 @@ export async function completeAssistant(input: AssistantOutcome): Promise<boolea
           snippet: source.snippet
             ? await encryptText(input.userId, "sources", id, "snippet", storableText(source.snippet).slice(0, SOURCE_SNIPPET_CHARS))
             : null,
+          evidence: source.evidence?.length
+            ? await encryptText(input.userId, "sources", id, "evidence", storableText(JSON.stringify(source.evidence)))
+            : null,
           publishedAt: parseDate(source.publishedAt),
           imageUrl: source.imageUrl ? await encryptText(input.userId, "sources", id, "image_url", storableText(source.imageUrl)) : null,
         };

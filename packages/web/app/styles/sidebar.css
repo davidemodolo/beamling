@@ -166,21 +166,10 @@
 }
 .answer-mark {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand-text);
-}
-.answer-mark.is-working {
-  background: none;
-  border: 1.5px solid var(--brand-text);
-  animation: answer-mark-pulse 1.4s ease-in-out infinite;
+  margin-block: -2px;
 }
 .answer-mark.is-unfinished {
-  background: var(--error);
-}
-@keyframes answer-mark-pulse {
-  50% { opacity: 0.35; }
+  --brand: var(--error);
 }
 .has-unseen {
   position: relative;

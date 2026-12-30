@@ -25,6 +25,12 @@ export interface SearchTrace {
   read?: boolean;
 }
 
+export interface Passage {
+  text: string;
+  /** The citations of this source it stands behind: 0 is the first one in the answer. */
+  at: number[];
+}
+
 export interface Source {
   id: string;
   position: number;
@@ -32,6 +38,8 @@ export interface Source {
   url: string;
   domain: string;
   snippet: string;
+  /** Passages the answer relies on, found word for word in the source. */
+  evidence?: Passage[];
   publishedAt?: string;
   /** The search result came with a picture; the browser loads it from /api/sources/{id}/image. */
   hasImage?: boolean;

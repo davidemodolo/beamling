@@ -105,12 +105,11 @@ async function finishWithoutSources(ctx: RunContext, state: RunState, recorder: 
 }
 
 async function finishWithAnswer(ctx: RunContext, state: RunState, recorder: RunRecorder, queries: string[]): Promise<void> {
-  const result = await streamSynthesis(ctx, state, queries);
-  const content = sanitizeCitations(result.content || state.content, state.sources.length);
+  const { truncated } = await streamSynthesis(ctx, state, queries);
+  const content = sanitizeCitations(state.content, state.sources.length);
   if (!content.trim()) {
     throw new ApiError("EMPTY_RESPONSE", "The model returned an empty answer. Try again.", 502);
   }
-  const truncated = result.finishReason === "length";
   const uncited = !hasValidCitation(content, state.sources.length);
   const { usage, stored } = await recorder.complete({ content, status: "complete", sources: state.sources, uncited, truncated });
   if (!stored) return;

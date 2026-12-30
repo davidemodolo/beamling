@@ -21,6 +21,11 @@
   font-size: 16.5px;
   line-height: 1.55;
 }
+/* The page's selection is the bubble's own green: selected text would look unselected. */
+.message-user .bubble::selection {
+  background: var(--ink);
+  color: var(--brand);
+}
 .message-assistant {
   align-items: stretch;
 }
@@ -471,6 +476,37 @@
   font-size: 12.5px;
   white-space: nowrap;
 }
+.trace .cubes {
+  margin: -3px 0 -3px auto;
+}
+.cubes {
+  display: block;
+  overflow: visible;
+}
+.cubes.is-moving g {
+  animation: cube-rise 1s ease-in-out infinite;
+}
+.cube-top {
+  fill: var(--brand);
+}
+.cube-left {
+  fill: color-mix(in oklab, var(--brand) 55%, var(--ink));
+}
+.cube-right {
+  fill: color-mix(in oklab, var(--brand) 32%, var(--ink));
+}
+@keyframes cube-rise {
+  0%,
+  60%,
+  100% {
+    filter: brightness(0.62);
+    transform: none;
+  }
+  25% {
+    filter: none;
+    transform: translateY(-4px);
+  }
+}
 .reasoning-body {
   padding: 0 12px 12px;
   color: var(--muted);
@@ -515,4 +551,62 @@
 }
 .answer-prose td {
   color: color-mix(in oklab, var(--text) 90%, var(--muted));
+}
+
+/* ---------- citation window ---------- */
+
+.cited-answer {
+  position: relative;
+}
+.citation-popover {
+  position: absolute;
+  z-index: 10;
+  width: min(380px, 100%);
+}
+.citation-popover canvas {
+  position: absolute;
+  inset: -20px;
+  width: calc(100% + 40px);
+  height: calc(100% + 40px);
+  pointer-events: none;
+}
+.citation-card {
+  padding: 13px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  outline: none;
+}
+.citation-card .source-evidence {
+  max-height: 17em;
+  overflow-y: auto;
+}
+.citation-card .source-evidence q {
+  font-size: 14.5px;
+}
+.citation-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.citation-snippet {
+  margin: 3px 0 0;
+  max-height: 9em;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.citation-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--brand-text);
+}
+.citation-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
