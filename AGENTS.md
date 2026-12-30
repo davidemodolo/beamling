@@ -3,6 +3,7 @@
 - When building anything, always use the latest stable version of libraries and services. Check the current version before pinning or installing instead of relying on memory.
 - Everything in the repository is in English: code, comments, docs, commit messages, PRs.
 - No AI attribution anywhere: no `Co-Authored-By` or "Generated with" lines in commits, PRs or files.
+- No patches: fix a problem at its source. Do not add a layer, a special case or a limit that hides the cause. If the only fix is a workaround, or it changes how a feature works, propose it and wait for approval.
 - Comments are short and only where needed: at most 3 lines, and only for genuinely tricky code.
 
 ## Documentation

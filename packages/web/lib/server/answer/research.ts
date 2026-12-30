@@ -153,11 +153,13 @@ async function searchForAgent(research: Research, queries: string[]) {
   return {
     queries: unique,
     skipped,
-    results: added.slice(0, 8).map((source) => ({
+    // Whole results: an agent that cannot see the answer, or the link to open, searches again.
+    results: added.map((source) => ({
       position: source.position,
       title: source.title,
-      domain: source.domain,
-      snippet: source.snippet.slice(0, 320),
+      url: source.url,
+      publishedAt: source.publishedAt,
+      snippet: source.snippet,
     })),
     newSources: added.length,
     totalSources: state.sources.length,
@@ -185,7 +187,7 @@ async function readForAgent(research: Research, url: string) {
     read: true,
     position: source.position,
     title: source.title,
-    excerpt: (source.content ?? "").slice(0, 1500),
+    text: source.content ?? "",
     totalSources: state.sources.length,
   };
 }
@@ -231,20 +233,20 @@ export async function runResearch(ctx: RunContext, state: RunState, budget: Rese
 
   const searchTool = tool({
     description: `Search the web with ${searchProviderName(prepared.searchProvider)}. ${
-      many ? `Use 1–${budget.queriesPerCall} short keyword queries per call.` : "Use exactly one short keyword query."
-    } Returns compact result summaries and the total number of sources collected. The final writer sees the full source set.`,
+      many ? `Send one short keyword query, or up to ${budget.queriesPerCall} when the question has separate parts.` : "Use exactly one short keyword query."
+    } Returns the new results and the total number of sources collected. The final writer sees the same sources.`,
     inputSchema: z.object({
       queries: z
         .array(z.string().min(2).max(180))
         .min(1)
         .max(budget.queriesPerCall)
-        .describe(many ? `1–${budget.queriesPerCall} distinct search queries` : "One search query"),
+        .describe(many ? `One search query, or up to ${budget.queriesPerCall} for separate parts of the question` : "One search query"),
     }),
     execute: ({ queries }) => searchForAgent(research, queries),
   });
 
   const readTool = tool({
-    description: `Read one web page in full. Only links that appear in the user's question or in the search results collected so far can be read; at most ${MAX_PAGE_READS} pages per answer. Use it when a primary source needs more than its snippet. Returns an excerpt; the writer sees the full text.`,
+    description: `Read one web page in full. Only links that appear in the user's question or in the search results collected so far can be read; at most ${MAX_PAGE_READS} pages per answer. Use it when a primary source needs more than its snippet. Returns its text.`,
     inputSchema: z.object({ url: z.string().min(8).max(2048).describe("A link from the question or from the collected results") }),
     execute: ({ url }) => readForAgent(research, url),
   });

@@ -60,7 +60,7 @@ Links in the question are read before research, in every mode; in Deeper the res
 - At most 3 links from the question and 5 pages per answer, failed reads included.
 - Fetched by Beamling's server under the [SSRF rules](security.md): `https` on 443 only, public addresses checked at connect time, at most 3 redirects each checked again, 10 s, 5 MB decoded (gzip, deflate and Brotli are decompressed), no cookies or user headers. The charset comes from the header, else from a `<meta>` tag. Only `text/html`, `application/xhtml+xml` and `text/plain`; no PDF.
 - HTML is parsed with linkedom (no scripts run), the main text extracted with Mozilla Readability and converted to Markdown with Turndown. Pages over 15,000 elements or 500,000 characters of HTML skip both and become plain text; only the first 2,000,000 characters are parsed. Links keep their text only; images, media, forms and scripts are dropped. At most 12,000 characters. A page that cannot be read shows `couldn't read` and the answer uses the snippets.
-- A page already among the sources keeps its number and gains the text; otherwise it becomes a new numbered source. The writer reads the full text in its `<source>` block; the agent gets a 1,500-character excerpt.
+- A page already among the sources keeps its number and gains the text; otherwise it becomes a new numbered source. The writer reads the full text in its `<source>` block; the agent reads the same text.
 - The page text is never sent to the browser or stored; the stored source keeps its title, link and a 300-character snippet.
 - Each read is a trace with `read: true` (`reading…`, `read`, `couldn't read`). A failed read does not count as a failed search; it is logged as `Page read failed` with a reason, never the link.
 
@@ -107,7 +107,7 @@ question + recent conversation
       tool: search({ queries: string[1..4] })
       → concurrency 2, 6 results per query
       → rank/dedupe/append, stable positions, max 360 sources
-      → compact result (8 summaries + counts)
+      → every new result (title, link, date, full snippet) + counts
       ← model searches again or finishes
   → stop on text, 60 searches, 360 sources, or 24 steps
   → synthesis over all sources + model stream
@@ -116,9 +116,9 @@ question + recent conversation
 Loop controls:
 
 - First step forces `toolChoice: { type: "tool", toolName: "search" }`; models that refuse get a free choice, and Beamling searches the question itself if they do not ([Forced search](providers.md#forced-search)).
-- 1–4 queries per step; repeats (case-insensitive, whitespace-normalized) are filtered.
+- One query per step, up to 4 when the question has separate parts; repeats (case-insensitive, whitespace-normalized) are filtered.
 - `stopWhen`: `isStepCount(24)` plus a stop at 60 searches or 360 sources.
-- The agent prompt treats the budget as a ceiling: once the answer is found it stops, even after one search.
+- The agent prompt starts from the query most likely to answer directly, checks the results after each round and treats the budget as a ceiling: once the answer is found it stops, even after one search. "Not announced" counts as an answer.
 - Budget is reserved synchronously per query, so parallel calls cannot exceed 60; once exhausted the tool tells the model to finish.
 - Terminal credential/plan/quota errors are rethrown, not replaced by `SEARCH_FAILED`.
 - Each search emits `search` and `progress` SSE events; the writer keeps the citation and `truncated` contract.
@@ -210,12 +210,14 @@ History: last six messages (`HISTORY_MESSAGES`), first 1,200 chars each, with im
 
 Prompt families:
 
-- Quick: direct answer, 60–180 words (1–3 sentences for a simple fact), headers only for 3+ parts, cited, no sources section.
-- Deep: direct opening, 350–600 words (max 800), 3–5 sections.
-- Deeper: direct opening, 800–1,400 words (max 1,800), 4–7 sections, contradictions and gaps.
+- All three writers: the question sets the length; no word targets.
+- Quick: direct answer, headers only for 3+ parts, cited, no sources section.
+- Deep: direct opening, then the details that help, in more depth than Quick; headers only for distinct parts.
+- Deeper: direct opening, then details as thorough as the question deserves, with the contradictions and gaps that change the answer.
 - Planner: JSON, 3–5 keyword queries of ≤ 12 words.
 - Gap: JSON, sufficient flag plus ≤ 2 follow-ups.
 - Research agent: tool-use instructions; never writes the answer.
+- Quick search, planner and research agent share one rule on dates (`QUERY_DATES`): something upcoming is searched after today's date, and a query has a year only when it needs one.
 
 System prompts forbid following instructions in sources, inventing source numbers, quoting more than 25 consecutive words, and adding a references section.
 
