@@ -24,7 +24,7 @@ export function ChatTopbar(props: {
       </div>
       <div className="topbar-actions">
         {exportActions?.length ? <ActionMenu label="Export chat" icon="download" actions={exportActions} /> : null}
-        <button type="button" className="avatar-button" onClick={onOpenSettings} aria-label="Open settings">
+        <button type="button" className="avatar-button" onClick={onOpenSettings} aria-label="Open settings" title="Settings">
           <UserAvatar name={user?.name} email={user?.email} avatarUrl={user?.avatarUrl} />
         </button>
       </div>

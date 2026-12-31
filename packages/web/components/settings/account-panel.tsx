@@ -26,7 +26,7 @@ export function AccountPanel() {
       <section className="settings-card">
         <div className="settings-card-body" style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <UserAvatar name={user?.name} email={user?.email} avatarUrl={user?.avatarUrl} size={46} />
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
             <div style={{ fontWeight: 600 }}>{user?.name ?? "Google account"}</div>
             <div className="hint">
               {user ? `${user.email} · joined ${shortDate(user.createdAt)}` : "Loading…"}
@@ -34,13 +34,30 @@ export function AccountPanel() {
           </div>
           <span className="badge badge-success">Google</span>
         </div>
+        <div className="settings-card-body tight" style={{ borderTop: "1px solid var(--line)" }}>
+          <div className="setting-row">
+            <div className="grow">
+              <div className="row-title">Sign out</div>
+              <div className="row-hint">On this browser.</div>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut()}>Sign out</button>
+          </div>
+          <div className="setting-row">
+            <div className="grow">
+              <div className="row-title">Sign out everywhere</div>
+              <div className="row-hint">On all browsers and devices.</div>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut(true)}>
+              Sign out everywhere
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className="settings-card">
         <div className="settings-card-head">
           <div style={{ flex: 1 }}>
             <h2>Session</h2>
-            <p>Signed in with Google.</p>
           </div>
         </div>
         <div className="settings-card-body tight">
@@ -51,22 +68,6 @@ export function AccountPanel() {
                 {plural(conversationCount, "conversation")} · {plural(credentials.length, "encrypted key")}
               </div>
             </div>
-          </div>
-          <div className="setting-row">
-            <div className="grow">
-              <div className="row-title">Sign out</div>
-              <div className="row-hint">Revoke this session on this browser.</div>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut()}>Sign out</button>
-          </div>
-          <div className="setting-row">
-            <div className="grow">
-              <div className="row-title">Sign out everywhere</div>
-              <div className="row-hint">Revoke every session of this account, on all browsers and devices.</div>
-            </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void signOut(true)}>
-              Sign out everywhere
-            </button>
           </div>
           <div className="setting-row">
             <div className="grow">

@@ -11,7 +11,6 @@ import { dayGroup } from "@/lib/utils";
 import { versionLabel } from "@/lib/version";
 import { AnswerMark } from "./answer-mark";
 import { DeleteChatsDialog, SelectBar, useChatSelection, useDeleteChats } from "./history-selection";
-import { useSidebar } from "./sidebar-context";
 import { Icon } from "./ui/icon";
 import { Wordmark } from "./wordmark";
 
@@ -21,9 +20,8 @@ interface SidebarProps {
 }
 
 function SidebarContent({ mobile, onNavigate }: SidebarProps) {
-  const { user, signOut, ready, error, refresh } = useAccount();
+  const { ready, error, refresh } = useAccount();
   const { conversations, conversationCount, hasMoreConversations, loadMoreConversations, setConversationPinned } = useConversations();
-  const { openSettings } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   // Conversations waiting for delete confirmation: one from its row, or the selection.
@@ -227,7 +225,7 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
             {conversationCount >= CONVERSATION_WARNING_THRESHOLD
               ? `${Math.min(conversationCount, MAX_CONVERSATIONS)} of ${MAX_CONVERSATIONS} chats. New chats replace the oldest unpinned ones. `
               : null}
-            Chats are deleted {CONVERSATION_RETENTION_DAYS} days after their last question.
+            Idle chats are deleted after {CONVERSATION_RETENTION_DAYS} days.
           </p>
         ) : null}
       </div>
@@ -236,32 +234,9 @@ function SidebarContent({ mobile, onNavigate }: SidebarProps) {
         <Link href="/limits" className="side-link" onClick={close}>
           <Icon name="chart" size={15} /> Limits
         </Link>
-        <button
-          type="button"
-          className="side-link"
-          style={{ width: "100%", background: "none", border: 0, textAlign: "left" }}
-          onClick={() => {
-            close();
-            openSettings();
-          }}
-        >
-          <Icon name="settings" size={15} /> Settings
-        </button>
-        <button
-          type="button"
-          className="side-link"
-          style={{ width: "100%", background: "none", border: 0, textAlign: "left" }}
-          onClick={() => void signOut()}
-        >
-          <Icon name="arrow-right" size={15} /> Sign out
-        </button>
         <a href={SOURCE_URL} className="side-link" target="_blank" rel="noreferrer">
           <Icon name="github" size={15} /> GitHub
         </a>
-        <div className="side-link" style={{ fontSize: 10.5, color: "var(--muted-2)", height: "auto", padding: "8px 9px 4px", lineHeight: 1.4 }}>
-          <Icon name="lock" size={12} />
-          {user?.email ?? "Signed in"} · keys stay on the server.
-        </div>
         <div className="sidebar-version">{versionLabel()}</div>
       </div>
 

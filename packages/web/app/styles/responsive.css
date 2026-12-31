@@ -78,11 +78,23 @@
 }
 
 @media (max-width: 430px) {
+  .composer-tools {
+    flex-wrap: nowrap;
+  }
+  .composer-tools .segmented {
+    flex: none;
+  }
   .composer-picker-button {
-    max-width: 150px;
+    max-width: min(150px, 100%);
   }
   .segmented button {
     padding: 0 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .composer-tools .segmented svg {
+    display: none;
   }
 }
 

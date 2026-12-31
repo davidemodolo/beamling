@@ -86,7 +86,7 @@ function LimitsTopbar() {
         <span>Your usage, visible only to you</span>
       </div>
       <div className="topbar-actions">
-        <button type="button" className="avatar-button" onClick={() => openSettings()} aria-label="Open settings">
+        <button type="button" className="avatar-button" onClick={() => openSettings()} aria-label="Open settings" title="Settings">
           <UserAvatar name={user?.name} email={user?.email} avatarUrl={user?.avatarUrl} />
         </button>
       </div>
