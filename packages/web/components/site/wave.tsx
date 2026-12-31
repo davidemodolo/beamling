@@ -10,7 +10,7 @@ import { clipTo, sweep } from "./sweep";
  * Page change on the site: one wave of the sea leaves the click, with the old page ahead of it and
  * the new one behind. The old page is a still copy taken at the click. No wave on Back or with reduced motion.
  */
-const SPEED = 1.9;
+const SPEED = 2.4;
 const BAND = 520;
 /** Give up on the copy if the navigation takes longer than this. */
 const PATIENCE_MS = 8000;
