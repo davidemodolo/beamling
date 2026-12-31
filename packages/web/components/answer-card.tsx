@@ -8,12 +8,10 @@ import { copyText } from "@/lib/clipboard";
 import { answerMarkdown, downloadMarkdown } from "@/lib/export";
 import { imageReferencesAsLinks } from "@/lib/visuals";
 import { useToast } from "@/lib/hooks/use-toast";
-import { useModels } from "@/lib/hooks/use-models";
-import { llmModelName, modelInfo, providerInfo, searchProviderName } from "@/lib/provider-catalog";
-import { FOCUS_LABELS } from "@/lib/search-scope";
 import type { ThreadMessage } from "@/lib/store";
-import type { SearchFocus, SearchProvider, SearchTrace, Source, Usage } from "@/lib/types";
-import { dateTime, formatCost, formatNumber, plural } from "@/lib/utils";
+import type { SearchTrace, Source } from "@/lib/types";
+import { plural } from "@/lib/utils";
+import { AnswerInfo } from "./answer-info";
 import { ComposerPicker, type PickerGroup } from "./composer-picker";
 import { useSidebar } from "./sidebar-context";
 import { Markdown } from "./markdown";
@@ -46,77 +44,6 @@ interface AnswerCardProps {
   onWiden?: (messageId: string) => void;
   /** This answer just finished in this view: the mascot lights its citations once. */
   lit?: boolean;
-}
-
-/**
- * One quiet line under the answer: model, search provider, total cost, time taken and date. Details (the model
- * and host the provider actually used, tokens, the cost split) are in the tooltips.
- */
-function AnswerMeta({
-  selected,
-  searchProvider,
-  searchFocus,
-  usage,
-  createdAt,
-}: {
-  selected?: string;
-  searchProvider?: SearchProvider;
-  searchFocus?: SearchFocus;
-  usage?: Usage;
-  createdAt: string;
-}) {
-  useModels();
-  const model = selected ? modelInfo(selected) : undefined;
-  const provider = model ? providerInfo(model.provider) : undefined;
-  const modelTitle = [
-    usage?.resolvedModel ? `Ran as ${usage.resolvedModel}` : null,
-    usage?.upstreamProvider ? `hosted by ${usage.upstreamProvider}` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const generation = provider?.reportsCost ? "reported" : "estimated";
-  const costTitle = usage
-    ? [
-        `${formatNumber(usage.tokensIn)} tokens in, ${formatNumber(usage.tokensOut)} out`,
-        `generation ${formatCost(usage.costUsd)} (${generation})`,
-        usage.searchCostUsd != null
-          ? `search ${formatCost(usage.searchCostUsd)} (estimated, ${plural(usage.searchRequests ?? 0, "search", "searches")})`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  return (
-    <>
-      {selected ? <span title={modelTitle || undefined}>{llmModelName(selected)}</span> : null}
-      {searchProvider ? (
-        <>
-          <span className="dot" />
-          <span>{searchProviderName(searchProvider)}</span>
-        </>
-      ) : null}
-      {searchFocus && searchFocus !== "web" ? (
-        <>
-          <span className="dot" />
-          <span>{FOCUS_LABELS[searchFocus]}</span>
-        </>
-      ) : null}
-      {usage ? (
-        <>
-          <span className="dot" />
-          <span title={costTitle}>{formatCost(usage.costUsd + (usage.searchCostUsd ?? 0))}</span>
-        </>
-      ) : null}
-      {usage?.latencyMs ? (
-        <>
-          <span className="dot" />
-          <span>{(usage.latencyMs / 1000).toFixed(1)} s</span>
-        </>
-      ) : null}
-      <span className="dot" />
-      <time dateTime={createdAt}>{dateTime(createdAt)}</time>
-    </>
-  );
 }
 
 function Notice({ icon, title, children, tone }: { icon: "alert" | "stop"; title: string; children: ReactNode; tone?: "warn" }) {
@@ -368,15 +295,13 @@ export const AnswerCard = memo(function AnswerCard({
 
         {!error && !writing ? (
           <div className="answer-footer">
-            <div className="meta">
-              <AnswerMeta
-                selected={message.llmModel}
-                searchProvider={message.searchProvider ?? message.usage?.searchProvider}
-                searchFocus={message.searchFocus ?? message.usage?.searchFocus}
-                usage={message.usage}
-                createdAt={message.createdAt}
-              />
-            </div>
+            <AnswerInfo
+              selected={message.llmModel}
+              searchProvider={message.searchProvider ?? message.usage?.searchProvider}
+              searchFocus={message.searchFocus ?? message.usage?.searchFocus}
+              usage={message.usage}
+              createdAt={message.createdAt}
+            />
             <div className="actions">
               {sources?.length ? <SourcesButton count={sources.length} shown={sourcesShown} onClick={() => onToggleSources(message.id)} /> : null}
               {onRegenerate ? (
