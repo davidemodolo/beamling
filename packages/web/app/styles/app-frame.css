@@ -82,6 +82,7 @@
 }
 .avatar {
   display: grid;
+  flex: none;
   place-items: center;
   width: 30px;
   height: 30px;

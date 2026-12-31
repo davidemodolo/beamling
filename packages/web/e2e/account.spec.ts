@@ -149,6 +149,17 @@ test("setup offers sign-out, and account deletion stays in Settings", async ({ p
   expect((await page.request.get("/api/state")).status()).toBe(401);
 });
 
+test("the avatar opens Settings, where signing out sits under the account", async ({ page }) => {
+  await signIn(page.request);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.getByRole("tab", { name: "Account" }).click();
+  await dialog.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async () => (await page.request.get("/api/state")).status()).toBe(401);
+});
+
 test("the generated license page and public legal footer resolve", async ({ page }) => {
   await page.goto("/licenses");
   await expect(page.getByRole("heading", { name: "Open-source licenses" })).toBeVisible();
@@ -169,6 +180,9 @@ test("the generated license page and public legal footer resolve", async ({ page
 
   await page.goto("/");
   await expect(page.locator("footer").getByRole("link", { name: "Licenses" })).toHaveAttribute("href", "/licenses");
+  // Privacy is in the navigation, so the footer does not repeat it.
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Privacy" })).toBeVisible();
+  await expect(page.locator("footer").getByRole("link", { name: "Privacy" })).toHaveCount(0);
 });
 
 test("an app page opened too early comes back after sign-in or the terms", async ({ page }) => {
@@ -367,7 +381,7 @@ test("a scheduled shutdown is announced in the app and at sign-in", async ({ pag
     await page.goto("/");
     const banner = page.getByRole("alert").filter({ hasText: "Beamling shuts down on" });
     await expect(banner).toBeVisible();
-    await expect(page.getByText("Chats are deleted 60 days after their last question.").first()).toBeVisible();
+    await expect(page.getByText("Idle chats are deleted after 60 days.").first()).toBeVisible();
     await banner.getByRole("button", { name: "Download my data" }).click();
     await expect(page.getByRole("link", { name: "Download" })).toHaveAttribute("href", "/api/account/export");
   } finally {

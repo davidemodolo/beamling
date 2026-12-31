@@ -107,14 +107,24 @@
   padding: 4px 8px 16px;
   overscroll-behavior: contain;
 }
+/* A divider, not a row: the label ends in a line, like the name over an answer. */
 .history-group {
-  margin: 12px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 4px;
   padding: 0 8px;
   font-size: 12.5px;
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--muted-2);
+}
+.history-group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), transparent);
 }
 .history-item {
   position: relative;
@@ -226,12 +236,16 @@
   font-size: 14px;
 }
 .history-retention {
-  margin: 14px 10px 6px;
+  margin: 16px 4px 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
   color: var(--muted-2);
   font-size: 12.5px;
   line-height: 1.45;
+  text-align: center;
 }
 .history-retention.warn {
+  text-align: left;
   color: var(--text);
   padding: 8px 10px;
   margin: 14px 4px 6px;

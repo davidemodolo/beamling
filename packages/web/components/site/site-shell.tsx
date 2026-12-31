@@ -75,7 +75,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
               </Link>
             </div>
             <div className="f-links">
-              {[...PAGES, ...LEGAL_PAGES].map(([href, label]) => (
+              {LEGAL_PAGES.map(([href, label]) => (
                 <SiteLink key={href} href={href}>
                   {label}
                 </SiteLink>

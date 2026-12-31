@@ -245,20 +245,53 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.answer-footer .meta {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+.answer-info {
   margin-right: auto;
+}
+.answer-info button {
+  color: var(--muted);
+}
+.answer-info button:hover,
+.answer-info button[aria-expanded="true"] {
+  color: var(--text);
+}
+/* Above the footer: the latest answer ends just over the composer. */
+.answer-info .meta {
+  display: none;
+  position: absolute;
+  bottom: calc(100% - 6px);
+  left: 0;
+  z-index: 10;
+  gap: 7px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: 13.5px;
+  animation: rise 0.18s ease both;
+}
+.answer-info .meta[data-open] {
+  display: grid;
+}
+.answer-info .meta > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.answer-info dt {
+  color: var(--muted);
+}
+.answer-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.answer-info small {
+  display: block;
   color: var(--muted);
   font-size: 12.5px;
-}
-.answer-footer .meta .dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--muted-2);
 }
 .answer-footer .actions {
   display: flex;

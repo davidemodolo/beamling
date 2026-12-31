@@ -25,7 +25,7 @@ export default function FeaturesPage() {
         <Row art="deep" title="As deep as you need">
           <p>
             <b>Quick</b> stays near the surface with one search. <b>Deep</b> plans several and writes a report. <b>Deeper</b> keeps
-            digging, with up to 60 searches, and opens full pages. Model, estimated cost and time show under each answer.
+            digging, with up to 60 searches, and opens full pages. Open an answer&apos;s details for model, estimated cost and time.
           </p>
         </Row>
         <Points title="And also" items={MORE_FEATURES} />

@@ -25,6 +25,9 @@
   .toast,
   .thread-earlier,
   .answer-footer .actions,
+  .answer-info button,
+  .answer-info small,
+  .answer-info dt,
   .bubble-edit-button,
   .assistant-head .mark,
   .service-notice {
@@ -58,6 +61,19 @@
   }
   .trace {
     display: none;
+  }
+  .answer-info .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    position: static;
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-size: 10.5px;
+  }
+  .answer-info .meta > div {
+    display: block;
   }
   .print-sources {
     display: block;

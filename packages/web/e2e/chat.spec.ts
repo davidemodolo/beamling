@@ -41,7 +41,7 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
   const meta = answer.locator(".answer-footer .meta");
   await expect(meta).toContainText("Nemotron 3.5 Super");
-  await expect(meta.locator("[title*='1 search']")).toHaveCount(1);
+  await expect(meta).toContainText("1 search ");
   await expect(meta.locator("time")).toHaveText(/^\d{1,2} \w+ \d{4}, \d{2}:\d{2}$/);
   await expect(answer.locator("summary").filter({ hasText: "Searches" })).toBeVisible();
   await answer.locator("summary").filter({ hasText: "Searches" }).click();
@@ -69,6 +69,8 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await answer.locator("[data-citation='1']").nth(1).click();
   await expect(quote.locator("q")).toHaveText(["This fixture source is used when BEAMLING_FAKE_PROVIDERS=1.", "fixture source is used"]);
   await expect(answer.locator("[data-citation='1']")).toHaveCount(2);
+  // The window may cover its neighbours.
+  await page.keyboard.press("Escape");
   await answer.locator("[data-citation='2']").first().click();
   await expect(page.getByRole("dialog", { name: /^Source 2:/ })).toContainText("No exact quote");
   await page.keyboard.press("Escape");
@@ -76,6 +78,15 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await expect(page.locator("#source-1 q")).toHaveCount(3);
   await expect(page.locator("#source-2 .source-snippet")).toBeVisible();
   await expect(page.locator("#source-2 q")).toHaveCount(0);
+
+  // The answer's details open on request.
+  await expect(meta).toBeHidden();
+  const details = answer.getByRole("button", { name: "Answer details" });
+  await details.click();
+  await expect(meta).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(meta).toBeHidden();
+  await expect(details).toBeFocused();
 
   // Selected text in the question stands out from its bubble.
   const colors = await page.locator(".message-user .bubble").evaluate((bubble) => [getComputedStyle(bubble).backgroundColor, getComputedStyle(bubble, "::selection").backgroundColor]);
@@ -127,7 +138,7 @@ test("a different search provider can be selected for an answer", async ({ page 
   const answer = answers(page).last();
   await expect(answer).toContainText("fixture answer", { timeout: 20_000 });
   await expect(answer.locator(".answer-footer .meta")).toContainText("Tavily");
-  await expect(answer.locator(".answer-footer .meta [title*='1 search']")).toHaveCount(1);
+  await expect(answer.locator(".answer-footer .meta")).toContainText("1 search ");
   await page.reload();
   await expect(answers(page).last().locator(".answer-footer .meta")).toContainText("Tavily");
 });
@@ -699,10 +710,10 @@ test("an answer's date follows the reader's time zone, also after a reload", asy
   await page.goto("/");
   await ask(page, "What is Beamling?");
   const time = answers(page).last().locator(".answer-footer time");
-  await expect(time).toBeVisible({ timeout: 20_000 });
+  await expect(time).toBeAttached({ timeout: 20_000 });
   const problems = watchConsole(page);
   await page.reload();
-  await expect(time).toBeVisible();
+  await expect(time).toBeAttached();
   const iso = (await time.getAttribute("datetime"))!;
   const local = new Date(new Date(iso).getTime() + 14 * 3_600_000).toISOString();
   await expect(time).toContainText(`${local.slice(0, 4)}, ${local.slice(11, 16)}`);

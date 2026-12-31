@@ -156,10 +156,6 @@ export function SourcesPanel({ sources, active, loading, onSelect, provider, onC
       <div className="sources-pane-inner">
       <SourcesHeader count={sources.length} provider={provider} onClose={onClose} closeLabel="Hide sources" />
       <SourceList sources={sources} active={active} loading={loading} onSelect={onSelect} />
-      <div className="sources-foot">
-        <Icon name="shield" size={12} />
-        Retrieved with your {provider} key
-      </div>
       </div>
     </aside>
   );
