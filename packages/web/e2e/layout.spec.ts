@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { DEMOS } from "../components/site/demos";
+import type { Source } from "../lib/types";
 import { answers, ask, composer, connectKeys, openOptions, signIn, watchConsole } from "./helpers";
 
 // Geometry, not screenshots: what must stay aligned, inside the window and on one line.
@@ -24,6 +25,19 @@ async function settled(locator: Locator) {
       return still;
     }, { intervals: [120] })
     .toBe(true);
+}
+
+/** Serves the stored conversation with its answers' sources changed. */
+async function serveSources(page: Page, change: (sources: Source[]) => Source[]) {
+  await page.route("**/api/conversations/*", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const message of data.conversation?.messages ?? []) {
+      if (message.sources?.length) message.sources = change(message.sources);
+    }
+    await route.fulfill({ response, json: data });
+  });
 }
 
 // In WebKit the service worker would fetch past the routes mocked below.
@@ -118,24 +132,15 @@ test("thirty sources scroll inside the panel, not the page", async ({ page }) =>
   await ask(page, "Many sources");
   await expect(answers(page).last().locator(".answer-footer")).toBeVisible({ timeout: 20_000 });
   // The fixture has four sources: serve the stored conversation with thirty.
-  await page.route("**/api/conversations/*", async (route) => {
-    if (route.request().method() !== "GET") return route.continue();
-    const response = await route.fetch();
-    const data = await response.json();
-    for (const message of data.conversation?.messages ?? []) {
-      if (!message.sources?.length) continue;
-      message.sources = Array.from({ length: 30 }, (_, i) => ({ ...message.sources[i % message.sources.length], id: `source-${i}`, position: i + 1 }));
-    }
-    await route.fulfill({ response, json: data });
-  });
+  await serveSources(page, (sources) => Array.from({ length: 30 }, (_, i) => ({ ...sources[i % sources.length], id: `source-${i}`, position: i + 1 })));
   await page.reload();
   await expect(page.locator(".source-card")).toHaveCount(30);
   const panel = page.locator("#sources-pane");
   await settled(panel);
   const p = await box(panel);
   expect(p.y + p.height).toBeCloseTo(800, 0);
-  const foot = await box(page.locator(".sources-foot"));
-  expect(foot.y + foot.height).toBeLessThanOrEqual(801);
+  const list = await box(page.locator(".sources-list"));
+  expect(list.y + list.height).toBeLessThanOrEqual(801);
   expect(await page.locator(".sources-list").evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   await page.locator(".source-card").last().scrollIntoViewIfNeeded();
@@ -178,6 +183,10 @@ test("on a phone sources open as a sheet and settings fit the window", async ({ 
   await fits(dialog.getByRole("button", { name: "Delete OpenRouter key" }));
   await dialog.getByRole("tab", { name: "Search" }).click();
   await fits(dialog.getByRole("button", { name: "Delete Brave Search key" }));
+  await dialog.getByRole("tab", { name: "Account" }).click();
+  await fits(dialog.getByText("Google", { exact: true }));
+  const avatar = await box(dialog.locator(".avatar"));
+  expect(avatar.width).toBeCloseTo(avatar.height, 0);
   await page.keyboard.press("Escape");
 
   // The options panel and the lists inside it stay on screen.
@@ -196,6 +205,46 @@ test("on a phone sources open as a sheet and settings fit the window", async ({ 
     await page.keyboard.press("Escape");
   }
 });
+
+for (const width of [360, 1024, 1280]) {
+  test(`small print stays on one line and sources are never cut at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await connectKeys(page.request);
+    await page.goto("/");
+    await ask(page, "Small print");
+    const answer = answers(page).last();
+    await expect(answer.locator(".answer-footer")).toBeVisible({ timeout: 20_000 });
+    // One source with text that has no place to break.
+    const long = `https://example.com/${"averylongpath".repeat(20)}`;
+    await serveSources(page, ([first, ...rest]) => [{ ...first, title: long, snippet: long, domain: `${"sub.".repeat(30)}example.com`, evidence: undefined }, ...rest]);
+    await page.reload();
+    await expect(answer.locator(".answer-footer")).toBeVisible();
+    expect(await lineCount(page.locator(".composer-hint"))).toBe(1);
+    const [modes, options] = [await box(page.getByRole("group", { name: "Answer mode" })), await box(page.getByRole("button", { name: /^Options/ }))];
+    expect(Math.abs(modes.y + modes.height / 2 - options.y - options.height / 2)).toBeLessThan(2);
+
+    // The footer is one row; its details open inside the window.
+    const [info, copy] = [await box(answer.getByRole("button", { name: "Answer details" })), await box(answer.getByRole("button", { name: "Copy answer" }))];
+    expect(Math.abs(info.y + info.height / 2 - copy.y - copy.height / 2)).toBeLessThan(2);
+    await answer.getByRole("button", { name: "Answer details" }).click();
+    const details = answer.locator(".answer-footer .meta");
+    await settled(details);
+    const d = await box(details);
+    expect(d.x).toBeGreaterThanOrEqual(0);
+    expect(d.x + d.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
+
+    if (width < 900) await answer.getByRole("button", { name: /sources$/ }).click();
+    const list = page.locator(width < 900 ? "#sources-sheet .sources-list" : "#sources-pane .sources-list");
+    await settled(list);
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    if (width < 900) {
+      await page.getByRole("button", { name: "Close sources" }).last().click();
+      await page.getByRole("button", { name: "Open conversations" }).click();
+    }
+    expect(await lineCount(page.locator(".history-retention:visible"))).toBe(1);
+  });
+}
 
 for (const size of [{ width: 375, height: 667 }, { width: 1280, height: 640 }, { width: 1440, height: 900 }]) {
   test(`the empty chat keeps the bulb clear of the title and the composer at ${size.width}x${size.height}`, async ({ page }) => {
