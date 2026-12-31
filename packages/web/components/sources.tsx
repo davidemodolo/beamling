@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { CitedSource } from "./chat/use-sources-panel";
 import { Icon } from "./ui/icon";
 import { Mascot } from "./mascot";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
@@ -11,6 +12,8 @@ import { plural, shortDate } from "@/lib/utils";
 interface SourceListProps {
   sources: Source[];
   active: number | null;
+  /** The list scrolls to this source, also when it opens on it. */
+  cited: CitedSource | null;
   loading?: boolean;
   onSelect?: (position: number) => void;
 }
@@ -87,7 +90,17 @@ function Skeletons() {
   );
 }
 
-function SourceList({ sources, active, loading, onSelect }: SourceListProps) {
+function SourceList({ sources, active, cited, loading, onSelect }: SourceListProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = ref.current;
+    const card = cited && list?.querySelector(`#source-${cited.position}`);
+    if (!list || !card) return;
+    // Only the list scrolls: scrollIntoView would also move the panel around it while it slides open.
+    const [view, box] = [list.getBoundingClientRect(), card.getBoundingClientRect()];
+    if (box.top < view.top) list.scrollBy({ top: box.top - view.top, behavior: "smooth" });
+    else if (box.bottom > view.bottom) list.scrollBy({ top: box.bottom - view.bottom, behavior: "smooth" });
+  }, [cited]);
   if (!sources.length && !loading) {
     return (
       <div className="sources-empty">
@@ -99,7 +112,7 @@ function SourceList({ sources, active, loading, onSelect }: SourceListProps) {
     );
   }
   return (
-    <div className="sources-list">
+    <div className="sources-list" ref={ref}>
       {loading ? <Skeletons /> : null}
       {sources.map((source) => (
         <SourceCard key={source.id} source={source} active={active === source.position} onSelect={onSelect} />
@@ -150,12 +163,12 @@ function SourcesHeader({
   );
 }
 
-export function SourcesPanel({ sources, active, loading, onSelect, provider, onClose, lit, open }: SourcesPanelProps & { lit?: boolean; open: boolean }) {
+export function SourcesPanel({ sources, active, cited, loading, onSelect, provider, onClose, lit, open }: SourcesPanelProps & { lit?: boolean; open: boolean }) {
   return (
     <aside className={`sources-pane${lit ? " just-lit" : ""}`} id="sources-pane" aria-label="Sources" inert={!open}>
       <div className="sources-pane-inner">
       <SourcesHeader count={sources.length} provider={provider} onClose={onClose} closeLabel="Hide sources" />
-      <SourceList sources={sources} active={active} loading={loading} onSelect={onSelect} />
+      <SourceList sources={sources} active={active} cited={cited} loading={loading} onSelect={onSelect} />
       </div>
     </aside>
   );
@@ -166,6 +179,7 @@ export function SourcesSheet({
   onClose,
   sources,
   active,
+  cited,
   loading,
   onSelect,
   provider,
@@ -179,7 +193,7 @@ export function SourcesSheet({
       <div ref={ref} className="sheet" id="sources-sheet" role="dialog" aria-modal="true" aria-label={`Sources, ${sources.length}`}>
         <div className="sheet-handle" aria-hidden="true" />
         <SourcesHeader count={sources.length} provider={provider} onClose={onClose} closeLabel="Close sources" />
-        <SourceList sources={sources} active={active} loading={loading} onSelect={onSelect} />
+        <SourceList sources={sources} active={active} cited={cited} loading={loading} onSelect={onSelect} />
       </div>
     </>
   );

@@ -6,6 +6,11 @@ import { searchProviderName } from "@/lib/provider-catalog";
 import type { ThreadMessage } from "@/lib/store";
 import type { SearchProvider, Source } from "@/lib/types";
 
+/** The source of the last citation clicked. A new object per click, so the same one scrolls again. */
+export interface CitedSource {
+  position: number;
+}
+
 /**
  * Which answer's sources are shown and how: the side panel on desktop, a sheet on mobile. While an
  * answer streams its live sources are shown; otherwise the answer the user last opened, or the latest.
@@ -18,6 +23,7 @@ export function useSourcesPanel(input: {
 }) {
   const { live, messages, searchProvider, isMobile } = input;
   const [activeSource, setActiveSource] = useState<number | null>(null);
+  const [cited, setCited] = useState<CitedSource | null>(null);
   const [sourceMessageId, setSourceMessageId] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -32,23 +38,28 @@ export function useSourcesPanel(input: {
   /** A new answer starts: show its sources from scratch. */
   const reset = useCallback(() => {
     setActiveSource(null);
+    setCited(null);
     setSourceMessageId(null);
     setSheetOpen(false);
     setHidden(false);
   }, []);
 
-  /** A citation was opened: its card is marked in the panel, if the panel is on screen. */
-  const markSource = useCallback((position: number) => {
-    setActiveSource(position);
-    window.setTimeout(() => {
-      document.querySelector(`#sources-pane #source-${position}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }, 90);
-  }, []);
+  /** A citation was clicked: its card is marked. Without a quote to read in place, the sources open on it. */
+  const markSource = useCallback(
+    (position: number, quoted: boolean) => {
+      setActiveSource(position);
+      setCited({ position });
+      if (quoted) return;
+      if (isMobile) setSheetOpen(true);
+      else setHidden(false);
+    },
+    [isMobile],
+  );
 
   const onCitation = useCallback(
-    (messageId: string, source: Source) => {
+    (messageId: string, source: Source, quoted: boolean) => {
       setSourceMessageId(messageId);
-      markSource(source.position);
+      markSource(source.position, quoted);
     },
     [markSource],
   );
@@ -80,6 +91,7 @@ export function useSourcesPanel(input: {
     sources,
     providerName,
     activeSource,
+    cited,
     loading,
     panelOpen,
     sheetOpen,

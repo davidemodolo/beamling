@@ -29,7 +29,7 @@ interface AnswerCardProps {
   /** The question this answer answers, for the downloaded file. */
   question?: ThreadMessage;
   // Callbacks take the message id so the parent can pass stable functions and memo can skip re-renders.
-  onCitation: (messageId: string, source: Source) => void;
+  onCitation: (messageId: string, source: Source, quoted: boolean) => void;
   onToggleSources: (messageId: string) => void;
   /** This answer's sources are on screen. */
   sourcesShown?: boolean;
@@ -157,9 +157,9 @@ export const AnswerCard = memo(function AnswerCard({
   };
 
   const cite = useCallback(
-    (position: number) => {
+    (position: number, quoted: boolean) => {
       const source = sources?.find((s) => s.position === position);
-      if (source) onCitation(message.id, source);
+      if (source) onCitation(message.id, source, quoted);
     },
     [sources, onCitation, message.id],
   );

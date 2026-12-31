@@ -48,7 +48,7 @@ Public site, sign-in, welcome and legal pages share a footer: Terms, Cookies, Da
 ## Components
 
 - **AnswerCard:** streamed markdown, citation chips, conflict notes, controls; collapsed panels **Searches** (query, status, result count) and **Model reasoning** (provider text only).
-- **CitationChip:** numbered, focusable, opens its passage beside it and highlights its source card.
+- **CitationChip:** numbered, focusable, opens its passage beside it, or the sources when it has none, and highlights its source card.
 - **SourceCard:** domain initial, title, domain, date, link, and the passages the answer quotes or, without any, the snippet.
 - **SourcePanel:** collapsible on desktop, bottom sheet on mobile, with count.
 - **ModelBadge:** selected model, plus resolved model and upstream provider when different.

@@ -52,7 +52,7 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await expect(answer.locator("th")).toContainText(["Source", "Finding"]);
   await expect(workingAnswer(page)).toHaveCount(0);
 
-  // A citation opens the passage it rests on; without a verified one, the search result.
+  // A citation opens the passage it rests on.
   await expect(answer).not.toContainText("evidence");
   const cite = answer.locator("[data-citation='1']").first();
   await cite.click();
@@ -71,9 +71,22 @@ test("a Quick answer streams with citations, cost breakdown and sources", async 
   await expect(answer.locator("[data-citation='1']")).toHaveCount(2);
   // The window may cover its neighbours.
   await page.keyboard.press("Escape");
-  await answer.locator("[data-citation='2']").first().click();
-  await expect(page.getByRole("dialog", { name: /^Source 2:/ })).toContainText("No exact quote");
+  // A quote leaves a hidden panel hidden; a citation without a verified one opens the sources on its card.
+  const pane = page.locator("#sources-pane");
+  await page.getByRole("button", { name: "Hide sources" }).click();
+  await cite.click();
+  await expect(quote).toBeVisible();
+  await expect(pane).toHaveCount(0);
   await page.keyboard.press("Escape");
+  // Too low for every card: the panel has to scroll to the cited one as it opens.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 420 });
+  await answer.locator("[data-citation='3']").first().click();
+  await expect(pane).toBeVisible();
+  await expect(page.locator("#source-3")).toHaveClass(/is-active/);
+  await expect(page.locator("#source-3")).toBeInViewport({ ratio: 0.9 });
+  expect(await pane.locator(".sources-list").evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
+  await page.setViewportSize(size);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("#source-1 q")).toHaveCount(3);
   await expect(page.locator("#source-2 .source-snippet")).toBeVisible();
@@ -239,19 +252,22 @@ test("links in the question are read and cited as sources", async ({ page }) => 
   await expect(answer.locator(".trace-list li").first()).toContainText("read");
 });
 
-test("on a phone a citation opens its quote on screen, without the sources sheet", async ({ page }) => {
+test("on a phone a citation opens its quote on screen, or the sources sheet when it has none", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 600 });
   await connectKeys(page.request);
   await page.goto("/");
   await ask(page, "What is Beamling?");
   await expect(workingAnswer(page)).toHaveCount(0, { timeout: 20_000 });
-  for (const position of [1, 3]) {
-    await answers(page).last().locator(`[data-citation='${position}']`).first().click();
-    await expect(page.getByRole("dialog", { name: new RegExp(`^Source ${position}:`) })).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  }
-  await expect(page.locator("#sources-sheet")).toHaveCount(0);
+  const sheet = page.locator("#sources-sheet");
+  await answers(page).last().locator("[data-citation='1']").first().click();
+  await expect(page.getByRole("dialog", { name: /^Source 1:/ })).toBeInViewport({ ratio: 1 });
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await answers(page).last().locator("[data-citation='3']").first().click();
+  await expect(sheet.locator("#source-3")).toHaveClass(/is-active/);
+  await expect(sheet.locator("#source-3")).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator(".citation-popover")).toHaveCount(0);
 });
 
 test("switching conversations mid-answer keeps each answer in its own conversation", async ({ page }) => {

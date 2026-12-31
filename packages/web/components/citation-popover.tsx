@@ -23,14 +23,17 @@ interface Opened {
 interface CitedAnswerProps {
   text: string;
   sources: readonly Source[] | undefined;
-  /** Told which citation was opened, so the sources panel can mark its card. */
-  onCitation: (position: number) => void;
+  /** Told which citation was clicked. Not `quoted`: no window opens, so its source is to be shown. */
+  onCitation: (position: number, quoted: boolean) => void;
   streaming?: boolean;
   allowedLinks?: readonly string[];
   documentKey: string;
 }
 
-/** An answer's text. A citation opens a small window with the words that citation rests on. */
+/** The passages behind one citation of a source. */
+const quotesAt = (source: Source | undefined, at: number) => source?.evidence?.filter((passage) => passage.at.includes(at)) ?? [];
+
+/** An answer's text. A citation with verified quotes opens a small window with them. */
 export function CitedAnswer({ sources, onCitation, ...markdown }: CitedAnswerProps) {
   const [opened, setOpened] = useState<Opened | null>(null);
   const source = opened && sources?.find((item) => item.position === opened.position);
@@ -40,23 +43,22 @@ export function CitedAnswer({ sources, onCitation, ...markdown }: CitedAnswerPro
       // A picture's own citation is not one of the text's, so it is not counted.
       const same = [...(button.closest(".answer-prose")?.querySelectorAll(`button[data-citation="${position}"]`) ?? [])];
       const at = same.filter((item) => !item.closest(".answer-image")).indexOf(button);
-      setOpened((current) => (current?.button === button ? null : { position, button, at, turn: (current?.turn ?? 0) + 1 }));
-      onCitation(position);
+      const quoted = quotesAt(sources?.find((item) => item.position === position), at).length > 0;
+      setOpened((current) => (!quoted || current?.button === button ? null : { position, button, at, turn: (current?.turn ?? 0) + 1 }));
+      onCitation(position, quoted);
     },
-    [onCitation],
+    [sources, onCitation],
   );
   const list = useMemo(() => sources ?? [], [sources]);
   return (
     <div className="cited-answer">
       <Markdown {...markdown} sources={list} citations={list.length} onCitation={cite} />
-      {opened && source ? <CitationPopover key={opened.turn} source={source} at={opened.at} writing={!!markdown.streaming} button={opened.button} onClose={close} /> : null}
+      {opened && source ? <CitationPopover key={opened.turn} source={source} at={opened.at} button={opened.button} onClose={close} /> : null}
     </div>
   );
 }
 
-/** `writing`: the quotes come at the end of the answer, so they are not missing yet. */
-function CitationPopover({ source, at, writing, button, onClose }: { source: Source; at: number; writing: boolean; button: HTMLElement; onClose: () => void }) {
-  const quotes = source.evidence?.filter((passage) => passage.at.includes(at)) ?? [];
+function CitationPopover({ source, at, button, onClose }: { source: Source; at: number; button: HTMLElement; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,18 +132,11 @@ function CitationPopover({ source, at, writing, button, onClose }: { source: Sou
           <span className="source-num">{String(source.position).padStart(2, "0")}</span>
           <span className="source-domain">{source.domain}</span>
         </div>
-        {quotes.length ? (
-          <div className="source-evidence">
-            {quotes.map((quote) => (
-              <q key={quote.text}>{quote.text}</q>
-            ))}
-          </div>
-        ) : (
-          <>
-            <p className="citation-note">{writing ? "From the search result:" : "No exact quote. From the search result:"}</p>
-            <p className="citation-snippet">{source.snippet}</p>
-          </>
-        )}
+        <div className="source-evidence">
+          {quotesAt(source, at).map((quote) => (
+            <q key={quote.text}>{quote.text}</q>
+          ))}
+        </div>
         {isSafeHttpUrl(source.url) ? (
           <a className="citation-link" href={source.url} target="_blank" rel="noopener noreferrer">
             <span>{source.title}</span>
