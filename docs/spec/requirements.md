@@ -129,7 +129,7 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 
 ## Public pages, legal and licenses
 
-- **FR-54 (P0):** Every public page's footer links Privacy, Terms, Cookies, Data processors, Security, Contact, Licenses and the source. Links to Docs and Support are planned.
+- **FR-54 (P0):** Every public page links Privacy (in the navigation, or in the footer where there is none), and its footer links Terms, Cookies, Data processors, Security, Contact, Licenses and the source. Links to Docs and Support are planned.
 - **FR-55 (P0):** `/licenses` is generated from production dependencies with notices; CI fails on disallowed or unknown licenses.
 - **FR-56 (P0):** Nothing non-essential loads before consent. If needed, a CMP blocks it, with Reject all as prominent as Accept all, no cookie wall, no pre-ticked boxes.
 - **FR-57 (P0):** Privacy, Terms and Cookie Policy accurately cover encryption, metadata, providers, analytics, retention and deletion, never claim E2E, and get lawyer review before public launch (**Planned**).

@@ -23,7 +23,7 @@
 | `/support` | Optional donation page, outbound Tipeee/PayPal links |
 | `/supporters` | Opt-in donor list |
 
-Public site, sign-in, welcome and legal pages share a footer: Privacy, Terms, Cookies, Data processors, Security, Contact, Licenses. Links to docs and support are planned.
+Public site, sign-in, welcome and legal pages share a footer: Terms, Cookies, Data processors, Security, Contact, Licenses, plus Privacy where the navigation does not show it. Links to docs and support are planned.
 
 ## Layout
 

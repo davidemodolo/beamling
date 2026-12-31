@@ -26,7 +26,7 @@
 | `packages/web/tests/unit/export.test.ts` | 2 | Answer and chat Markdown export |
 | `packages/web/tests/unit/markdown.test.ts` | 8 | Heading levels, nested and task lists across blank lines, quotes, fences, tables, documents, inline formatting and citations, document export with sources, picture references |
 | `packages/web/tests/unit/site.test.ts` | 1 | The home's source lines end on the answer |
-| `packages/web/e2e/*.spec.ts` | 120 | 15 API checks, 57 UI flows, 33 layout checks, 15 route CSP/axe variants (below) |
+| `packages/web/e2e/*.spec.ts` | 124 | 15 API checks, 58 UI flows, 36 layout checks, 15 route CSP/axe variants (below) |
 
 ## Running
 
@@ -81,13 +81,14 @@ UI:
 - `/search`: a typed question from the fragment is sent; arriving from another site only fills the composer and sets the mode; `/opensearch.xml` carries the fragment template.
 - `/limits` lists every chat under **Free up space** and deletes a checked one; it does not scroll horizontally at phone width.
 - Visuals (`[fixture:visuals]`): a `ts` block is highlighted and copies its code; two charts (one stacked and horizontal) and a diagram are drawn, a broken chart is collapsed behind a rendering error; the document opens in a panel right of the chat with its title once, heading levels, nested and task lists, citations linking to the source and the cited sources listed; after a reload the card reopens it and downloads `fixture-plan.md` with reference links.
-- Setup offers sign-out and account deletion without any key.
+- Setup offers sign-out and account deletion without any key; Settings signs out under the account.
 - Streams stay isolated per conversation and survive client-side navigation.
 - Layout (`layout.spec.ts`, by geometry, not screenshots):
     - no page scrolls sideways at 375, 768, 1024 and 1440 px;
     - short questions stay on one line, long URLs wrap inside the thread;
     - the sources panel reaches the window's bottom, scrolls with thirty sources and keeps its card width while closing; on a phone it is a sheet;
-    - settings and composer menus fit a phone; the empty chat's bulb touches neither the title nor the composer;
+    - the composer hint, its tools, the retention note and the answer's footer take one line, and text with no place to break never widens the source cards;
+    - settings (with a round avatar) and composer menus fit a phone; the empty chat's bulb touches neither the title nor the composer;
     - the home's labels stay clear of the answer; a page change plays one wave and leaves nothing behind;
     - on phones and tablets the home's sources stand below the answer, no label touches another or the bulb, the answer grows from a small card and fills its lines, and the browser bar coming and going moves nothing;
     - pointing at any part of a raised source lights its number;
