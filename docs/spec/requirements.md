@@ -52,7 +52,7 @@ Priority: P0 = needed for the product to make sense, P1 = needed by v1, P2 = lat
 - **FR-15 (P0):** Answers stream token by token over SSE.
 - **FR-16 (P0):** Inline numeric citations map to the source list.
 - **FR-17 (P0):** Sources show title, domain, URL, date when available and snippet.
-- **FR-18 (P0):** Clicking a citation shows the passage it rests on beside it, and highlights its source in the panel.
+- **FR-18 (P0):** Clicking a citation shows the passage it rests on beside it, or its source in the panel when there is no verified passage, and highlights that source.
 - **FR-90 (P0):** Each citation shows the passage its own sentence rests on, only when it is found word for word in the text the model received.
 - **FR-19 (P0):** Users can stop an answer; partial text is kept and marked stopped.
 - **FR-20 (P0):** Explicit message when no reliable sources are found.

@@ -115,7 +115,7 @@ export function Thread({
   editId?: string;
   /** The one answer that can be regenerated: the latest, when it is complete. */
   regenerateId?: string;
-  onCitation: (messageId: string, source: Source) => void;
+  onCitation: (messageId: string, source: Source, quoted: boolean) => void;
   onToggleSources: (messageId: string) => void;
   /** The answer whose sources are on screen. */
   sourcesShownId: string | null;
@@ -170,7 +170,7 @@ export function WorkingAnswer({
   modelName: string;
   onStop: () => void;
   onAnswerNow: () => void;
-  onCitation: (position: number) => void;
+  onCitation: (position: number, quoted: boolean) => void;
   sourcesShown: boolean;
   onToggleSources: () => void;
 }) {

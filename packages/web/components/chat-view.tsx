@@ -474,6 +474,7 @@ function ChatPane({ conversationId, search, onStarted }: ChatViewProps & { onSta
             open={sources.panelOpen}
             sources={sources.sources}
             active={sources.activeSource}
+            cited={sources.cited}
             loading={sources.loading}
             onSelect={sources.selectSource}
             provider={sources.providerName}
@@ -490,6 +491,7 @@ function ChatPane({ conversationId, search, onStarted }: ChatViewProps & { onSta
         onClose={sources.closeSheet}
         sources={sources.sources}
         active={sources.activeSource}
+        cited={sources.cited}
         loading={sources.loading}
         onSelect={sources.selectSource}
         provider={sources.providerName}
