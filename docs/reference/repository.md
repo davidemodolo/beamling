@@ -52,14 +52,14 @@
 
 | Item | Version |
 |---|---|
-| Package manager | pnpm 12.30.1; dependency build scripts denied |
+| Package manager | pnpm 12.31.0; dependency build scripts denied |
 | Web framework | Next.js 16.5.3, App Router |
-| UI | React 19.3.1; TypeScript 6.0.3 in web (for typescript-eslint), 7.0.2 in mascot |
+| UI | React 19.3.1; TypeScript 6.0.3 in web (for typescript-eslint), 7.1.2 in mascot |
 | Styling | Tailwind CSS 4.3.5 plus CSS in `app/styles` |
 | Database | PostgreSQL 18; Drizzle ORM 0.45.4, `pg` 8.23.1 |
 | Validation | Zod 4.6.7 |
 | Email | Nodemailer 10.6.8 (shutdown notice only) |
-| Model calls | AI SDK 7.1.22 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/anthropic`, `openai`, `google`, `mistral` and `deepseek` |
+| Model calls | AI SDK 7.1.23 (`streamText`, `ToolLoopAgent`), `@openrouter/ai-sdk-provider` 3.1.0, `@ai-sdk/anthropic`, `openai`, `google`, `mistral` and `deepseek` |
 | Browser SSE | `eventsource-parser` 4.1.3 |
 | Tests | Node test runner via `tsx`; Playwright 1.66.1 |
 | Runtime | Node.js 26 in Docker and CI |

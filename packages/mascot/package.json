@@ -1,6 +1,6 @@
 {
   "name": "@beamling/mascot",
-  "version": "0.24.2",
+  "version": "0.24.3",
   "license": "MIT",
   "description": "Beamling's mascot: an upside-down light bulb that reacts to each answer.",
   "type": "module",
@@ -49,7 +49,7 @@
   "devDependencies": {
     "@types/react": "19.3.4",
     "react": "19.3.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "8.4.6"
   }
 }

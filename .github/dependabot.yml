@@ -26,3 +26,11 @@ updates:
       # Move between Node LTS lines deliberately (currently Node 26).
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: weekly

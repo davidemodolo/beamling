@@ -85,17 +85,19 @@ test("a question can be only an image, and deleting the chat removes it from the
   await item.getByRole("button", { name: "Delete Image question" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page).toHaveURL(/\/$/);
-  const left = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const open = indexedDB.open("beamling-images");
-        open.onsuccess = () => {
-          const count = open.result.transaction("images").objectStore("images").count();
-          count.onsuccess = () => resolve(count.result);
-        };
-      }),
-  );
-  expect(left).toBe(0);
+  const left = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const open = indexedDB.open("beamling-images");
+          open.onsuccess = () => {
+            const count = open.result.transaction("images").objectStore("images").count();
+            count.onsuccess = () => resolve(count.result);
+          };
+        }),
+    );
+  // The chat disappears at once; its images go when the server confirms.
+  await expect.poll(left).toBe(0);
 });
 
 test("a text file stays on the device, reaches the model and is stored only by name", async ({ page }) => {

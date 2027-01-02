@@ -5,6 +5,11 @@ import { answers, ask, composer, connectKeys, openOptions, signIn, watchConsole 
 
 // Geometry, not screenshots: what must stay aligned, inside the window and on one line.
 const box = async (locator: Locator) => (await locator.boundingBox())!;
+/** Boxes to compare with each other, read in one step: the page can scroll between two separate reads. */
+async function boxes(...locators: Locator[]) {
+  const elements = await Promise.all(locators.map((locator) => locator.elementHandle()));
+  return locators[0].page().evaluate((all) => all.map((el) => (el as Element).getBoundingClientRect().toJSON() as DOMRect), elements);
+}
 const lineCount = (locator: Locator) =>
   locator.evaluate((el) => {
     const range = document.createRange();
@@ -84,7 +89,7 @@ for (const width of [375, 1440]) {
     await ask(page, `https://example.com/${"a-very-long-path/".repeat(14)}`);
     await answered(3);
     expect(await lineCount(bubble)).toBeGreaterThan(1);
-    const [b, thread] = [await box(bubble), await box(page.locator(".thread"))];
+    const [b, thread] = await boxes(bubble, page.locator(".thread"));
     expect(b.x).toBeGreaterThanOrEqual(thread.x);
     expect(b.x + b.width).toBeLessThanOrEqual(thread.x + thread.width);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -103,7 +108,7 @@ test("the sources panel runs from the top bar to the bottom, beside both the thr
   const panel = page.locator("#sources-pane");
   await settled(panel);
 
-  const [p, bar, c, t] = [await box(panel), await box(page.locator(".topbar")), await box(alone), await box(page.locator(".thread"))];
+  const [p, bar, c, t] = await boxes(panel, page.locator(".topbar"), alone, page.locator(".thread"));
   expect(p.y).toBeCloseTo(bar.y + bar.height, 0);
   expect(p.y + p.height).toBeCloseTo(800, 0);
   expect(p.x + p.width).toBeCloseTo(1280, 0);
@@ -220,11 +225,11 @@ for (const width of [360, 1024, 1280]) {
     await page.reload();
     await expect(answer.locator(".answer-footer")).toBeVisible();
     expect(await lineCount(page.locator(".composer-hint"))).toBe(1);
-    const [modes, options] = [await box(page.getByRole("group", { name: "Answer mode" })), await box(page.getByRole("button", { name: /^Options/ }))];
+    const [modes, options] = await boxes(page.getByRole("group", { name: "Answer mode" }), page.getByRole("button", { name: /^Options/ }));
     expect(Math.abs(modes.y + modes.height / 2 - options.y - options.height / 2)).toBeLessThan(2);
 
     // The footer is one row; its details open inside the window.
-    const [info, copy] = [await box(answer.getByRole("button", { name: "Answer details" })), await box(answer.getByRole("button", { name: "Copy answer" }))];
+    const [info, copy] = await boxes(answer.getByRole("button", { name: "Answer details" }), answer.getByRole("button", { name: "Copy answer" }));
     expect(Math.abs(info.y + info.height / 2 - copy.y - copy.height / 2)).toBeLessThan(2);
     await answer.getByRole("button", { name: "Answer details" }).click();
     const details = answer.locator(".answer-footer .meta");
@@ -254,7 +259,7 @@ for (const size of [{ width: 375, height: 667 }, { width: 1280, height: 640 }, {
     await expect(page.getByRole("link", { name: "Finish setup" })).toBeVisible();
     const scroll = page.locator(".thread-scroll");
     await scroll.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    const [setup, bulb, c] = [await box(page.locator(".empty-setup")), await box(page.locator(".empty-mascot")), await box(page.locator(".composer"))];
+    const [setup, bulb, c] = await boxes(page.locator(".empty-setup"), page.locator(".empty-mascot"), page.locator(".composer"));
     expect(bulb.y).toBeGreaterThanOrEqual(setup.y + setup.height);
     expect(bulb.y + bulb.height).toBeLessThanOrEqual(c.y);
   });
@@ -312,7 +317,7 @@ for (const size of [{ width: 360, height: 740 }, { width: 390, height: 664 }, { 
       await example.click();
       await expect(page.locator(".answer-now .go")).toBeVisible({ timeout: 10_000 });
       await page.waitForTimeout(300);
-      const [bulb, card] = [await box(page.locator(".hero-bulb")), await box(page.locator(".answer-now"))];
+      const [bulb, card] = await boxes(page.locator(".hero-bulb"), page.locator(".answer-now"));
       expect(bulb.y).toBeGreaterThanOrEqual(card.y + card.height);
       expect(bulb.y + bulb.height).toBeLessThanOrEqual(size.height);
       const hidden = await page.getByRole("textbox", { name: "Your question" }).evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
@@ -321,7 +326,7 @@ for (const size of [{ width: 360, height: 740 }, { width: 390, height: 664 }, { 
       // Tall phones show the end too: the bulb rests under the answer.
       await expect(page.locator(".answer-now small")).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(900);
-      const [end, done] = [await box(page.locator(".hero-bulb")), await box(page.locator(".answer-now"))];
+      const [end, done] = await boxes(page.locator(".hero-bulb"), page.locator(".answer-now"));
       expect(end.y).toBeGreaterThanOrEqual(done.y + done.height);
       expect(end.y + end.height).toBeLessThanOrEqual(size.height);
     }
@@ -335,7 +340,7 @@ test("the answer starts small, fills its lines and never leaves its room", async
   await expect(card).toHaveClass(/on/, { timeout: 10_000 });
   expect((await box(card)).height).toBeLessThan(100);
   await expect(card.locator("small")).toBeVisible({ timeout: 25_000 });
-  const [c, room] = [await box(card), await box(page.locator(".answer"))];
+  const [c, room] = await boxes(card, page.locator(".answer"));
   expect(c.height).toBeGreaterThan(140);
   expect(c.height).toBeLessThanOrEqual(room.height + 1);
   // No line ends early: the first word of each line would not have fitted on the one before.
@@ -398,7 +403,8 @@ test("every page of the sea says what it is, inside the screen", async ({ page }
   await page.goto("/");
   await expect(page.locator(".answer-now small")).toBeVisible();
   await page.waitForTimeout(400);
-  const [answer, legend, tip] = [await box(page.locator(".answer")), await box(page.locator(".legend")), page.locator(".hero-tip")];
+  const [answer, legend] = await boxes(page.locator(".answer"), page.locator(".legend"));
+  const tip = page.locator(".hero-tip");
   const seen = new Set<string>();
   for (let y = answer.y + answer.height + 20; y < legend.y - 40; y += 45) {
     for (let x = 8; x < 390; x += 34) {

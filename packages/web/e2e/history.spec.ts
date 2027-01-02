@@ -117,6 +117,6 @@ test("the limits page fits a phone screen without horizontal scrolling", async (
   await page.goto("/limits");
   await page.getByRole("button", { name: "Free up space" }).click();
   await expect(page.getByRole("checkbox", { name: "Select all" })).toBeVisible();
-  const overflow = await page.locator(".limits-scroll").evaluate((el) => el.scrollWidth - el.clientWidth);
+  const overflow = await page.getByRole("region", { name: "Limits and usage" }).evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBe(0);
 });
